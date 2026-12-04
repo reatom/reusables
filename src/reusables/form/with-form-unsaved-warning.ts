@@ -1,4 +1,4 @@
-import { action, onEvent, type Action, type Form } from '@reatom/core'
+import { action, onEvent, type Action, type FormAtom } from '@reatom/core'
 
 interface FormUnsavedWarningExt {
   preventNavigation: Action<[BeforeUnloadEvent], void>
@@ -16,7 +16,7 @@ interface FormUnsavedWarningExt {
  * `withCallHook`.
  */
 export const withFormUnsavedWarning =
-  <Target extends Form<any>>(
+  <Target extends FormAtom<any, any, any>>(
     checkUnsaved: (form: Target) => boolean = (form) => form.focus().dirty,
   ) =>
   (target: Target): FormUnsavedWarningExt => {

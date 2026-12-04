@@ -855,6 +855,87 @@
 			]
 		},
 		{
+			"name": "withRefetchOn",
+			"type": "reatom:extension",
+			"add": "when-added",
+			"registryDependencies": [],
+			"dependencies": [],
+			"devDependencies": [],
+			"files": [
+				{
+					"type": "reatom:extension",
+					"role": "file",
+					"path": "with-refetch-on.ts",
+					"relativePath": "src/reusables/refetch/with-refetch-on.ts",
+					"_imports_": [],
+					"registryDependencies": [],
+					"dependencies": [],
+					"devDependencies": []
+				},
+				{
+					"type": "reatom:extension",
+					"role": "doc",
+					"path": "with-refetch-on.md",
+					"relativePath": "src/reusables/refetch/with-refetch-on.md",
+					"_imports_": [],
+					"registryDependencies": [],
+					"dependencies": [],
+					"devDependencies": []
+				},
+				{
+					"type": "reatom:extension",
+					"role": "test",
+					"path": "with-refetch-on.test.ts",
+					"relativePath": "src/reusables/refetch/with-refetch-on.test.ts",
+					"_imports_": [
+						{
+							"import": "test",
+							"item": "test",
+							"file": {
+								"type": "reatom:utility",
+								"path": "test.ts"
+							},
+							"meta": {}
+						},
+						{
+							"import": "./with-refetch-on",
+							"item": "withRefetchOn",
+							"file": {
+								"type": "reatom:extension",
+								"path": "with-refetch-on.md"
+							},
+							"meta": {}
+						}
+					],
+					"registryDependencies": [
+						"test"
+					],
+					"dependencies": [],
+					"devDependencies": []
+				},
+				{
+					"type": "reatom:extension",
+					"role": "example",
+					"path": "with-refetch-on.example.ts",
+					"relativePath": "src/reusables/refetch/with-refetch-on.example.ts",
+					"_imports_": [
+						{
+							"import": "./with-refetch-on",
+							"item": "withRefetchOn",
+							"file": {
+								"type": "reatom:extension",
+								"path": "with-refetch-on.md"
+							},
+							"meta": {}
+						}
+					],
+					"registryDependencies": [],
+					"dependencies": [],
+					"devDependencies": []
+				}
+			]
+		},
+		{
 			"name": "withReset",
 			"type": "reatom:extension",
 			"add": "when-added",

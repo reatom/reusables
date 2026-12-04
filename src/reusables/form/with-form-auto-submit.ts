@@ -6,7 +6,7 @@ import {
   throwAbort,
   wrap,
   type Action,
-  type Form,
+  type FormAtom,
   type FormInitState,
 } from '@reatom/core'
 
@@ -34,7 +34,7 @@ interface FormAutoSubmitExt {
  */
 export const withFormAutoSubmit =
   ({ debounceMs = 300 }: FormAutoSubmitOptions = {}) =>
-  <T extends FormInitState>(form: Form<T>): FormAutoSubmitExt => {
+  <T extends FormInitState>(form: FormAtom<T, any, any>): FormAutoSubmitExt => {
     return {
       waitAutoSubmit: action(async () => {
         try {

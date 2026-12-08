@@ -1146,6 +1146,87 @@
 			]
 		},
 		{
+			"name": "reatomTimer",
+			"type": "reatom:factory",
+			"add": "when-added",
+			"registryDependencies": [],
+			"dependencies": [],
+			"devDependencies": [],
+			"files": [
+				{
+					"type": "reatom:factory",
+					"role": "file",
+					"path": "reatom-timer.ts",
+					"relativePath": "src/reusables/timer/reatom-timer.ts",
+					"_imports_": [],
+					"registryDependencies": [],
+					"dependencies": [],
+					"devDependencies": []
+				},
+				{
+					"type": "reatom:factory",
+					"role": "doc",
+					"path": "reatom-timer.md",
+					"relativePath": "src/reusables/timer/reatom-timer.md",
+					"_imports_": [],
+					"registryDependencies": [],
+					"dependencies": [],
+					"devDependencies": []
+				},
+				{
+					"type": "reatom:factory",
+					"role": "test",
+					"path": "reatom-timer.test.ts",
+					"relativePath": "src/reusables/timer/reatom-timer.test.ts",
+					"_imports_": [
+						{
+							"import": "test",
+							"item": "test",
+							"file": {
+								"type": "reatom:utility",
+								"path": "test.ts"
+							},
+							"meta": {}
+						},
+						{
+							"import": "./reatom-timer",
+							"item": "reatomTimer",
+							"file": {
+								"type": "reatom:factory",
+								"path": "reatom-timer.md"
+							},
+							"meta": {}
+						}
+					],
+					"registryDependencies": [
+						"test"
+					],
+					"dependencies": [],
+					"devDependencies": []
+				},
+				{
+					"type": "reatom:factory",
+					"role": "example",
+					"path": "reatom-timer.example.ts",
+					"relativePath": "src/reusables/timer/reatom-timer.example.ts",
+					"_imports_": [
+						{
+							"import": "./reatom-timer",
+							"item": "reatomTimer",
+							"file": {
+								"type": "reatom:factory",
+								"path": "reatom-timer.md"
+							},
+							"meta": {}
+						}
+					],
+					"registryDependencies": [],
+					"dependencies": [],
+					"devDependencies": []
+				}
+			]
+		},
+		{
 			"name": "tweakpane",
 			"type": "reatom:integration",
 			"add": "when-added",

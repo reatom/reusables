@@ -5,8 +5,6 @@ ms left to the end and ticks once per interval. Every reading comes from
 `Date.now()`, so a late tick, a pause or a suspended tab never makes the timer
 drift.
 
-The successor of v3's `reatomTimer` from `@reatom/timer`.
-
 ## `reatomTimer(options?)`
 
 ### Parameters

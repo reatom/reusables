@@ -91,9 +91,3 @@ if (await work.start(40_000)) {
 
 If the gap is already longer than the whole next run, skip it rather than
 call `start` with `passed > delay`.
-
-### Coming from v3
-
-- `start` takes ms. v3's default `delayMultiplier: 1000` is gone; multiply
-  seconds by 1000.
-- The end of a run is the `true` that `start` resolves to.

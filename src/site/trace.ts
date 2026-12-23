@@ -1,0 +1,109 @@
+import {
+  atom,
+  computed,
+  context,
+  isAction,
+  isSkip,
+  top,
+  withCallHook,
+  withChangeHook,
+  withMiddleware,
+  type AtomLike,
+  type Frame,
+} from '@reatom/core'
+import type { DemoInstance } from './demo'
+
+function display(value: unknown) {
+  if (typeof value === 'function') return value.name || 'fn'
+  if (value instanceof Error) return value.message
+  try {
+    const text = Array.isArray(value)
+      ? '[' + value.map((entry) => JSON.stringify(entry)).join(', ') + ']'
+      : (JSON.stringify(value) ?? String(value))
+    return text.length > 90 ? text.slice(0, 89) + '…' : text
+  } catch {
+    return '…'
+  }
+}
+
+interface Update {
+  target: AtomLike
+  cause: string
+  value: string
+  at: number
+  id: number
+}
+
+export function record(instance: DemoInstance) {
+  const { trace, time, source = [] } = instance
+  const updates = atom<Update[]>([], 'demo.updates')
+  const calls = new WeakMap<Frame, string>()
+  const start = performance.now()
+  const root = top().root
+  const targets = new Set([
+    ...trace,
+    ...source.map((s) => s.target),
+    ...(time?.with ?? []),
+    ...(time?.without ?? []),
+  ])
+
+  // Hooks observe actual evaluations. Subscribing to the targets would keep
+  // otherwise disconnected computations (such as history) alive.
+  for (const target of targets) {
+    let previous: Frame[] = []
+    function log(value: unknown) {
+      const frame = top()
+      if (frame.root !== root) return
+      const [caller, ...dependencies] = frame.pubs
+      const changed = dependencies.filter((dep, i) => dep !== previous[i])
+      previous = dependencies
+      const causes = caller && caller.atom !== context ? [caller] : changed
+      const call = calls.get(frame)
+      const chain = causes
+        .filter((pub) => !isSkip(pub.atom))
+        .map((pub) => {
+          const call = calls.get(pub)
+          if (call) return call
+          if (!isAction(pub.atom)) return pub.atom.name
+          const args: unknown[] = pub.state.at(-1)?.params ?? []
+          return pub.atom.name + '(' + args.map(display).join(', ') + ')'
+        })
+      chain.push(call ?? target.name)
+      const cause = chain.join(' → ')
+      const at = performance.now() - start
+      updates.set((list) => [
+        ...list.slice(-99),
+        {
+          target,
+          cause,
+          value: display(value),
+          at,
+          id: (list.at(-1)?.id ?? 0) + 1,
+        },
+      ])
+    }
+    if (isAction(target)) target.extend(withCallHook(log))
+    else target.extend(withChangeHook(log))
+    target.extend(
+      withMiddleware(() => (next, ...params) => {
+        const frame = top()
+        if (frame.root === root && (params.length || isAction(target))) {
+          const method = isAction(target) ? '' : '.set'
+          calls.set(
+            frame,
+            `${target.name}${method}(${params.map(display).join(', ')})`,
+          )
+        }
+        return next(...params)
+      }),
+    )
+  }
+  const recent = computed(
+    () =>
+      updates()
+        .filter((u) => trace.includes(u.target))
+        .slice(-4),
+    'demo.recent',
+  )
+  return { updates, recent }
+}

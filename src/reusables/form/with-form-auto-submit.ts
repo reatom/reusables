@@ -64,7 +64,10 @@ export const withFormAutoSubmit =
         // True while the server can have other values than the initial ones: after
         // a failure, a submit by hand, or a change during a submit. Then a form
         // that is not dirty must be sent too.
-        const unsure = atom(false, `${form.name}.waitAutoSubmit._unsure`)
+        const unsure = atom(
+          form.submit.pending() > 0,
+          `${form.name}.waitAutoSubmit._unsure`,
+        )
         const resets = atom(0, `${form.name}.waitAutoSubmit._resets`)
         abortVar.subscribe(
           addCallHook(form.submit, () => {

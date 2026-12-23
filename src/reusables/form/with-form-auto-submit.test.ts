@@ -328,6 +328,19 @@ describe('withFormAutoSubmit', () => {
     expect(onSubmit.mock.calls.map(([state]) => state.name)).toEqual(['A', ''])
   })
 
+  test('sends a change back during a submit that ran before the start', async () => {
+    const { form, sent } = reatomSavedForm({ saveMs: 200 })
+
+    form.fields.name.change('A')
+    form.submit()
+    await wrap(vi.advanceTimersByTimeAsync(100))
+    form.waitAutoSubmit()
+    form.fields.name.change('')
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+
+    expect(sent).toEqual(['A', ''])
+  })
+
   test('stops after abort', async () => {
     const submitSpy = vi.fn(async (state: { name: string }) => state)
 

@@ -45,9 +45,11 @@ profileForm.waitAutoSubmit()
   hand. A change made during a submit is sent after it.
 - After a success the sent values become the initial values of their fields, so
   the form is no longer dirty.
-- After a failure the form stays dirty and `form.submit.error()` has the
-  reason. The next change starts a new attempt, also a change back to the
-  initial value; the same values are not sent again by themselves.
+- After a failure `form.submit.error()` has the reason, and the initial values
+  do not change. So the form stays dirty, except when the failed values are the
+  initial ones: show the error, not only `dirty`.
+- The next change after a failure starts a new attempt, also a change back to
+  the initial value. The same values are not sent again by themselves.
 - When it is not known if the server has the current values, they are sent once
   more, for example after a submit by hand.
 - With `resetOnSubmit` a change made during a submit is lost, because Reatom

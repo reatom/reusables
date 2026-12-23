@@ -28,11 +28,12 @@ npm install --save-dev jsrepo
 npx jsrepo init https://reatom.github.io/reusables
 ```
 
-### Moving from `github/reatom/reusables`
+### Moving from the GitHub address
 
-The registry is now published with the site. The old address answers `404`
-for `registry.json`. Change it in your `jsrepo.config.ts`; your paths and the
-files you already added stay as they are:
+The registry is now published with the site. `github/reatom/reusables` and
+`https://github.com/reatom/reusables` answer `404` for `registry.json`. Change
+the address in your `jsrepo.config.ts` or `.mts`; your paths and the files you
+already added stay as they are:
 
 ```diff
 - registries: ['github/reatom/reusables'],

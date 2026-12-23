@@ -88,15 +88,30 @@ try {
     cards.map((card) => card.href),
   )
   // Users install from these files, so each item on the site must have one.
-  const registry = await (await fetch(`${base}registry.json`)).json()
+  const fetchJson = async (url) => {
+    const response = await fetch(url)
+    assert.equal(response.status, 200, `Not published: ${url}`)
+    return response.json()
+  }
+  const registry = await fetchJson(`${base}registry.json`)
   assert.deepEqual(
     registry.items.map((item) => `${base}${item.name}/`).sort(),
     links.map((link) => link.replace(/\/?$/, '/')).sort(),
     'The published registry must list the items on the site',
   )
   for (const { name } of registry.items) {
-    const item = await (await fetch(`${base}${name}.json`)).json()
-    assert.ok(item.files[0].content, `No published source for ${name}`)
+    const { files } = await fetchJson(`${base}${name}.json`)
+    assert.ok(
+      files.some((file) => file.role === 'file'),
+      `${name}.json has no source file`,
+    )
+    for (const file of files) {
+      assert.equal(
+        typeof file.content,
+        'string',
+        `${name}.json has no content for ${file.path}`,
+      )
+    }
   }
   const search = page.getByRole('searchbox', { name: 'Search reusables' })
   await search.fill('withHistory')
@@ -130,7 +145,7 @@ try {
   await page.locator('[data-filter="all"]').click()
   await page
     .getByRole('button', {
-      name: 'Copy npx jsrepo init https://reatom.github.io/reusables',
+      name: 'Copy npm install -D jsrepo && npx jsrepo init https://reatom.github.io/reusables',
       exact: true,
     })
     .click()
@@ -141,7 +156,7 @@ try {
   )
   assert.equal(
     await page.evaluate(() => navigator.clipboard.readText()),
-    'npx jsrepo init https://reatom.github.io/reusables',
+    'npm install -D jsrepo && npx jsrepo init https://reatom.github.io/reusables',
   )
 
   for (const width of [1440, 768, 390, 320]) {

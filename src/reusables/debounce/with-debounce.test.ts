@@ -5,6 +5,7 @@ import {
   context,
   effect,
   isAbort,
+  isConnected,
   noop,
   sleep,
   withAbort,
@@ -133,6 +134,49 @@ describe('withDebounce', () => {
 
     await wait(1)
     expect(log).toEqual(['start a', 'end a', 'start b'])
+  })
+
+  test('a cancelled flush does not hurry a later call', async () => {
+    const { save, log } = reatomSave({ saveMs: 15 })
+    void save('1')
+    save.schedule('2')
+    const promise = save.flush()
+    save.cancel()
+    save.schedule('3')
+    await wait(99)
+    expect(log).toEqual(['start 1', 'end 1'])
+    expect(await wrap(promise)).toBe('saved 1')
+
+    await wait(1)
+    expect(log).toEqual(['start 1', 'end 1', 'start 3'])
+  })
+
+  test('a schedule during a waiting flush starts a new delay', async () => {
+    const { save, log } = reatomSave({ saveMs: 15 })
+    void save('1')
+    save.schedule('2')
+    const promise = save.flush()
+    save.schedule('3')
+    await wait(99)
+    expect(log).toEqual(['start 1', 'end 1'])
+
+    await wait(16)
+    expect(log).toEqual(['start 1', 'end 1', 'start 3', 'end 3'])
+    expect(await wrap(promise)).toBe('saved 3')
+  })
+
+  test('replaced calls do not wait for the running call', async () => {
+    const { save } = reatomSave({ saveMs: 100_000 })
+    void save('1')
+    await wait(0)
+    for (let i = 0; i < 100; i++) {
+      save.schedule(`${i}`)
+      await wait(100)
+    }
+    save.cancel()
+    await wait(100)
+
+    expect(isConnected(save.pending)).toBe(false)
   })
 
   test('two flushes together make one call', async () => {

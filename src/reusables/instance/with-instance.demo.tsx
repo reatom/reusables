@@ -113,7 +113,7 @@ const Picture = reatomComponent(() => <img src={color.instance()} />)`,
       trace: [color, color.instance, revokeUrl],
       source: [
         {
-          text: 'reatomInstance(() => create(target), dispose)',
+          text: '() => create(target)',
           target: color.instance,
         },
       ],

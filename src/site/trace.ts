@@ -8,12 +8,15 @@ import {
   withCallHook,
   withChangeHook,
   withMiddleware,
+  wrap,
   type AtomLike,
   type Frame,
 } from '@reatom/core'
 import type { DemoInstance } from './demo'
 
 function display(value: unknown) {
+  if (value === undefined) return ''
+  if (value instanceof Promise) return 'promise'
   if (typeof value === 'function') return value.name || 'fn'
   if (value instanceof Error) return value.message
   try {
@@ -37,6 +40,8 @@ interface Update {
 export function record(instance: DemoInstance) {
   const { trace, time, source = [] } = instance
   const updates = atom<Update[]>([], 'demo.updates')
+  // What happens before the first input is only the start of the demo.
+  const hasInput = atom(false, 'demo.hasInput')
   const calls = new WeakMap<Frame, string>()
   const start = performance.now()
   const root = top().root
@@ -70,6 +75,7 @@ export function record(instance: DemoInstance) {
         })
       chain.push(call ?? target.name)
       const cause = chain.join(' → ')
+      if (!hasInput()) return
       const at = performance.now() - start
       updates.set((list) => [
         ...list.slice(-99),
@@ -105,5 +111,5 @@ export function record(instance: DemoInstance) {
         .slice(-4),
     'demo.recent',
   )
-  return { updates, recent }
+  return { begin: wrap(() => void hasInput.set(true)), updates, recent }
 }

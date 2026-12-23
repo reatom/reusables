@@ -51,28 +51,8 @@ zoom.reset() // 100`,
       'ResetView',
     )
 
-    const Row = reatomComponent(
-      () => (
-        <div className="demo-row">
-          <button
-            type="button"
-            aria-label="Zoom in"
-            onClick={wrap(() => zoom.set((percent) => percent + 25))}
-          >
-            +
-          </button>
-          <button type="button" onClick={wrap(() => zoom.reset())}>
-            Reset
-          </button>
-          <output>{zoom()}%</output>
-        </div>
-      ),
-      'ResetRow',
-    )
-
     return {
       View,
-      Row,
       trace: [zoom, zoom.reset],
       source: [{ text: 'target.set(initialValue)', target: zoom.reset }],
     }

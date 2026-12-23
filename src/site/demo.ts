@@ -11,8 +11,8 @@ export interface Demo {
   /** One instruction: what to press and what to look at. At most 90 characters. */
   hint: string
   /**
-   * Creates the atoms and the views. The site calls it once for each place that
-   * shows the demo, inside the context of that place.
+   * Creates the atoms and the view. The page calls it once, in the context of
+   * the demo.
    */
   setup: () => DemoInstance
   /** The part of this file that shows how to use the item, as code. */
@@ -23,11 +23,9 @@ export interface DemoInstance {
   /** The controls and the state, 320 px wide or more. */
   View: ComponentType
   /**
-   * One row for the index: one or two controls and the value, at most 44 px
-   * high. Leave it out when the item cannot be shown so small.
+   * Atoms and actions whose updates the page lists, with their cause, from the
+   * first input of the visitor on.
    */
-  Row?: ComponentType
-  /** Atoms and actions whose updates the page lists, with their cause. */
   trace: AtomLike[]
   /**
    * Joins a line of the item source to the atom that it computes. `text` must

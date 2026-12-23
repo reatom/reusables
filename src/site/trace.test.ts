@@ -7,11 +7,16 @@ test('reports calls, changed dependencies and both lanes on one clock', async ()
   const double = computed(() => count() * 2, 'double')
   const setCount = action((n: number) => count.set(n), 'setCount')
   const stop = double.subscribe()
-  const { recent, updates } = record({
+  const { begin, recent, updates } = record({
     View: () => null,
     trace: [setCount, double],
     time: { with: [double], without: [count] },
   })
+  setCount(2)
+  await wrap(Promise.resolve())
+  expect(recent()).toEqual([])
+
+  begin()
   setCount(3)
   await wrap(Promise.resolve())
   expect(recent().map((u) => u.cause)).toEqual([

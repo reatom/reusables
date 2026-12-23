@@ -244,8 +244,7 @@ kbd {
   font-size: 16px;
   position: relative;
 }
-[aria-pressed='true'],
-.play {
+[aria-pressed='true'] {
   color: var(--blue);
 }
 .groups button[aria-pressed='true']:after,
@@ -306,9 +305,6 @@ kbd {
   content: '';
   position: absolute;
   inset: 0;
-}
-.play svg {
-  fill: currentColor;
 }
 .purpose {
   padding-right: 22px;
@@ -380,7 +376,7 @@ kbd {
   flex-wrap: wrap;
   row-gap: 8px;
 }
-.facts span + span:before {
+.facts span:not(:last-child)::after {
   content: '·';
   margin: 0 10px;
 }
@@ -421,7 +417,8 @@ h3 {
   border-radius: 4px;
 }
 .command .copy:hover,
-.demo button[data-primary]:hover {
+.demo button[data-primary]:not(:disabled):hover {
+  color: var(--bg);
   background: var(--ink);
 }
 .reading {
@@ -539,14 +536,16 @@ h3 {
 }
 .entry {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) 18px fit-content(36%);
+  grid-template-columns: 24px minmax(0, 1fr) 18px fit-content(45%);
   align-items: center;
   gap: 5px;
   min-height: 34px;
   padding: 4px 0;
 }
 .entry code {
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ink);
 }
 .entry code:last-child {
@@ -727,7 +726,7 @@ h3 {
     font-size: 12px;
     row-gap: 5px;
   }
-  .facts span + span:before {
+  .facts span:not(:last-child)::after {
     margin: 0 6px;
   }
   .page {
@@ -846,11 +845,6 @@ html:not(.ready) .js,
 }
 .purpose > span {
   flex: 1 1 190px;
-}
-.compact {
-  position: relative;
-  max-width: 100%;
-  margin-right: 8px;
 }
 [data-sort][aria-pressed='true'] svg {
   display: none;
@@ -994,9 +988,8 @@ pre {
   font-weight: 500;
   letter-spacing: -0.036em;
 }
-.demo button,
-.demo input,
-.demo select {
+/* Tweakpane brings its own styles. */
+.demo :where(button, input, select):where(:not(.tp-dfwv *)) {
   min-width: 0;
   max-width: 100%;
   font: inherit;
@@ -1006,21 +999,22 @@ pre {
   border-radius: 4px;
   padding: 8px 12px;
 }
-.demo button {
+.demo button:where(:not(.tp-dfwv *)) {
   min-width: 44px;
   min-height: 44px;
   font-weight: 550;
 }
-.demo button:hover {
+.demo button:where(:not(:disabled, [data-primary], .tp-dfwv *)):hover {
   color: var(--blue);
   border-color: var(--blue);
 }
 .demo button[data-primary] {
   border-color: transparent;
 }
-.demo button:disabled {
+.demo button:disabled:where(:not(.tp-dfwv *)) {
   color: var(--muted);
   background: var(--shade);
+  border-color: transparent;
   cursor: default;
 }
 .demo input[role='switch'] {
@@ -1135,36 +1129,8 @@ pre {
   color: var(--bg);
   background: var(--blue);
 }
-.compact .demo-row {
-  gap: 7px;
-  font-size: 14px;
-}
-.compact button,
-.compact input:not([role='switch']),
-.compact select {
-  min-width: 34px;
-  min-height: 34px;
-  padding: 4px 8px;
-}
-.compact input:not([role='switch']) {
-  max-width: 120px;
-}
-.compact output {
-  font-size: 14px;
-}
 .reading:has(#Tests[role='tabpanel']:not([hidden])) .api {
   display: none;
-}
-.source-value {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 16px;
-  font-size: 14px;
-}
-.source-value output {
-  color: var(--blue);
 }
 .events h3 {
   margin-bottom: 10px;
@@ -1177,9 +1143,17 @@ pre {
   margin: 12px 5px 0 0;
   font-size: 13px;
 }
-.lane > span {
+.lane code {
   width: 38%;
-  display: grid;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.events h4 {
+  margin: 14px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
 }
 .track {
   position: relative;
@@ -1222,23 +1196,6 @@ pre {
   .purpose {
     display: block;
   }
-  .row:has(.compact:not(:empty)) .purpose {
-    display: contents;
-  }
-  .row:has(.compact:not(:empty)) .purpose > span {
-    grid-row: 2;
-    grid-column: 1/3;
-  }
-  .row:has(.compact:not(:empty)) .compact {
-    margin-top: 2px;
-    grid-row: 3;
-    grid-column: 1;
-  }
-  .row:has(.compact:not(:empty)) .lines {
-    grid-row: 3;
-    grid-column: 2/4;
-    justify-self: end;
-  }
   .command code {
     font-size: 12px;
   }
@@ -1278,17 +1235,11 @@ pre {
   .demo-chain:has(li + li)::before {
     top: 27px;
   }
-  .facts span + span:before {
+  .facts span:not(:last-child)::after {
     margin: 0 4px;
   }
   .demo-row {
     font-size: 14px;
-  }
-  .row:has(.compact:not(:empty)) .lines {
-    display: none;
-  }
-  .row:has(.compact:not(:empty)) .compact {
-    grid-column: 1/-1;
   }
 }
 

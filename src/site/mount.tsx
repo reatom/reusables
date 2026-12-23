@@ -9,69 +9,45 @@ const demos = import.meta.glob<Demo>('/src/reusables/**/*.demo.tsx', {
 })
 
 function makeView(instance: DemoInstance) {
-  const { View, time, trace, source = [] } = instance
-  const { recent, updates } = record(instance)
-  const lanes = time
-    ? [
-        ...time.with.map((target) => ({ target, label: 'With' })),
-        ...(time.without ?? []).map((target) => ({ target, label: 'Without' })),
-      ]
-    : []
-  // A demo can render a value without printing its atom name. Give each
-  // unmatched source line a stable destination without reading the atom.
-  const Values = reatomComponent(
-    () => (
-      <>
-        {source.map(({ target }, index) => (
-          <div
-            className="source-value"
-            data-join={index}
-            data-name={target.name}
-            key={index}
-          >
-            <code>{target.name}</code>
-            <output>
-              {updates().findLast((update) => update.target === target)
-                ?.value ?? '—'}
-            </output>
-          </div>
-        ))}
-      </>
-    ),
-    'SourceValues',
-  )
+  const { View, time, trace } = instance
+  const { begin, recent, updates } = record(instance)
+  const lanes = [
+    { label: 'With the item', targets: time?.with ?? [] },
+    { label: 'Without the item', targets: time?.without ?? [] },
+  ].filter(({ targets }) => targets.length)
   const Timeline = reatomComponent(() => {
-    const events = updates().filter((u) =>
-      lanes.some((l) => l.target === u.target),
-    )
-    const start = events[0]?.at ?? 0
-    const span = Math.max(1000, (events.at(-1)?.at ?? 0) - start)
+    const targets = lanes.flatMap((lane) => lane.targets)
+    const events = updates().filter(({ target }) => targets.includes(target))
+    if (!events.length) return null
+
+    const start = events[0].at
+    const span = Math.max(1000, events.at(-1)!.at - start)
     return (
       <section className="events">
         <h3>Time</h3>
-        <p className="demo-note">
-          Each dot marks an update from the same input.
-        </p>
-        {lanes.map(({ target, label }, index) => (
-          <div className="lane" key={index}>
-            <span>
-              {label} <code>{target.name}</code>
-            </span>
-            <div className="track">
-              {events
-                .filter((u) => u.target === target)
-                .map(({ at, value, id }) => (
-                  <i
-                    key={id}
-                    style={{ left: ((at - start) * 100) / span + '%' }}
-                    title={Math.round(at - start) + ' ms · ' + value}
-                  >
-                    <span className="sr">
-                      {Math.round(at - start)} ms, {value}
-                    </span>
-                  </i>
-                ))}
-            </div>
+        {lanes.map(({ label, targets }) => (
+          <div key={label}>
+            {lanes.length > 1 && <h4>{label}</h4>}
+            {targets.map((target) => (
+              <div className="lane" key={target.name}>
+                <code title={target.name}>{target.name}</code>
+                <div className="track">
+                  {events
+                    .filter((update) => update.target === target)
+                    .map(({ at, value, id }) => (
+                      <i
+                        key={id}
+                        style={{ left: ((at - start) * 100) / span + '%' }}
+                        title={Math.round(at - start) + ' ms · ' + value}
+                      >
+                        <span className="sr">
+                          {Math.round(at - start)} ms, {value}
+                        </span>
+                      </i>
+                    ))}
+                </div>
+              </div>
+            ))}
           </div>
         ))}
         <div className="axis">
@@ -82,31 +58,34 @@ function makeView(instance: DemoInstance) {
     )
   }, 'Timeline')
   const Log = reatomComponent(
-    () => (
-      <section className="events">
-        <h3>Updates</h3>
-        <div role="log" aria-label="Recent updates">
-          {!recent().length && <p className="demo-note">No updates yet.</p>}
-          {recent().map(({ target, cause, id, value }) => (
-            <div className="entry" key={id} data-value={target.name}>
-              <span>{String(id).padStart(2, '0')}</span>
-              <code>{cause}</code>
-              <span>→</span>
-              <code>{value}</code>
-            </div>
-          ))}
-        </div>
-      </section>
-    ),
+    () =>
+      recent().length > 0 && (
+        <section className="events">
+          <h3>Updates</h3>
+          <div role="log" aria-label="Recent updates">
+            {recent().map(({ target, cause, id, value }) => (
+              <div className="entry" key={id} data-value={target.name}>
+                <span>{String(id).padStart(2, '0')}</span>
+                <code title={cause}>{cause}</code>
+                <span>{value && '→'}</span>
+                <code title={value}>{value}</code>
+              </div>
+            ))}
+          </div>
+        </section>
+      ),
     'Updates',
   )
   return function Live() {
     return (
       <>
-        <div className="view">
+        <div
+          className="view"
+          onPointerDownCapture={begin}
+          onKeyDownCapture={begin}
+        >
           <View />
         </div>
-        {source.length > 0 && <Values />}
         {time && <Timeline />}
         {trace.length > 0 && <Log />}
       </>
@@ -120,12 +99,9 @@ export async function mount(host: HTMLElement) {
     const instance = demo.setup()
     return {
       frame: top(),
-      Component: host.classList.contains('compact')
-        ? instance.Row
-        : makeView(instance),
+      Component: makeView(instance),
     }
   })
-  if (!Component) throw new Error('Missing demo row: ' + host.dataset.demo)
   const live = host.closest('#live')
   if (live) {
     live.querySelector<HTMLElement>('.fallback')!.hidden = true

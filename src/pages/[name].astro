@@ -72,16 +72,12 @@ const panels = [
             {testCount} {testCount === 1 ? 'test' : 'tests'}
           </span>
         )}
-        {needs && <span>Needs {needs}</span>}
+        {versions && <span>core {versions}</span>}
+        {needs && <span>needs {needs}</span>}
       </div>
-      {!!versions?.length && (
-        <div class="release">
-          Tested with @reatom/core {versions.join(', ')}
-        </div>
-      )}
       {nextCore && (
         <div class="release">
-          Next @reatom/core release: <code>{nextCore}</code>
+          The next release of @reatom/core has <code>{nextCore}</code>.
         </div>
       )}
     </section>

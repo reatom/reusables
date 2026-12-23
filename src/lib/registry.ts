@@ -23,6 +23,18 @@ const tested: Versions | undefined = existsSync('.var/versions.json')
 export const registryUrl = 'https://reatom.github.io/reusables'
 export const install = (name: string) => `npx jsrepo add ${registryUrl}/${name}`
 
+/** The versions that pass: `1000.15.2 – 1001.3.0`, or a list when one fails. */
+function versionRange(name: string) {
+  const results = tested?.items[name]
+  if (!tested || !results) return
+  const passed = tested.versions.filter((version) => results[version])
+  const first = tested.versions.indexOf(passed[0])
+  const isRange =
+    passed.length > 1 &&
+    passed.every((version, i) => tested.versions[first + i] === version)
+  return isRange ? `${passed[0]} – ${passed.at(-1)}` : passed.join(', ')
+}
+
 async function readItem(item: (typeof registry.items)[number]) {
   const { name, description, categories, meta } = item
   const files = item.files.map(({ path, relativePath, role }) => {
@@ -66,7 +78,7 @@ async function readItem(item: (typeof registry.items)[number]) {
     description,
     group: categories[0],
     ...meta,
-    versions: tested?.versions.filter((v) => tested.items[name]?.[v]),
+    versions: versionRange(name),
     sources,
     tests,
     doc,
@@ -86,14 +98,24 @@ async function readItem(item: (typeof registry.items)[number]) {
       path: key.split('/').at(-1)!,
       hint: demo.hint,
       usage: demo.usage,
-      row: !!instance?.Row,
     },
   }
 }
+/** In the order of the index. */
+export const groups = [
+  'state',
+  'async',
+  'forms',
+  'routing',
+  'browser',
+  'react',
+  'tools',
+  'testing',
+]
+
 export const items = (await Promise.all(registry.items.map(readItem))).sort(
   (a, b) =>
-    Number(!!b.demo?.row) - Number(!!a.demo?.row) ||
-    a.group.localeCompare(b.group) ||
+    groups.indexOf(a.group) - groups.indexOf(b.group) ||
     a.name.localeCompare(b.name),
 )
 export type Item = (typeof items)[number]

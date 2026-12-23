@@ -80,23 +80,8 @@ const orders = computed(() => fetchOrders(), 'orders')
       'RefetchView',
     )
 
-    const Row = reatomComponent(() => {
-      orders.data()
-      return (
-        <div className="demo-row">
-          <button type="button" onClick={wrap(() => socketMessage())}>
-            Message
-          </button>
-          <output>
-            {signals()} signals, {refetches()} refetches
-          </output>
-        </div>
-      )
-    }, 'RefetchRow')
-
     return {
       View,
-      Row,
       trace: [tabFocus, socketMessage, orders.retry, orders.data],
       source: [
         {

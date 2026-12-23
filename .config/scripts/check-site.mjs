@@ -61,7 +61,13 @@ try {
     if (message.type() === 'error') errors.push(message.text())
   })
   page.on('request', (request) => {
-    if (!request.url().startsWith(origin + '/')) errors.push(request.url())
+    if (
+      !request
+        .url()
+        .replace(/^blob:/, '')
+        .startsWith(origin + '/')
+    )
+      errors.push(request.url())
   })
   page.on('pageerror', (error) => errors.push(error.message))
   async function checkSkipLink() {
@@ -161,10 +167,6 @@ try {
     }
     await page.locator('#theme').click()
   }
-  for (const row of await page.locator('.compact').all()) {
-    await row.scrollIntoViewIfNeeded()
-    await row.locator(':scope > *').first().waitFor()
-  }
   await pictures('index')
   await checkLayout()
   const search = page.getByRole('searchbox', { name: 'Search reusables' })
@@ -197,9 +199,6 @@ try {
     ['state'],
   )
   await page.locator('[data-filter=all]').click()
-  const row = page.locator('[data-reusable=withHistory]')
-  await row.getByRole('button', { name: 'Add one' }).click()
-  assert.equal(await row.locator('output').textContent(), '[1, 0]')
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
   await page.locator('.start .copy').click()
   await page.locator('#toast').waitFor()

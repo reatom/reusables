@@ -101,19 +101,8 @@ rest.retime(15_000) // the time gone stays gone`,
       'TimerView',
     )
 
-    const Row = reatomComponent(
-      () => (
-        <div className="demo-row">
-          <MainButton />
-          <Seconds />
-        </div>
-      ),
-      'TimerRow',
-    )
-
     return {
       View,
-      Row,
       trace: [rest, rest.start, rest.paused, rest.retime, rest.stop],
       source: [
         {

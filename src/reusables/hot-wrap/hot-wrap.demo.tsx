@@ -114,22 +114,8 @@ export default defineDemo({
       'HotWrapView',
     )
 
-    const Row = reatomComponent(
-      () => (
-        <div className="demo-row">
-          <Mount />
-          {isMounted() && <HotButton />}
-          <output>
-            calls: {hot.count()}, timer {hot.isConnected() ? 'on' : 'off'}
-          </output>
-        </div>
-      ),
-      'HotWrapRow',
-    )
-
     return {
       View,
-      Row,
       trace: [isMounted, hot.isConnected, hot, plain],
     }
   },

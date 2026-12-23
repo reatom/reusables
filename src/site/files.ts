@@ -49,12 +49,12 @@ context.start(() => {
   }
   function draw() {
     const bounds = svg!.getBoundingClientRect()
-    for (const [index, group] of links.entries()) {
+    for (const group of links) {
       const line = document.getElementById(group.dataset.id!)!
-      const value = live.querySelector<HTMLElement>(`[data-join="${index}"]`)
-      const label = Array.from(
-        live.querySelectorAll('.view code,.view dt'),
-      ).find((el) => el.textContent === value?.dataset.name)
+      const view = live.querySelector<HTMLElement>('.view')
+      const label = Array.from(view?.querySelectorAll('code,dt') ?? []).find(
+        (el) => el.textContent === group.dataset.target,
+      )
       const row = label?.closest('.demo-row')
       const anchor =
         row?.nextElementSibling?.querySelector(
@@ -62,9 +62,8 @@ context.start(() => {
         ) ??
         label?.closest('dt') ??
         row ??
-        value
-      if (value && value.hidden !== (anchor !== value))
-        value.hidden = anchor !== value
+        view?.querySelector('.demo-state, .demo-list, output') ??
+        view
       group.style.display = 'none'
       if (!anchor || !line.offsetWidth || !bounds.width) continue
       const a = line.getBoundingClientRect(),
@@ -73,6 +72,8 @@ context.start(() => {
         y = a.top + a.height / 2 - bounds.top
       const end = b.left - bounds.left - (anchor.tagName === 'B' ? 0 : 7),
         height = b.top + b.height / 2 - bounds.top
+      // A line in a far part of a long file has only its button.
+      if (Math.abs(height - y) > 600) continue
       const gap = end - x
       group
         .querySelector('path')!

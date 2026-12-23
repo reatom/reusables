@@ -66,25 +66,8 @@ counter.history.subscribe(([current, ...past]) => render(current, past))`,
       'HistoryView',
     )
 
-    const Row = reatomComponent(
-      () => (
-        <div className="demo-row">
-          <button
-            type="button"
-            aria-label="Add one"
-            onClick={wrap(() => counter.set((value) => value + 1))}
-          >
-            +
-          </button>
-          <output>[{shown().join(', ')}]</output>
-        </div>
-      ),
-      'HistoryRow',
-    )
-
     return {
       View,
-      Row,
       trace: [counter, counter.history],
       source: [
         {

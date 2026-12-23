@@ -103,19 +103,8 @@ const socket = reatomInstance(
       'InstanceView',
     )
 
-    const Row = reatomComponent(
-      () => (
-        <div className="demo-row">
-          <ChatSwitch />
-          {chatOpen() ? <Chat /> : <output>no socket</output>}
-        </div>
-      ),
-      'InstanceRow',
-    )
-
     return {
       View,
-      Row,
       trace: [room, socket, connect, disconnect],
       source: [{ text: 'const instance = create()', target: socket }],
     }

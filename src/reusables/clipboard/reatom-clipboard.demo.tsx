@@ -57,19 +57,8 @@ export default defineDemo({
       'ClipboardView',
     )
 
-    const Row = reatomComponent(
-      () => (
-        <div className="demo-row">
-          <code>{text()}</code>
-          <CopyButton />
-        </div>
-      ),
-      'ClipboardRow',
-    )
-
     return {
       View,
-      Row,
       trace: [clipboard, clipboard.copy],
       source: [{ text: 'status.set(result)', target: clipboard }],
     }

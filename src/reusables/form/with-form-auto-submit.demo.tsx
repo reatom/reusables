@@ -89,29 +89,8 @@ const Profile = reatomFactoryComponent(() => {
       }
     }, 'AutoSubmitView')
 
-    const Row = reatomFactoryComponent(() => {
-      void profile.waitAutoSubmit()
-
-      return () => {
-        const { error: _, ...input } = bindField(name)
-        return (
-          <div className="demo-row">
-            <input
-              type="text"
-              aria-label="Name"
-              autoComplete="off"
-              size={10}
-              {...input}
-            />
-            <output>{status()}</output>
-          </div>
-        )
-      }
-    }, 'AutoSubmitRow')
-
     return {
       View,
-      Row,
       trace: [name, profile.submit, serverName, name.initState],
       source: [{ text: 'form.submit().then(', target: profile.submit }],
       time: { with: [name, profile.submit], without: [submitEachChange] },

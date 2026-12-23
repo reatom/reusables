@@ -110,25 +110,8 @@ addToCart.registerMCP()`,
       'MCPView',
     )
 
-    const Row = reatomComponent(() => {
-      const tool = tools().find(({ name }) => name === 'add-to-cart')
-      return (
-        <div className="demo-row">
-          <button
-            type="button"
-            disabled={!tool}
-            onClick={wrap(() => tool && callTool(tool))}
-          >
-            Agent (fake) adds
-          </button>
-          <output>{cart().length} in cart</output>
-        </div>
-      )
-    }, 'MCPRow')
-
     return {
       View,
-      Row,
       trace: [tools, callTool, addToCart, cart, answer],
       source: [
         { text: 'registrationModelContext.registerTool({', target: tools },

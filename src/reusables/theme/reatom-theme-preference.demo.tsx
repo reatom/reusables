@@ -68,29 +68,8 @@ theme.resolved() // 'light' or 'dark', from the device`,
       'ThemePreferenceView',
     )
 
-    const Row = reatomComponent(
-      () => (
-        <div className="demo-row">
-          <select
-            aria-label="Theme preference"
-            value={theme()}
-            onChange={wrap((event) =>
-              theme.set(event.currentTarget.value as ThemePreference),
-            )}
-          >
-            {preferences.map((preference) => (
-              <option key={preference}>{preference}</option>
-            ))}
-          </select>
-          <output>{theme.resolved()}</output>
-        </div>
-      ),
-      'ThemePreferenceRow',
-    )
-
     return {
       View,
-      Row,
       trace: [theme, theme.resolved],
       source: [
         {

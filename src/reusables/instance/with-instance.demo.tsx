@@ -86,30 +86,8 @@ const Picture = reatomComponent(() => <img src={color.instance()} />)`,
       'WithInstanceView',
     )
 
-    const Row = reatomComponent(
-      () => (
-        <div className="demo-row">
-          <button
-            type="button"
-            onClick={wrap(() => {
-              const names = Object.values(color.enum)
-              color.set(
-                (name) => names[(names.indexOf(name) + 1) % names.length]!,
-              )
-            })}
-          >
-            Next color
-          </button>
-          <Picture size={24} />
-          <output>…{urls().at(-1)?.url.slice(-6)}</output>
-        </div>
-      ),
-      'WithInstanceRow',
-    )
-
     return {
       View,
-      Row,
       trace: [color, color.instance, revokeUrl],
       source: [
         {

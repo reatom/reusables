@@ -67,24 +67,8 @@ export default defineDemo({
       'DebounceView',
     )
 
-    const Row = reatomComponent(
-      () => (
-        <div className="demo-row">
-          <input
-            aria-label="Note"
-            value={text()}
-            placeholder="Type here"
-            onChange={onChange}
-          />
-          <output className="demo-state">{getState()}</output>
-        </div>
-      ),
-      'DebounceRow',
-    )
-
     return {
       View,
-      Row,
       trace: [save.schedule, save],
       source: [{ text: 'scheduled() !== null', target: save.isScheduled }],
       time: { with: [save.schedule, save] },

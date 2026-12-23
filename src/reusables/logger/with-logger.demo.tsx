@@ -75,19 +75,8 @@ export default defineDemo({
       'LoggerView',
     )
 
-    const Row = reatomComponent(() => {
-      const [last] = log()
-      return (
-        <div className="demo-row">
-          <Quantity />
-          <code>{last ? formatEntry(last) : 'no calls'}</code>
-        </div>
-      )
-    }, 'LoggerRow')
-
     return {
       View,
-      Row,
       trace: [quantity, sendOrder, log],
       source: [{ text: 'logger({', target: log }],
     }

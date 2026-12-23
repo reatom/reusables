@@ -99,20 +99,8 @@ export default defineDemo({
       'SavedStateView',
     )
 
-    const Row = reatomComponent(
-      () => (
-        <div className="demo-row">
-          <NameInput />
-          <SaveButton />
-          <output className="demo-state">{getState()}</output>
-        </div>
-      ),
-      'SavedStateRow',
-    )
-
     return {
       View,
-      Row,
       trace: [name, form.submit, name.initState],
       source: [{ text: 'field.initState.set(value)', target: name.initState }],
     }

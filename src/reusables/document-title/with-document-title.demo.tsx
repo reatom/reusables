@@ -101,20 +101,8 @@ title.subscribe() // document.title is '(2) Inbox'`,
       'DocumentTitleView',
     )
 
-    const Row = reatomComponent(
-      () => (
-        <div className="demo-row">
-          <Connection />
-          <Add />
-          <output>{documentTitle()}</output>
-        </div>
-      ),
-      'DocumentTitleRow',
-    )
-
     return {
       View,
-      Row,
       trace: [unread, title, documentTitle],
       source: [{ text: 'document.title = title', target: documentTitle }],
     }

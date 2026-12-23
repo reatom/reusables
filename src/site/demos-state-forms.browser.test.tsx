@@ -1,6 +1,5 @@
 import { clearStack, context } from '@reatom/core'
 import { reatomContext } from '@reatom/react'
-import type { ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
 import { beforeAll, expect, onTestFinished, test } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -20,15 +19,14 @@ beforeAll(() => {
   clearStack()
 })
 
-const mount = (demo: Demo, part: 'View' | 'Row' = 'View') => {
+const mount = (demo: Demo) => {
   const frame = context.start()
-  const instance = frame.run(() => demo.setup())
-  const Part = instance[part] as ComponentType
+  const { View } = frame.run(() => demo.setup())
   const host = document.body.appendChild(document.createElement('div'))
   const root = createRoot(host)
   root.render(
     <reatomContext.Provider value={frame}>
-      <Part />
+      <View />
     </reatomContext.Provider>,
   )
   const unmount = () => root.unmount()

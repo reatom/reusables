@@ -74,18 +74,8 @@ function Quantity() {
       )
     }
 
-    function Row() {
-      return (
-        <div className="demo-row">
-          <Quantity />
-          <Total />
-        </div>
-      )
-    }
-
     return {
       View,
-      Row,
       trace: [quantity, total, clear],
       source: [
         { text: '() => useAtom(target).slice(0, 2)', target: quantity },

@@ -64,34 +64,8 @@ note.redo()`,
       'UndoView',
     )
 
-    const counter = atom(0, 'counter').extend(withUndo())
-
-    const Row = reatomComponent(
-      () => (
-        <div className="demo-row">
-          <button
-            type="button"
-            aria-label="Add one"
-            onClick={wrap(() => counter.set((value) => value + 1))}
-          >
-            +
-          </button>
-          <output>{counter()}</output>
-          <button
-            type="button"
-            disabled={!counter.canUndo()}
-            onClick={wrap(() => counter.undo())}
-          >
-            Undo
-          </button>
-        </div>
-      ),
-      'UndoRow',
-    )
-
     return {
       View,
-      Row,
       trace: [note, note.undo, note.redo],
       source: [
         { text: 'history().past.length > 0', target: note.canUndo },

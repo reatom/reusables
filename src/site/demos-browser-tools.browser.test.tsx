@@ -42,18 +42,18 @@ afterEach(async () => {
 })
 
 /** Shows a demo in its own context, 350 px wide, as the site does. */
-const show = (demo: Demo, part: 'View' | 'Row' = 'View') => {
+const show = (demo: Demo) => {
   expect(demo.hint.length).toBeLessThanOrEqual(90)
 
   const frame = context.start()
-  const Part = frame.run(demo.setup)[part]!
+  const { View } = frame.run(demo.setup)
   const container = document.createElement('div')
   container.style.width = '350px'
   document.body.append(container)
   const root = createRoot(container)
   root.render(
     <reatomContext.Provider value={frame}>
-      <Part />
+      <View />
     </reatomContext.Provider>,
   )
   unmount = () => {
@@ -121,20 +121,16 @@ test('withDocumentTitle: writes the title while it is connected', async () => {
   await expect.poll(() => document.title).toBe('(4) Inbox')
 })
 
-test.each(['View', 'Row'] as const)(
-  'withResizeObserver %s: shows the measured size',
-  async (part) => {
-    const { container, view } = show(resizeObserver, part)
-    const width = () =>
-      Number.parseInt(container.querySelector('output')!.value)
+test('withResizeObserver: shows the measured size', async () => {
+  const { container, view } = show(resizeObserver)
+  const width = () => Number.parseInt(container.querySelector('output')!.value)
 
-    await expect.poll(width).toBeGreaterThan(50)
-    const narrow = width()
-    view.getByRole('slider').element().focus()
-    await userEvent.keyboard('{End}')
-    await expect.poll(width).toBeGreaterThan(narrow)
-  },
-)
+  await expect.poll(width).toBeGreaterThan(50)
+  const narrow = width()
+  view.getByRole('slider').element().focus()
+  await userEvent.keyboard('{End}')
+  await expect.poll(width).toBeGreaterThan(narrow)
+})
 
 test('reatomThemePreference: changes the box and keeps its own key', async () => {
   const { container, press, text } = show(themePreference)
@@ -240,17 +236,4 @@ test('fetchAbortProbe: passes with the signal and fails without it', async () =>
 
   // The cleanup check must also restore a request that is still open.
   await press('Open the page')
-})
-
-test.each([
-  ['withDocumentTitle', documentTitle],
-  ['reatomThemePreference', themePreference],
-  ['hotWrap', hotWrap],
-  ['withReact', react],
-  ['withLogger', logger],
-  ['withMCP', mcp],
-  ['fetchAbortProbe', fetchAbortProbe],
-])('%s has a row for the index', async (_name, demo) => {
-  const { container } = show(demo, 'Row')
-  await expect.poll(() => container.querySelector('output, code')).toBeTruthy()
 })

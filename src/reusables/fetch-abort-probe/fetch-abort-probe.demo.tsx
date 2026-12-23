@@ -150,19 +150,8 @@ probe.restore()`,
       'FetchAbortView',
     )
 
-    const Row = reatomComponent(
-      () => (
-        <div className="demo-row">
-          <Navigation />
-          <output>request: {request()}</output>
-        </div>
-      ),
-      'FetchAbortRow',
-    )
-
     return {
       View,
-      Row,
       trace: [page, request, result],
       source: [
         {

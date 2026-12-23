@@ -1,34 +1,44 @@
-# @reatom/reusables
+# Reatom reusables
 
-A collection of reusable Reatom factories and extensions distributed via [jsrepo](https://www.jsrepo.dev).
+Source files for [Reatom](https://reatom.dev) that you copy into your project:
+extensions, factories and tools, each with docs, tests and a live example.
 
-## Development
+**https://reatom.github.io/reusables**
 
-Use Node 26.13.0 and pnpm 12.18.0, or run `mise install` to install the pinned
-versions.
+## Install
+
+Once in a project:
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm exec playwright install chromium
-pnpm dev
-```
-
-Open http://localhost:4321/reusables/. Run `mise run check` for formatting, types,
-Node and browser tests, and production site checks. `pnpm build` regenerates
-the registry and builds the website. See [CONTRIBUTING.md](CONTRIBUTING.md)
-for the contributor workflow and [remotion/README.md](remotion/README.md)
-for the promo video.
-
-## Installation
-
-First, initialize jsrepo in your project:
-
-```bash
-npm install --save-dev jsrepo
+npm install -D jsrepo
 npx jsrepo init https://reatom.github.io/reusables
 ```
 
-### Moving from the GitHub address
+Then for each item:
+
+```sh
+npx jsrepo add withHistory
+```
+
+The files go to `src/reatom`. Change the paths in `jsrepo.config.ts`. Add
+`--with test`, `--with doc` or `--with example` for the other files of an item.
+
+## Update
+
+The first line of a copied file names the item and the commit it comes from.
+
+- A copy without own changes: `npx jsrepo update withHistory`. It shows the
+  difference first.
+- A changed copy: the page `https://reatom.github.io/reusables/<item>.md` says
+  how to merge the old original, the new original and your file.
+
+## Agents
+
+[llms.txt](https://reatom.github.io/reusables/llms.txt) lists all items. Each
+item has a page with docs and source, for example
+[withHistory.md](https://reatom.github.io/reusables/withHistory.md).
+
+## Moving from the GitHub address
 
 The registry is now published with the site. `github/reatom/reusables` and
 `https://github.com/reatom/reusables` answer `404` for `registry.json`. Change
@@ -40,50 +50,15 @@ already added stay as they are:
 + registries: ['https://reatom.github.io/reusables'],
 ```
 
-## Usage
+## Development
 
-### Add a specific item
-
-```bash
-npx jsrepo add reatomInstance
+```sh
+mise install
+mise run setup
+pnpm dev
 ```
 
-### Add multiple items
-
-```bash
-npx jsrepo add reatomInstance withInstance
-```
-
-### Interactive mode
-
-Browse and select items interactively:
-
-```bash
-npx jsrepo add
-```
-
-## Testing
-
-This repository includes a reusable test harness for testing Reatom applications with automatic context management.
-
-### Add the test harness
-
-```bash
-npx jsrepo add test
-```
-
-The test harness provides:
-
-- Automatic Reatom context management in tests
-- Mock subscription utilities for tracking atom updates
-- Full Vitest compatibility with enhanced testing capabilities
-
-For detailed documentation, see the [test harness README](src/reusables/test/test.md).
-
-## Documentation
-
-- [jsrepo Documentation](https://www.jsrepo.dev/docs)
-- [Reatom Documentation](https://reatom.dev)
+See [CONTRIBUTING.md](CONTRIBUTING.md). `pnpm new withExample` makes a new item.
 
 ## License
 

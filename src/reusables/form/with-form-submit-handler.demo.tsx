@@ -65,26 +65,8 @@ export default defineDemo({
       )
     }, 'SubmitHandlerView')
 
-    const Row = reatomComponent(() => {
-      const { error: _, ...input } = bindField(name)
-      return (
-        <form className="demo-row" onSubmit={wrap(profile.handleSubmit)}>
-          <input
-            type="text"
-            aria-label="Name"
-            autoComplete="off"
-            size={8}
-            {...input}
-          />
-          <button type="submit">Save</button>
-          <output>{requests()} requests</output>
-        </form>
-      )
-    }, 'SubmitHandlerRow')
-
     return {
       View,
-      Row,
       trace: [name, profile.handleSubmit, profile.submit, profile.submit.error],
       source: [
         {

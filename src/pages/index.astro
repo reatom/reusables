@@ -2,8 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro'
 import CopyButton from '../components/CopyButton.astro'
 import Icon from '../components/Icon.astro'
-import { items, install, registryUrl } from '../lib/registry'
-const groups = [...new Set(items.map((item) => item.group))]
+import { groups, items, install, registryUrl } from '../lib/registry'
 const start = 'npm install -D jsrepo && npx jsrepo init ' + registryUrl
 ---
 
@@ -78,7 +77,7 @@ const start = 'npm install -D jsrepo && npx jsrepo init ' + registryUrl
   </div>
   <div class="sr" id="matches" role="status"></div>
   <div id="rows">
-    {items.map(({ name, group, keywords, lines, description, demo }) => (
+    {items.map(({ name, group, keywords, lines, description }) => (
       <div
         class="listing row"
         data-reusable={name}
@@ -90,24 +89,8 @@ const start = 'npm install -D jsrepo && npx jsrepo init ' + registryUrl
       >
         <a class="name" href={import.meta.env.BASE_URL + name + '/'}>
           {name}
-          {demo && (
-            <span class="play" title="Live example">
-              <Icon name="play" size={15} />
-              <span class="sr"> Live example</span>
-            </span>
-          )}
         </a>
-        <div class="purpose">
-          <span>{description}</span>{' '}
-          {demo?.row && (
-            <div
-              class="demo compact"
-              role="group"
-              aria-label={name}
-              data-demo={demo.key}
-            ></div>
-          )}
-        </div>
+        <div class="purpose">{description}</div>
         <div class="group">{group}</div>
         <div class="lines">
           <span>{group} · </span>

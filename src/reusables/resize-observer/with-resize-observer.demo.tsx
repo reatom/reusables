@@ -73,26 +73,8 @@ box.sizeEntry()?.contentRect.width`,
       'ResizeObserverView',
     )
 
-    const Row = reatomComponent(
-      () => (
-        <div className="demo-row">
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div
-              ref={boxRef}
-              style={{ display: 'flex', width: `${slider()}%` }}
-            >
-              <Slider />
-            </div>
-          </div>
-          <output>{size()}</output>
-        </div>
-      ),
-      'ResizeObserverRow',
-    )
-
     return {
       View,
-      Row,
       trace: [slider, box.sizeEntry, size],
       source: [
         {

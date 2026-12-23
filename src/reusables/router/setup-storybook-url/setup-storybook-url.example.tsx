@@ -1,7 +1,7 @@
 // .storybook/preview.tsx
-import { atom } from '@reatom/core'
+import { atom, urlAtom } from '@reatom/core'
 import { reatomContext } from '@reatom/react'
-import { useMemo, type PropsWithChildren } from 'react'
+import { useEffect, useMemo, type PropsWithChildren } from 'react'
 
 import { setupStorybookUrl } from './setup-storybook-url'
 
@@ -26,6 +26,8 @@ function ReatomDecorator({
       }),
     [authenticated, initialPath],
   )
+  // A removed story must not listen to clicks and to the browser history.
+  useEffect(() => () => frame.run(() => urlAtom.init.abort()), [frame])
   return (
     <reatomContext.Provider value={frame}>{children}</reatomContext.Provider>
   )

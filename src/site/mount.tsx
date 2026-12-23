@@ -83,6 +83,7 @@ function makeView(instance: DemoInstance) {
           className="view"
           onPointerDownCapture={begin}
           onKeyDownCapture={begin}
+          onClickCapture={begin}
         >
           <View />
         </div>

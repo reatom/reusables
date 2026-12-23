@@ -12,6 +12,9 @@ let isHooked = false
  * Call once per story in a Storybook decorator. Returns a context frame
  * suitable for passing to `reatomContext.Provider`.
  *
+ * The frame listens to clicks and to the browser history. When the story is
+ * removed, stop that with `frame.run(() => urlAtom.init.abort())`.
+ *
  * @param initialPath - Optional path to navigate to after setup
  * @param beforeNavigate - Optional setup (e.g. auth state) executed inside the
  *   frame before navigation, so route matching and loader evaluation happen
@@ -36,7 +39,7 @@ export const setupStorybookUrl = (
     }
     beforeNavigate?.()
     const base = import.meta.env.BASE_URL ?? '/'
-    urlAtom.go(`${base}/${initialPath}`.replace(/\/{2,}/g, '/'))
+    urlAtom.go(`${base.replace(/\/+$/, '')}/${initialPath.replace(/^\/+/, '')}`)
   })
 
   return frame

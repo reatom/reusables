@@ -99,4 +99,30 @@ describe('setupStorybookUrl', () => {
     expect(replaceState).toHaveBeenCalledTimes(1)
     replaceState.mockRestore()
   })
+
+  test('keeps an address inside a query parameter', () => {
+    const frame = setupStorybookUrl('login?next=https://example.com/path')
+
+    expect(frame.run(() => urlAtom().searchParams.get('next'))).toBe(
+      'https://example.com/path',
+    )
+  })
+
+  test('a removed story does not follow links', async () => {
+    const link = document.createElement('a')
+    link.href = '/users'
+    link.addEventListener('click', (event) => event.preventDefault())
+    document.body.append(link)
+    const path = () => frame.run(() => urlAtom().pathname)
+
+    const frame = setupStorybookUrl('login')
+    link.click()
+    expect(path()).toBe('/users')
+
+    frame.run(() => urlAtom.go('/login'))
+    frame.run(() => urlAtom.init.abort())
+    link.click()
+    expect(path()).toBe('/login')
+    link.remove()
+  })
 })

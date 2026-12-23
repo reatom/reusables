@@ -24,7 +24,7 @@ A context frame (`Frame`) to provide to React context.
 ```tsx
 // .storybook/preview.tsx
 import { reatomContext } from '@reatom/react'
-import { useMemo, type PropsWithChildren } from 'react'
+import { useEffect, useMemo, type PropsWithChildren } from 'react'
 import { setupStorybookUrl } from '#reatom/utility/setup-storybook-url'
 
 function ReatomDecorator({
@@ -41,6 +41,8 @@ function ReatomDecorator({
       }),
     [authenticated, initialPath],
   )
+  // A removed story must not listen to clicks and to the browser history.
+  useEffect(() => () => frame.run(() => urlAtom.init.abort()), [frame])
   return (
     <reatomContext.Provider value={frame}>{children}</reatomContext.Provider>
   )

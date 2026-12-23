@@ -18,7 +18,7 @@ export default defineConfig({
     // `registry.json` feeds the site build. `public/*.json` is published with the
     // site and is what users install from. Both are generated and gitignored.
     outputs: [repository(), published('./public')],
-    excludeDeps: ['@reatom/core', '@reatom/react'],
+    excludeDeps: ['@reatom/core'],
     defaultPaths: {
       'reatom:utility': 'src/reatom',
       'reatom:factory': 'src/reatom',

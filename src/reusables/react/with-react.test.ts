@@ -50,7 +50,7 @@ describe('withReact', () => {
     const add = action((value: number) => value, 'add').extend(withReact())
 
     expectTypeOf(count.useReact).returns.toEqualTypeOf<
-      [state: number, set: (newState: number) => number]
+      [state: number, set: (newState: number) => void]
     >()
     expectTypeOf(double.useReact).returns.toEqualTypeOf<
       [state: number, set: undefined]

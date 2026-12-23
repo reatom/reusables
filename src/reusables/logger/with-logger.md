@@ -95,3 +95,15 @@ const form = atom({ name: '', email: '' }, 'form')
 form.set({ name: 'John', email: 'john@example.com' }) // Logged
 form.reset() // Also logged
 ```
+
+### Change for older copies
+
+For an action, `result` is now the returned value. Copies from before December
+2026 get the list of calls:
+
+```ts
+// action((x: number) => x + 1, 'add').extend(withLogger(log))(1)
+result // before: [{ params: [1], payload: 2 }], now: 2
+```
+
+Replace `result.at(-1).payload` with `result`.

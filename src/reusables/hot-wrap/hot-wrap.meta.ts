@@ -9,7 +9,7 @@ export const hotWrap = {
   meta: {
     level: 'stable',
     keywords: 'subscribe, event handler, wrap, connect, component',
-    needs: 'react',
+    needs: '@reatom/react',
   },
   files: [
     { path: './hot-wrap.ts' },

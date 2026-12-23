@@ -33,3 +33,18 @@ test('reports calls, changed dependencies and both lanes on one clock', async ()
   expect(updates().at(-1)?.target).toBe(count)
   expect(recent()).toHaveLength(2)
 })
+
+test('names only the dependency that changed, also after an early start', async () => {
+  const first = atom(1, 'first')
+  const second = atom(1, 'second')
+  const sum = computed(() => first() + second(), 'sum')
+  const stop = sum.subscribe()
+  const { begin, recent } = record({ View: () => null, trace: [sum] })
+
+  begin()
+  first.set(5)
+  await wrap(Promise.resolve())
+
+  expect(recent().map((update) => update.cause)).toEqual(['first → sum'])
+  stop()
+})

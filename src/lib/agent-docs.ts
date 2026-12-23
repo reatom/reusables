@@ -59,20 +59,28 @@ This needs \`jsrepo\` as a dev dependency and a \`jsrepo.config.ts\`:
 
 ## Update a changed copy
 
-The first line of the copy names the commit it was made from. Merge three files
-and keep the local changes, for example with \`git merge-file\`:
+The first line of the copy names the commit it was made from. For each source
+file, get the old and the new original:
 
 ${sources
   .map(
     ({ path }) =>
-      `1. the old original: \`https://raw.githubusercontent.com/reatom/reusables/<commit>/${path}\`
-2. the new original: \`https://raw.githubusercontent.com/reatom/reusables/main/${path}\`
-3. the local copy, without its first line`,
+      `- old: \`https://raw.githubusercontent.com/reatom/reusables/<commit>/${path}\`
+  new: \`https://raw.githubusercontent.com/reatom/reusables/main/${path}\``,
   )
-  .slice(0, 1)
   .join('\n')}
 
-Then write the new commit into the first line. For a copy without own changes, \`npx jsrepo update ${name}\` is enough.
+Remove the first line of the copy, then merge. The order of the files matters:
+
+\`\`\`sh
+git merge-file <copy> <old> <new>
+\`\`\`
+
+The command changes the copy and marks conflicts with \`<<<<<<<\`. Paths of
+imports from other items can conflict: keep those of the copy. Then write the
+first line again with the new commit.
+
+For a copy without own changes, \`npx jsrepo update ${name}\` is enough.
 
 ## Source
 

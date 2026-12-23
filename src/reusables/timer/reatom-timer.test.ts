@@ -737,4 +737,22 @@ describe('reatomTimer retime', () => {
 
     expect(result).toHaveBeenCalledWith(false)
   })
+
+  test.each([20, 0])(
+    'retime to %i ms, less than the time gone, ends a paused run',
+    async (delay) => {
+      const timer = reatomTimer({ name: 'short', interval: 10 })
+      const result = vi.fn()
+      void timer.start(100, 50).then(result)
+      timer.paused.setTrue()
+      await tick(0)
+
+      timer.retime(delay)
+      await tick(0)
+
+      expect(result).toHaveBeenCalledWith(true)
+      expect(timer.progress()).toBe(1)
+      expect(timer.paused()).toBe(false)
+    },
+  )
 })

@@ -8,7 +8,7 @@ export const withReact = {
   meta: {
     level: 'experimental',
     keywords: 'hook, zustand, useAtom, useAction',
-    needs: 'react',
+    needs: '@reatom/react',
   },
   files: [
     { path: './with-react.ts' },

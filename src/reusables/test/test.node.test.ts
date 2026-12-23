@@ -21,4 +21,17 @@ describe('test', () => {
   test.skip('does not run a skipped test', () => {
     expect(true).toBe(false)
   })
+
+  test.each`
+    a    | sum
+    ${1} | ${2}
+    ${2} | ${4}
+  `('reads the table: $a and $a is $sum', ({ a, sum }) => {
+    expect(a + a).toBe(sum)
+    expect(context()).toBeDefined()
+  })
+
+  test('accepts options before the callback', { timeout: 300 }, () => {
+    expect(counter()).toBe(0)
+  })
 })

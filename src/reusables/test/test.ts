@@ -71,25 +71,27 @@ const inContext =
     return context.start(run)
   }
 
-// Vitest passes its test context to a callback with a parameter, so the
-// callbacks without cases take none.
-const wrapTest = (run: typeof viTest | typeof viTest.only) =>
-  ((name: string, fn: TestFn, timeout?: number) => {
-    const wrapped = inContext(name, fn)
-    return run(name, () => wrapped(), timeout)
-  }) as typeof viTest
+type Options = Parameters<typeof viTest>[1]
 
-const test = Object.assign(wrapTest(viTest), {
-  only: wrapTest(viTest.only),
-  skip: wrapTest(viTest.skip as typeof viTest),
+// Vitest accepts the options, or a timeout, before or after the callback.
+const define =
+  (run: (...args: any[]) => void, hasCases = false) =>
+  (name: string, first: TestFn<any[]> | Options, second?: unknown) => {
+    const isFirst = typeof first === 'function'
+    const fn = inContext(name, (isFirst ? first : second) as TestFn<any[]>)
+    // Vitest passes its test context to a callback with a parameter.
+    const callback = hasCases ? fn : () => fn()
+    if (isFirst) run(name, callback, second)
+    else run(name, first, callback)
+  }
+
+const test = Object.assign(define(viTest) as typeof viTest, {
+  only: define(viTest.only) as typeof viTest.only,
+  skip: define(viTest.skip) as typeof viTest.skip,
   todo: viTest.todo,
-  each: ((cases: readonly unknown[]) =>
-    (name: string, fn: TestFn<any[]>, timeout?: number) =>
-      viTest.each(cases)(
-        name,
-        inContext(name, fn),
-        timeout,
-      )) as typeof viTest.each,
+  // An array of cases, or a table in a template.
+  each: ((...cases: Parameters<typeof viTest.each>) =>
+    define(viTest.each(...cases), true)) as typeof viTest.each,
 })
 
 export { test, viTest, notify }

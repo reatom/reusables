@@ -13,7 +13,7 @@ export interface ReactAtomExt<Target extends AtomLike> {
   useReact: () => [
     state: AtomState<Target>,
     set: Target extends Atom<any, infer Params>
-      ? (...params: Params) => AtomState<Target>
+      ? (...params: Params) => void
       : undefined,
   ]
 }

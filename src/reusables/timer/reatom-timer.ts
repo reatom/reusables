@@ -106,7 +106,9 @@ export const reatomTimer = (
     const interval = intervalAtom()
     const steps = Math.ceil(runDelay() / interval)
     const stepsRemains = Math.ceil(remains / interval)
-    progressAtom.set(+(1 - stepsRemains / steps).toFixed(progressPrecision))
+    progressAtom.set(
+      remains ? +(1 - stepsRemains / steps).toFixed(progressPrecision) : 1,
+    )
   }
 
   // Its own action, so `retime` can end the wait.
@@ -205,6 +207,8 @@ export const reatomTimer = (
     target.set((at) => at + change)
     runDelay.set(next)
     setReading(pausedFrom() || Date.now())
+    // A run without time left ends now, also from a pause.
+    if (timerAtom() === 0) paused.set(false)
     tick.abort(`${name}.retime`)
   }, `${name}.retime`)
 

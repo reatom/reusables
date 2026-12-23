@@ -1,4 +1,5 @@
 import {
+  _getFrame,
   atom,
   computed,
   context,
@@ -55,12 +56,16 @@ export function record(instance: DemoInstance) {
   // Hooks observe actual evaluations. Subscribing to the targets would keep
   // otherwise disconnected computations (such as history) alive.
   for (const target of targets) {
-    let previous: Frame[] = []
+    // The dependencies of the last evaluation, also of one before the recording.
+    let previous = _getFrame(target, root)?.pubs.slice(1) ?? []
     function log(value: unknown) {
       const frame = top()
       if (frame.root !== root) return
       const [caller, ...dependencies] = frame.pubs
-      const changed = dependencies.filter((dep, i) => dep !== previous[i])
+      const changed = dependencies.filter((dep) => {
+        const last = previous.find((pub) => pub?.atom === dep?.atom)
+        return !last || !Object.is(last.state, dep?.state)
+      })
       previous = dependencies
       const causes = caller && caller.atom !== context ? [caller] : changed
       const call = calls.get(frame)

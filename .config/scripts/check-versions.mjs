@@ -4,7 +4,7 @@
 //   pnpm test:versions            all versions of .config/core-versions.json
 //   pnpm test:versions 1001.3.0   only these
 import { spawn } from 'node:child_process'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { glob, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -14,13 +14,28 @@ const all = JSON.parse(
 )
 const versions = process.argv.length > 2 ? process.argv.slice(2) : all
 
-const run = (command, args, options) =>
+/** Runs a command. After `limit` ms it and its children are stopped. */
+const run = (command, args, { limit = 0, ...options }) =>
   new Promise((resolve) => {
-    const child = spawn(command, args, { stdio: 'pipe', ...options })
+    const child = spawn(command, args, {
+      stdio: 'pipe',
+      detached: true,
+      ...options,
+    })
     let output = ''
+    let isStopped = false
+    const timeout =
+      limit &&
+      setTimeout(() => {
+        isStopped = true
+        process.kill(-child.pid, 'SIGKILL')
+      }, limit)
     child.stdout.on('data', (data) => (output += data))
     child.stderr.on('data', (data) => (output += data))
-    child.on('close', (code) => resolve({ code, output }))
+    child.on('close', (code) => {
+      clearTimeout(timeout)
+      resolve({ code, output, isStopped })
+    })
   })
 
 const { items } = JSON.parse(
@@ -43,6 +58,10 @@ const itemOf = new Map(
   ),
 )
 
+const testFiles = await Array.fromAsync(
+  glob('src/reusables/**/*.test.ts', { cwd: root }),
+)
+
 const results = {}
 const check = async (version) => {
   const dir = path.join(root, '.var/versions', version)
@@ -61,22 +80,51 @@ const check = async (version) => {
   )
   if (install.code) throw new Error(`${version}: ${install.output}`)
 
-  const report = path.join(dir, 'report.json')
-  await run(
-    'pnpm',
-    [
-      'exec',
-      'vitest',
-      'run',
-      '--config',
-      '.config/vitest.config.ts',
-      '--reporter=json',
-      `--outputFile=${report}`,
-      'src/reusables',
-    ],
-    { cwd: root, env: { ...process.env, REATOM_CORE_VERSION: version } },
-  )
-  const { testResults } = JSON.parse(await readFile(report, 'utf8'))
+  /** The result of each test file, or nothing when the run does not end. */
+  const test = async (filter, limit) => {
+    const report = path.join(dir, `${filter.replaceAll('/', '_')}.json`)
+    await rm(report, { force: true })
+    const { isStopped, output } = await run(
+      'pnpm',
+      [
+        'exec',
+        'vitest',
+        'run',
+        '--config',
+        '.config/vitest.config.ts',
+        '--reporter=json',
+        `--outputFile=${report}`,
+        filter,
+      ],
+      {
+        cwd: root,
+        env: { ...process.env, REATOM_CORE_VERSION: version },
+        limit,
+      },
+    )
+    if (isStopped) return
+    const json = await readFile(report, 'utf8').catch(() => {
+      throw new Error(`${version}: ${output}`)
+    })
+    return JSON.parse(json).testResults
+  }
+
+  // One endless loop stops the whole run. Then each file runs alone.
+  let testResults = await test('src/reusables', 90_000)
+  if (!testResults) {
+    testResults = []
+    const files = [...testFiles]
+    await Promise.all(
+      Array.from({ length: 4 }, async () => {
+        for (let file; (file = files.shift());)
+          testResults.push(
+            ...((await test(file, 20_000)) ?? [
+              { name: path.join(root, file), status: 'failed' },
+            ]),
+          )
+      }),
+    )
+  }
   const failed = []
   for (const file of testResults) {
     const relative = path.relative(root, file.name)

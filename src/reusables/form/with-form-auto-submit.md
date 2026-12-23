@@ -41,7 +41,12 @@ profileForm.waitAutoSubmit()
 
 ### Notes
 
-- A change made while a submit is running is sent after that submit ends.
-- After a failed submit the form stays dirty and `form.submit.error()` has the
+- A submit waits until one that already runs has ended, also one started by
+  hand. A change made during a submit is sent after it.
+- After a success the sent values become the initial values of their fields, so
+  the form is no longer dirty.
+- After a failure the form stays dirty and `form.submit.error()` has the
   reason. The next change starts a new attempt; the same values are not sent
   again by themselves.
+- Adding or removing an item of a field array does not make a form dirty in
+  Reatom, so it does not start a submit.

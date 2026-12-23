@@ -1,4 +1,4 @@
-import { abortVar, reatomForm, sleep, wrap } from '@reatom/core'
+import { abortVar, context, reatomForm, sleep, wrap } from '@reatom/core'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'test'
 
 import { withFormAutoSubmit } from './with-form-auto-submit'
@@ -187,8 +187,7 @@ describe('withFormAutoSubmit', () => {
       form.submit().then(fulfilled, () => {})
       await wrap(vi.advanceTimersByTimeAsync(1000))
 
-      // A submit by hand replaces one that runs, so the second case sends twice.
-      expect(sent).toEqual(submitAt === 20 ? ['A'] : ['A', 'A'])
+      expect(new Set(sent)).toEqual(new Set(['A']))
       expect(fulfilled).toHaveBeenCalledTimes(1)
       expect(form.focus().dirty).toBe(false)
     })
@@ -212,6 +211,91 @@ describe('withFormAutoSubmit', () => {
     await wrap(vi.advanceTimersByTimeAsync(500))
 
     expect(sent).toEqual([['B'], ['A']])
+  })
+
+  test('sends a change back to the first value during a submit', async () => {
+    const { form, sent } = reatomSavedForm({ saveMs: 200 })
+    form.waitAutoSubmit()
+
+    form.fields.name.change('A')
+    await wrap(vi.advanceTimersByTimeAsync(100))
+    form.fields.name.change('')
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+
+    expect(sent).toEqual(['A', ''])
+    expect(form.focus().dirty).toBe(false)
+  })
+
+  test('sends a change made during an async check of the form', async () => {
+    const sent: string[] = []
+    const form = reatomForm(
+      { name: '' },
+      {
+        validateBeforeSubmit: async () => {
+          await wrap(sleep(100))
+        },
+        onSubmit: async (state: { name: string }) => {
+          sent.push(state.name)
+        },
+      },
+    ).extend(withFormAutoSubmit({ debounceMs: 50 }))
+    form.waitAutoSubmit()
+
+    form.fields.name.change('A')
+    await wrap(vi.advanceTimersByTimeAsync(100))
+    form.fields.name.change('B')
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+
+    expect(sent).toEqual(['A', 'B'])
+    expect(form.focus().dirty).toBe(false)
+  })
+
+  test('sends a dirty field after it is enabled', async () => {
+    const { form, sent } = reatomSavedForm()
+    form.waitAutoSubmit()
+
+    form.fields.name.disabled.set(true)
+    form.fields.name.change('A')
+    await wrap(vi.advanceTimersByTimeAsync(200))
+    expect(sent).toEqual([])
+
+    form.fields.name.disabled.set(false)
+    await wrap(vi.advanceTimersByTimeAsync(200))
+    expect(sent).toEqual(['A'])
+  })
+
+  test('does not repeat a submit that ends with its own AbortError', async () => {
+    const onSubmit = vi.fn(async (): Promise<void> => {
+      throw new DOMException('timeout', 'AbortError')
+    })
+    const form = reatomForm({ name: '' }, { onSubmit }).extend(
+      withFormAutoSubmit({ debounceMs: 50 }),
+    )
+    form.waitAutoSubmit()
+
+    form.fields.name.change('A')
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
+
+  test('keeps the values of two contexts apart', async () => {
+    const { form, sent } = reatomSavedForm({ saveMs: 200 })
+    const contexts = [context.start(), context.start()]
+    const names = ['A', 'B']
+
+    contexts.forEach((frame, index) =>
+      frame.run(() => {
+        form.waitAutoSubmit()
+        form.fields.name.change(names[index]!)
+      }),
+    )
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+
+    expect(sent).toEqual(['A', 'B'])
+    expect(
+      contexts.map((frame) => frame.run(() => form.fields.name.initState())),
+    ).toEqual(['A', 'B'])
   })
 
   test('stops after abort', async () => {

@@ -2,14 +2,13 @@ import {
   abortVar,
   action,
   addCallHook,
+  computed,
   isAbort,
-  isCausedBy,
-  noop,
   sleep,
   take,
+  withMemo,
   wrap,
   type Action,
-  type FieldAtom,
   type Form,
   type FormInitState,
 } from '@reatom/core'
@@ -41,47 +40,28 @@ export const withFormAutoSubmit =
   <T extends FormInitState>(form: Form<T>): FormAutoSubmitExt => {
     return {
       waitAutoSubmit: action(async () => {
+        const changes = computed(
+          () => ({ values: form(), dirty: form.focus().dirty }),
+          `${form.name}.waitAutoSubmit._changes`,
+        ).extend(withMemo())
+
         let version = 0
         let handledVersion = 0
         let changedAt = 0
-        let sent: Array<{ field: FieldAtom; value: unknown; init: unknown }> =
-          []
-
         abortVar.subscribe(
-          form.subscribe(() => {
+          changes.subscribe(() => {
             version++
             changedAt = Date.now()
           }),
         )
 
-        // These are the values that `onSubmit` gets: validation has just passed.
-        abortVar.subscribe(
-          addCallHook(form.validation.trigger.onFulfill, () => {
-            if (!isCausedBy(form.submit)) return
-            sent = form.fieldsList().map((field) => ({
-              field,
-              value: field(),
-              init: field.initState(),
-            }))
-          }),
-        )
-
-        // Also for a submit by hand. A field that was reset or got a new initial
-        // value during the submit keeps it.
-        abortVar.subscribe(
-          addCallHook(form.submit.onFulfill, () => {
-            for (const { field, value, init } of sent) {
-              if (field.focus().dirty && Object.is(field.initState(), init)) {
-                field.initState.set(value)
-              }
-            }
-          }),
-        )
+        let resets = 0
+        abortVar.subscribe(addCallHook(form.reset, () => void resets++))
 
         try {
           while (true) {
             if (version === handledVersion || !form.focus().dirty) {
-              await wrap(take(form))
+              await wrap(take(changes))
               continue
             }
 
@@ -97,10 +77,33 @@ export const withFormAutoSubmit =
               continue
             }
 
-            // After a failure the form stays dirty and `submit.error` has the
-            // reason. The next change starts a new attempt.
             handledVersion = version
-            await wrap(form.submit().catch(noop))
+            const resetsBefore = resets
+            const sent = form.fieldsList().map((field) => ({
+              field,
+              value: field(),
+              init: field.initState(),
+            }))
+            const result = await wrap(
+              form.submit().then(
+                () => 'saved' as const,
+                (error) => (isAbort(error) ? 'aborted' : 'failed'),
+              ),
+            )
+
+            if (result === 'saved' && resets === resetsBefore) {
+              for (const { field, value, init } of sent) {
+                // A new initial value set during the submit wins.
+                if (Object.is(field.initState(), init)) {
+                  field.initState.set(value)
+                }
+              }
+            }
+
+            // A submit by hand replaced this one, and its result is not known here.
+            if (result === 'aborted' && form.submit.pending() > 0) {
+              handledVersion = 0
+            }
           }
         } catch (error) {
           if (!isAbort(error)) throw error

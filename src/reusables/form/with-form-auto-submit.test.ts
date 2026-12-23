@@ -1,7 +1,22 @@
-import { abortVar, reatomForm, wrap } from '@reatom/core'
+import { abortVar, context, reatomForm, sleep, wrap } from '@reatom/core'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'test'
 
 import { withFormAutoSubmit } from './with-form-auto-submit'
+
+const reatomSavedForm = ({ saveMs = 0, resetOnSubmit = false } = {}) => {
+  const sent: string[] = []
+  const form = reatomForm(
+    { name: '' },
+    {
+      resetOnSubmit,
+      onSubmit: async (state: { name: string }) => {
+        sent.push(state.name)
+        if (saveMs) await wrap(sleep(saveMs))
+      },
+    },
+  ).extend(withFormAutoSubmit({ debounceMs: 50 }))
+  return { form, sent }
+}
 
 describe('withFormAutoSubmit', () => {
   beforeEach(() => vi.useFakeTimers())
@@ -42,6 +57,288 @@ describe('withFormAutoSubmit', () => {
 
     expect(submitSpy).toHaveBeenCalledTimes(1)
     expect(submitSpy).toHaveBeenCalledWith({ name: 'B' })
+  })
+
+  test('waits until the changes stop', async () => {
+    const submitSpy = vi.fn(async (state: { name: string }) => state)
+
+    const form = reatomForm({ name: '' }, { onSubmit: submitSpy }).extend(
+      withFormAutoSubmit({ debounceMs: 50 }),
+    )
+
+    form.waitAutoSubmit()
+
+    for (const name of ['A', 'Ad', 'Ada', 'Ada ', 'Ada L']) {
+      form.fields.name.change(name)
+      await wrap(vi.advanceTimersByTimeAsync(30))
+    }
+    expect(submitSpy).toHaveBeenCalledTimes(0)
+
+    await wrap(vi.advanceTimersByTimeAsync(50))
+    expect(submitSpy).toHaveBeenCalledTimes(1)
+    expect(submitSpy).toHaveBeenCalledWith({ name: 'Ada L' })
+  })
+
+  test('keeps the form dirty after a failed submit and sends the next change', async () => {
+    const submitSpy = vi.fn(async (state: { name: string }) => state)
+    submitSpy.mockRejectedValueOnce(new Error('offline'))
+
+    const form = reatomForm({ name: '' }, { onSubmit: submitSpy }).extend(
+      withFormAutoSubmit({ debounceMs: 50 }),
+    )
+
+    form.waitAutoSubmit()
+
+    form.fields.name.change('Ada')
+    await wrap(vi.advanceTimersByTimeAsync(500))
+    expect(submitSpy).toHaveBeenCalledTimes(1)
+    expect(form.focus().dirty).toBe(true)
+    expect(form.submit.error()).toEqual(new Error('offline'))
+
+    form.fields.name.change('Ada L')
+    await wrap(vi.advanceTimersByTimeAsync(100))
+    expect(submitSpy).toHaveBeenCalledTimes(2)
+    expect(submitSpy).toHaveBeenLastCalledWith({ name: 'Ada L' })
+    expect(form.focus().dirty).toBe(false)
+  })
+
+  test('sends a change made while a submit is running', async () => {
+    const submitSpy = vi.fn(async (state: { name: string }) => {
+      await wrap(new Promise((resolve) => setTimeout(resolve, 200)))
+      return state
+    })
+
+    const form = reatomForm({ name: '' }, { onSubmit: submitSpy }).extend(
+      withFormAutoSubmit({ debounceMs: 50 }),
+    )
+
+    form.waitAutoSubmit()
+
+    form.fields.name.change('Ada')
+    await wrap(vi.advanceTimersByTimeAsync(100))
+    form.fields.name.change('Bob')
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+
+    expect(submitSpy.mock.calls.map(([state]) => state.name)).toEqual([
+      'Ada',
+      'Bob',
+    ])
+    expect(form.fields.name()).toBe('Bob')
+    expect(form.focus().dirty).toBe(false)
+  })
+
+  test('restarts the wait at each change', async () => {
+    const { form, sent } = reatomSavedForm()
+    form.waitAutoSubmit()
+
+    form.fields.name.change('A')
+    await wrap(vi.advanceTimersByTimeAsync(10))
+    form.fields.name.change('B')
+    await wrap(vi.advanceTimersByTimeAsync(49))
+    expect(sent).toEqual([])
+
+    await wrap(vi.advanceTimersByTimeAsync(1))
+    expect(sent).toEqual(['B'])
+  })
+
+  test('sends once with resetOnSubmit', async () => {
+    const { form, sent } = reatomSavedForm({ resetOnSubmit: true })
+    form.waitAutoSubmit()
+
+    form.fields.name.change('A')
+    await wrap(vi.advanceTimersByTimeAsync(3000))
+
+    expect(sent).toEqual(['A'])
+    expect(form.fields.name()).toBe('')
+  })
+
+  test('sends values that were dirty before the start', async () => {
+    const { form, sent } = reatomSavedForm()
+
+    form.fields.name.change('A')
+    form.waitAutoSubmit()
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+
+    expect(sent).toEqual(['A'])
+  })
+
+  test('keeps an initial value set while a submit is running', async () => {
+    const { form, sent } = reatomSavedForm({ saveMs: 200 })
+    form.waitAutoSubmit()
+
+    form.fields.name.change('A')
+    await wrap(vi.advanceTimersByTimeAsync(100))
+    form.fields.name.change('B')
+    form.init({ name: 'B' })
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+
+    expect(sent).toEqual(['A', 'B'])
+    expect(form.fields.name.initState()).toBe('B')
+    expect(form.focus().dirty).toBe(false)
+  })
+
+  for (const submitAt of [20, 100]) {
+    test(`does not disturb a submit by hand at ${submitAt} ms`, async () => {
+      const { form, sent } = reatomSavedForm({ saveMs: 200 })
+      const fulfilled = vi.fn()
+      form.waitAutoSubmit()
+
+      form.fields.name.change('A')
+      await wrap(vi.advanceTimersByTimeAsync(submitAt))
+      form.submit().then(fulfilled, () => {})
+      await wrap(vi.advanceTimersByTimeAsync(1000))
+
+      expect(new Set(sent)).toEqual(new Set(['A']))
+      expect(fulfilled).toHaveBeenCalledTimes(1)
+      expect(form.focus().dirty).toBe(false)
+    })
+  }
+
+  test('sends a change back in a field array', async () => {
+    const sent: string[][] = []
+    const form = reatomForm(
+      { tags: ['A'] },
+      {
+        onSubmit: async (state: { tags: string[] }) => {
+          sent.push([...state.tags])
+        },
+      },
+    ).extend(withFormAutoSubmit({ debounceMs: 50 }))
+    form.waitAutoSubmit()
+
+    form.fields.tags.array()[0]!.change('B')
+    await wrap(vi.advanceTimersByTimeAsync(500))
+    form.fields.tags.array()[0]!.change('A')
+    await wrap(vi.advanceTimersByTimeAsync(500))
+
+    expect(sent).toEqual([['B'], ['A']])
+  })
+
+  test('sends a change back to the first value during a submit', async () => {
+    const { form, sent } = reatomSavedForm({ saveMs: 200 })
+    form.waitAutoSubmit()
+
+    form.fields.name.change('A')
+    await wrap(vi.advanceTimersByTimeAsync(100))
+    form.fields.name.change('')
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+
+    expect(sent).toEqual(['A', ''])
+    expect(form.focus().dirty).toBe(false)
+  })
+
+  test('sends a change made during an async check of the form', async () => {
+    const sent: string[] = []
+    const form = reatomForm(
+      { name: '' },
+      {
+        validateBeforeSubmit: async () => {
+          await wrap(sleep(100))
+        },
+        onSubmit: async (state: { name: string }) => {
+          sent.push(state.name)
+        },
+      },
+    ).extend(withFormAutoSubmit({ debounceMs: 50 }))
+    form.waitAutoSubmit()
+
+    form.fields.name.change('A')
+    await wrap(vi.advanceTimersByTimeAsync(100))
+    form.fields.name.change('B')
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+
+    expect(sent).toEqual(['A', 'B'])
+    expect(form.focus().dirty).toBe(false)
+  })
+
+  test('sends a dirty field after it is enabled', async () => {
+    const { form, sent } = reatomSavedForm()
+    form.waitAutoSubmit()
+
+    form.fields.name.disabled.set(true)
+    form.fields.name.change('A')
+    await wrap(vi.advanceTimersByTimeAsync(200))
+    expect(sent).toEqual([])
+
+    form.fields.name.disabled.set(false)
+    await wrap(vi.advanceTimersByTimeAsync(200))
+    expect(sent).toEqual(['A'])
+  })
+
+  test('does not repeat a submit that ends with its own AbortError', async () => {
+    const onSubmit = vi.fn(async (): Promise<void> => {
+      throw new DOMException('timeout', 'AbortError')
+    })
+    const form = reatomForm({ name: '' }, { onSubmit }).extend(
+      withFormAutoSubmit({ debounceMs: 50 }),
+    )
+    form.waitAutoSubmit()
+
+    form.fields.name.change('A')
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
+
+  test('keeps the values of two contexts apart', async () => {
+    const { form, sent } = reatomSavedForm({ saveMs: 200 })
+    const contexts = [context.start(), context.start()]
+    const names = ['A', 'B']
+
+    contexts.forEach((frame, index) =>
+      frame.run(() => {
+        form.waitAutoSubmit()
+        form.fields.name.change(names[index]!)
+      }),
+    )
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+
+    expect(sent).toEqual(['A', 'B'])
+    expect(
+      contexts.map((frame) => frame.run(() => form.fields.name.initState())),
+    ).toEqual(['A', 'B'])
+  })
+
+  test('sends a change back during a submit by hand', async () => {
+    const { form, sent } = reatomSavedForm({ saveMs: 200 })
+    form.waitAutoSubmit()
+
+    form.fields.name.change('A')
+    form.submit()
+    await wrap(vi.advanceTimersByTimeAsync(100))
+    form.fields.name.change('')
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+
+    expect(sent).toEqual(['A', ''])
+  })
+
+  test('sends the first value again after a failure', async () => {
+    const onSubmit = vi.fn(async (state: { name: string }) => state)
+    onSubmit.mockRejectedValueOnce(new Error('timeout'))
+    const form = reatomForm({ name: '' }, { onSubmit }).extend(
+      withFormAutoSubmit({ debounceMs: 50 }),
+    )
+    form.waitAutoSubmit()
+
+    form.fields.name.change('A')
+    await wrap(vi.advanceTimersByTimeAsync(200))
+    form.fields.name.change('')
+    await wrap(vi.advanceTimersByTimeAsync(200))
+
+    expect(onSubmit.mock.calls.map(([state]) => state.name)).toEqual(['A', ''])
+  })
+
+  test('sends a change back during a submit that ran before the start', async () => {
+    const { form, sent } = reatomSavedForm({ saveMs: 200 })
+
+    form.fields.name.change('A')
+    form.submit()
+    await wrap(vi.advanceTimersByTimeAsync(100))
+    form.waitAutoSubmit()
+    form.fields.name.change('')
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+
+    expect(sent).toEqual(['A', ''])
   })
 
   test('stops after abort', async () => {

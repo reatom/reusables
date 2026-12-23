@@ -6,13 +6,13 @@ Auto-submits a Reatom form after the user stops changing fields for a short time
 
 Creates a form extension that returns a `waitAutoSubmit` action. Call it in
 `reatomFactoryComponent` or a route loader — it loops forever, watching for
-form changes with `take`, debouncing, and submitting.
+form changes, waiting until they stop, and submitting.
 
 ### Parameters
 
-| Parameter    | Type     | Description                           |
-| ------------ | -------- | ------------------------------------- |
-| `debounceMs` | `number` | Debounce delay in ms (default: `300`) |
+| Parameter    | Type     | Description                                                    |
+| ------------ | -------- | -------------------------------------------------------------- |
+| `debounceMs` | `number` | Time without changes before the submit, in ms (default: `300`) |
 
 ### Returns
 
@@ -38,3 +38,21 @@ const profileForm = reatomForm(
 // in reatomFactoryComponent or route loader:
 profileForm.waitAutoSubmit()
 ```
+
+### Notes
+
+- A submit waits until one that already runs has ended, also one started by
+  hand. A change made during a submit is sent after it.
+- After a success the sent values become the initial values of their fields, so
+  the form is no longer dirty.
+- After a failure `form.submit.error()` has the reason, and the initial values
+  do not change. So the form stays dirty, except when the failed values are the
+  initial ones: show the error, not only `dirty`.
+- The next change after a failure starts a new attempt, also a change back to
+  the initial value. The same values are not sent again by themselves.
+- When it is not known if the server has the current values, they are sent once
+  more, for example after a submit by hand.
+- With `resetOnSubmit` a change made during a submit is lost, because Reatom
+  resets the form when the submit ends.
+- Adding or removing an item of a field array does not make a form dirty in
+  Reatom, so it does not start a submit.

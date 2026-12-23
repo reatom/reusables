@@ -1,5 +1,5 @@
-import { atom, urlAtom } from '@reatom/core'
-import { describe, test, beforeEach, expect } from 'test'
+import { atom, notify, urlAtom } from '@reatom/core'
+import { describe, test, beforeEach, expect, vi } from 'test'
 
 import { setupStorybookUrl } from './setup-storybook-url'
 
@@ -74,5 +74,29 @@ describe('setupStorybookUrl', () => {
     frame.run(() => {
       expect(marker()).toBe('from-setup')
     })
+  })
+
+  test('accepts a path with a slash at the start', () => {
+    const frame = setupStorybookUrl('/dashboard')
+
+    frame.run(() => {
+      expect(urlAtom().origin).toBe(window.location.origin)
+      expect(urlAtom().pathname).toBe('/dashboard')
+    })
+  })
+
+  test('restores the frame URL once for each change, also after many stories', () => {
+    setupStorybookUrl()
+    const frame = setupStorybookUrl()
+    frame.run(notify)
+    const replaceState = vi.spyOn(window.history, 'replaceState')
+
+    frame.run(() => {
+      urlAtom.go('/third')
+      notify()
+    })
+
+    expect(replaceState).toHaveBeenCalledTimes(1)
+    replaceState.mockRestore()
   })
 })

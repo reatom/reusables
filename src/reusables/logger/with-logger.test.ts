@@ -57,10 +57,10 @@ describe('withLogger', () => {
     expect(logs).toHaveLength(1)
     expect(logs[0].name).toBe('greet')
     expect(logs[0].params).toEqual(['World'])
-    // Action results are wrapped in array with payload property
-    expect(logs[0].result).toEqual([
-      { params: ['World'], payload: 'Hello, World!' },
-    ])
+    expect(logs[0].result).toBe('Hello, World!')
+
+    greet('Reatom')
+    expect(logs[1].result).toBe('Hello, Reatom!')
   })
 
   test('includes timestamp', () => {

@@ -28,7 +28,7 @@ Creates a probe that observes fetch requests whose URL matches a substring or pr
 ### Example
 
 ```ts
-import { reatomRoute, wrap } from '@reatom/core'
+import { abortVar, reatomRoute, wrap } from '@reatom/core'
 import { afterEach, beforeEach, test } from 'vitest'
 import {
   createFetchAbortProbe,
@@ -39,7 +39,9 @@ const usersRoute = reatomRoute({
   path: 'users',
   async loader() {
     // MSW can delay this response, or use a slow test endpoint.
-    const response = await wrap(fetch('/api/users'))
+    const response = await wrap(
+      fetch('/api/users', { signal: abortVar.get()?.signal }),
+    )
     return await wrap(response.json())
   },
 })
@@ -53,12 +55,16 @@ afterEach(() => probe.restore())
 test('leaving users aborts its loader', async () => {
   usersRoute.go()
 
-  await expectFetchAbortOnNavigation(probe, async () => homeRoute.go(), {
-    assertLoading: async () => {
-      // Assert the loader UI is visible before navigating away.
-      document.querySelector('[data-testid="users-loading"]')
+  await expectFetchAbortOnNavigation(
+    probe,
+    wrap(async () => homeRoute.go()),
+    {
+      assertLoading: async () => {
+        // Assert the loader UI is visible before navigating away.
+        document.querySelector('[data-testid="users-loading"]')
+      },
     },
-  })
+  )
 })
 ```
 

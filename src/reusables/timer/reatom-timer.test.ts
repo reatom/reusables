@@ -725,4 +725,16 @@ describe('reatomTimer retime', () => {
 
     expect(endedAt - startedAt).toBe(10_300)
   })
+
+  test('stop ends the start promise at once', async () => {
+    const timer = reatomTimer('stopped')
+    const result = vi.fn()
+    void timer.start(5_000).then(result)
+
+    await wrap(vi.advanceTimersByTimeAsync(100))
+    timer.stop()
+    await wrap(vi.advanceTimersByTimeAsync(0))
+
+    expect(result).toHaveBeenCalledWith(false)
+  })
 })

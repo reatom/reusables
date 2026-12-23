@@ -2,6 +2,9 @@ import { context, noop, urlAtom, withChangeHook } from '@reatom/core'
 
 const originalHref = window.location.href
 
+// `urlAtom` is one for all contexts, so one hook is enough for all stories.
+let isHooked = false
+
 /**
  * Configures `urlAtom` for Storybook: disables History API sync and restores
  * the original iframe URL after every state change.
@@ -23,14 +26,17 @@ export const setupStorybookUrl = (
   const frame = context.start()
   frame.run(() => {
     urlAtom.sync.set(() => noop)
-    urlAtom.extend(
-      withChangeHook(() => {
-        window.history.replaceState({}, '', originalHref)
-      }),
-    )
+    if (!isHooked) {
+      isHooked = true
+      urlAtom.extend(
+        withChangeHook(() => {
+          window.history.replaceState({}, '', originalHref)
+        }),
+      )
+    }
     beforeNavigate?.()
-    const base = import.meta.env.BASE_URL ?? ''
-    urlAtom.go(base + initialPath)
+    const base = import.meta.env.BASE_URL ?? '/'
+    urlAtom.go(`${base}/${initialPath}`.replace(/\/{2,}/g, '/'))
   })
 
   return frame

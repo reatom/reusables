@@ -1,4 +1,4 @@
-import { reatomRoute, wrap } from '@reatom/core'
+import { abortVar, reatomRoute, wrap } from '@reatom/core'
 
 import {
   createFetchAbortProbe,
@@ -10,7 +10,9 @@ import {
 const usersRoute = reatomRoute({
   path: 'users',
   async loader() {
-    const response = await wrap(fetch('/api/users'))
+    const response = await wrap(
+      fetch('/api/users', { signal: abortVar.get()?.signal }),
+    )
     return await wrap(response.json())
   },
 })
@@ -25,9 +27,9 @@ const story = { beforeEach: fetchAbortLifecycle(usersProbe) }
 async function assertUsersLoaderAbortsOnNavigation() {
   await expectFetchAbortOnNavigation(
     usersProbe,
-    async () => {
+    wrap(async () => {
       homeRoute.go()
-    },
+    }),
     {
       // For example, assert that a loading skeleton is visible before leaving.
       assertLoading: async () => {

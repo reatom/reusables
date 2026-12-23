@@ -184,6 +184,7 @@ export const reatomTimer = (
     _versionAtom.set((s) => s + 1)
     timerAtom.set(0)
     if (resetProgress) progressAtom.set(0)
+    tick.abort(`${name}.stop`)
   }, `${name}.stop`)
 
   const pauseAt: TimerAtom['pauseAt'] = action((at: number) => {

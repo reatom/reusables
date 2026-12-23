@@ -74,4 +74,10 @@ describe('withInstance', () => {
 
     unsub()
   })
+
+  test('names the instance after its atom', () => {
+    const size = atom(1, 'size').extend(withInstance((target) => target()))
+
+    expect(size.instance.name).toBe('size.instance')
+  })
 })

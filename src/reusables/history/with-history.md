@@ -66,4 +66,4 @@ temperature.set(23)
 
 - History length does not include the current state (e.g., `length=2` keeps current + 2 previous = 3 total)
 - Works with any state type (primitives, objects, arrays)
-- Read `history()` between two `set` calls to record both values in one tick
+- Read `history()` after each `set` to record every value, also without a connection

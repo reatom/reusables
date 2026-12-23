@@ -51,7 +51,8 @@ const CopyButton = reatomComponent(
   `'failed'` and `copy.error()` has the reason.
 - The browser has a clipboard only on `https` pages and on `localhost`. On other
   pages each copy fails.
-- A second copy restarts the time. When two copies run together, only the last
+- The result of a second copy restarts the time. Until then the old result stays
+  for its own time. When two copies run together, only the last
   one sets the status, and the promise of the first one is aborted.
 - The copy and its status go on when the component that called `copy` is gone,
   for example a menu that closes on the click.

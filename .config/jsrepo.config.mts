@@ -10,7 +10,7 @@ const items = await loadRegistryItems(path.join(rootDir, 'src', 'reusables'))
 export default defineConfig({
   registry: {
     name: '@reatom/reusables',
-    homepage: 'https://v1000.reatom.dev',
+    homepage: 'https://reatom.dev',
     bugs: 'https://github.com/reatom/reusables/issues',
     items,
     // `registry.json` feeds the site build. `public/*.json` is published with the

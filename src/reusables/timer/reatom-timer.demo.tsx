@@ -110,7 +110,7 @@ rest.retime(15_000) // the time gone stays gone`,
           target: rest,
         },
         {
-          text: 'progressAtom.set(+(1 - stepsRemains / steps).toFixed(progressPrecision))',
+          text: '(1 - stepsRemains / steps).toFixed(progressPrecision)',
           target: rest.progress,
         },
       ],

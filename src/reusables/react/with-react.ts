@@ -2,54 +2,44 @@ import {
   isAction,
   type Action,
   type Atom,
-  type Computed,
+  type AtomLike,
+  type AtomState,
   type Ext,
 } from '@reatom/core'
 import { useAction, useAtom } from '@reatom/react'
 
-type UseAtomResult<T extends Atom> = typeof useAtom extends (
-  atom: T,
-  ...args: unknown[]
-) => infer Result
-  ? Result
-  : never
-
-type UseActionResult<T extends Action> = typeof useAction extends (
-  action: T,
-  ...args: unknown[]
-) => infer Result
-  ? Result
-  : never
-
-export type ReactAtomExt<T extends Atom> = {
-  useReact: () => UseAtomResult<T>
+export interface ReactAtomExt<Target extends AtomLike> {
+  /** The state, and the setter of an atom. A computed has no setter. */
+  useReact: () => [
+    state: AtomState<Target>,
+    set: Target extends Atom<any, infer Params>
+      ? (...params: Params) => AtomState<Target>
+      : undefined,
+  ]
 }
 
-export type ReactActionExt<T extends Action> = {
-  useReact: () => UseActionResult<T>
+export interface ReactActionExt<Params extends any[], Payload> {
+  /** The action, bound to the context of the component. */
+  useReact: () => (...params: Params) => Payload
 }
 
-function buildReactExt<T extends Action>(target: T): ReactActionExt<T>
-function buildReactExt<T extends Atom>(target: T): ReactAtomExt<T>
-function buildReactExt(target: Atom | Action) {
-  if (isAction(target)) {
-    const useReact = () => useAction(target)
-    return { useReact }
+export type ReactExt<Target extends AtomLike> =
+  Target extends Action<infer Params, infer Payload>
+    ? ReactActionExt<Params, Payload>
+    : ReactAtomExt<Target>
+
+/**
+ * Adds a `useReact` hook to an atom, a computed or an action.
+ *
+ * @example
+ *   const count = atom(0, 'count').extend(withReact())
+ *   const [value, setValue] = count.useReact()
+ */
+export const withReact =
+  <Target extends AtomLike>(): Ext<Target, ReactExt<Target>> =>
+  (target) => {
+    const useReact = isAction(target)
+      ? () => useAction(target)
+      : () => useAtom(target).slice(0, 2)
+    return { useReact } as unknown as ReactExt<Target>
   }
-
-  const useReact = () => useAtom(target)
-  return { useReact }
-}
-
-export function withReact<Params extends unknown[], Payload>(): Ext<
-  Action<Params, Payload>,
-  ReactActionExt<Action<Params, Payload>>
->
-export function withReact<T extends Computed>(): Ext<T, ReactAtomExt<T>>
-export function withReact<T extends Atom>(): Ext<T, ReactAtomExt<T>>
-export function withReact<T extends Atom | Action>(): Ext<
-  T,
-  ReactAtomExt<T> | ReactActionExt<T>
-> {
-  return (target) => buildReactExt(target)
-}

@@ -1,8 +1,7 @@
 // .storybook/preview.tsx
 import { atom, context, mock } from '@reatom/core'
 import { reatomContext } from '@reatom/react'
-import { definePreview } from '@storybook/react-vite'
-import { type PropsWithChildren } from 'react'
+import { type ComponentType, type PropsWithChildren } from 'react'
 
 import { getActiveStoryFrame, setActiveStoryFrame } from './story-frame'
 
@@ -21,9 +20,10 @@ function StoryFrameProvider({ children }: PropsWithChildren) {
   )
 }
 
-const preview = definePreview({
+// Pass this object to `definePreview` from your Storybook framework package.
+const preview = {
   decorators: [
-    (Story) => (
+    (Story: ComponentType) => (
       <StoryFrameProvider>
         <Story />
       </StoryFrameProvider>
@@ -41,6 +41,6 @@ const preview = definePreview({
     // Reset the holder so the next story starts from a clean slate.
     return () => setActiveStoryFrame(null)
   },
-})
+}
 
 export default preview

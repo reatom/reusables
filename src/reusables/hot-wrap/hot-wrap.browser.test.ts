@@ -4,7 +4,13 @@ import {
   reatomContext,
   reatomFactoryComponent,
 } from '@reatom/react'
-import { act, createElement, StrictMode, type FC } from 'react'
+import {
+  act,
+  createElement,
+  StrictMode,
+  type FC,
+  type ReactElement,
+} from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, test, expect } from 'test'
 
@@ -28,7 +34,7 @@ const mount = async (Component: FC, { strict = false } = {}) => {
   const container = document.createElement('div')
   document.body.appendChild(container)
   const root = createRoot(container)
-  let element = createElement(
+  let element: ReactElement = createElement(
     reatomContext.Provider,
     { value: context.start() },
     createElement(Component),

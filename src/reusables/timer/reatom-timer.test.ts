@@ -2,6 +2,7 @@ import type { AtomLike } from '@reatom/core'
 import {
   atom,
   computed,
+  context,
   MAX_SAFE_TIMEOUT,
   withChangeHook,
   wrap,
@@ -665,7 +666,7 @@ describe('reatomTimer retime', () => {
 
     expect(secs(timer)).toBe(2)
     await tick(2000)
-    await expect(ran).resolves.toBe(true)
+    await wrap(expect(ran).resolves.toBe(true))
     expect(timer.dueAt()).toBe(Date.now())
     off()
   })
@@ -697,5 +698,31 @@ describe('reatomTimer retime', () => {
     timer.retime(5000)
     expect(secs(timer)).toBe(2)
     off()
+  })
+
+  test('two contexts do not share a run', async () => {
+    const timer = reatomTimer('isolated')
+    const [first, second] = [context.start(), context.start()]
+
+    first.run(() => void timer.start(60_000))
+    await wrap(vi.advanceTimersByTimeAsync(10_000))
+    second.run(() => void timer.start(5_000))
+    await wrap(vi.advanceTimersByTimeAsync(1_000))
+
+    expect(first.run(() => timer())).toBe(49_000)
+    expect(second.run(() => timer())).toBe(4_000)
+  })
+
+  test('retime to an end before the next tick ends on time', async () => {
+    const timer = reatomTimer('retimed')
+    const startedAt = Date.now()
+    let endedAt = 0
+    void timer.start(30_000).then(() => (endedAt = Date.now()))
+
+    await wrap(vi.advanceTimersByTimeAsync(10_000))
+    timer.retime(10_300)
+    await wrap(vi.advanceTimersByTimeAsync(5_000))
+
+    expect(endedAt - startedAt).toBe(10_300)
   })
 })

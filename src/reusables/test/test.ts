@@ -42,9 +42,8 @@ export const silentQueuesErrors = () => {
  * Reatom-specific context handling, which prevents "missed context" errors when
  * testing Reatom atoms and actions.
  *
- * > **NOTE**: the test methods (`test.skip`, `test.each` and so on) are not
- * > supported, use `viTest` export for this cases (`viTest.skip`, `viTest.each`
- * > and so on)
+ * `test.each`, `test.only`, `test.skip` and `test.todo` work too. For other
+ * Vitest methods use the `viTest` export.
  *
  * @example
  *   import { test, expect } from 'test'
@@ -60,12 +59,38 @@ export const silentQueuesErrors = () => {
  * @param fn - The test function to execute within Reatom context
  * @returns The result of the Vitest test execution
  */
-// Create the wrapped test function
-const test = ((name: string, fn: () => void | Promise<void>) =>
-  viTest(name, () => {
-    Reflect.defineProperty(fn, 'name', { value: name })
-    return context.start(fn)
-  })) as typeof viTest
+type TestFn<Args extends unknown[] = []> = (
+  ...args: Args
+) => void | Promise<void>
+
+const inContext =
+  <Args extends unknown[]>(name: string, fn: TestFn<Args>) =>
+  (...args: Args) => {
+    const run = () => fn(...args)
+    Reflect.defineProperty(run, 'name', { value: name })
+    return context.start(run)
+  }
+
+// Vitest passes its test context to a callback with a parameter, so the
+// callbacks without cases take none.
+const wrapTest = (run: typeof viTest | typeof viTest.only) =>
+  ((name: string, fn: TestFn, timeout?: number) => {
+    const wrapped = inContext(name, fn)
+    return run(name, () => wrapped(), timeout)
+  }) as typeof viTest
+
+const test = Object.assign(wrapTest(viTest), {
+  only: wrapTest(viTest.only),
+  skip: wrapTest(viTest.skip as typeof viTest),
+  todo: viTest.todo,
+  each: ((cases: readonly unknown[]) =>
+    (name: string, fn: TestFn<any[]>, timeout?: number) =>
+      viTest.each(cases)(
+        name,
+        inContext(name, fn),
+        timeout,
+      )) as typeof viTest.each,
+})
 
 export { test, viTest, notify }
 

@@ -1,8 +1,10 @@
 import {
   MAX_SAFE_TIMEOUT,
+  noop,
   sleep,
   take,
   wrap,
+  withAbort,
   withChangeHook,
   type BooleanAtom,
   reatomBoolean,
@@ -70,12 +72,13 @@ export const reatomTimer = (
 
   const progressAtom = atom(0, `${name}._progress`)
 
-  let pausedFrom = 0
-  let pausedMs = 0
+  // Atoms, not variables: two contexts must not share a run.
+  const pausedFrom = atom(0, `${name}._pausedFrom`)
+  const pausedMs = atom(0, `${name}._pausedMs`)
   // The current run's: a superseded run returns on its version check before it reads them.
-  let target = 0
-  let runDelay = 0
-  let dueAt = 0
+  const target = atom(0, `${name}._target`)
+  const runDelay = atom(0, `${name}._runDelay`)
+  const dueAt = atom(0, `${name}._dueAt`)
 
   const paused: TimerAtom['paused'] = reatomBoolean(
     false,
@@ -84,10 +87,12 @@ export const reatomTimer = (
     withChangeHook((isPaused) => {
       const now = Date.now()
       if (isPaused) {
-        pausedFrom ||= now // `pauseAt` has stamped it already: this hook runs after the update
-      } else if (pausedFrom) {
-        pausedMs += now - pausedFrom
-        pausedFrom = 0
+        // `pauseAt` has stamped it already: this hook runs after the update
+        pausedFrom.set((from) => from || now)
+      } else if (pausedFrom()) {
+        const from = pausedFrom()
+        pausedMs.set((ms) => ms + now - from)
+        pausedFrom.set(0)
       }
     }),
   )
@@ -97,12 +102,17 @@ export const reatomTimer = (
   const _versionAtom = atom(0, `${name}._versionAtom`)
 
   const setReading = (now: number) => {
-    const remains = timerAtom.set(Math.max(0, target + pausedMs - now))
+    const remains = timerAtom.set(Math.max(0, target() + pausedMs() - now))
     const interval = intervalAtom()
-    const steps = Math.ceil(runDelay / interval)
+    const steps = Math.ceil(runDelay() / interval)
     const stepsRemains = Math.ceil(remains / interval)
     progressAtom.set(+(1 - stepsRemains / steps).toFixed(progressPrecision))
   }
+
+  // Its own action, so `retime` can end the wait.
+  const tick = action(async (ms: number) => {
+    await wrap(sleep(ms))
+  }, `${name}._tick`).extend(withAbort())
 
   const start: TimerAtom['start'] = action((delay: number, passed = 0) => {
     // eslint-disable-next-line no-param-reassign
@@ -115,13 +125,13 @@ export const reatomTimer = (
 
     const version = _versionAtom.set((s) => s + 1)
     const start = Date.now()
-    target = delay + start - passed
-    runDelay = delay
+    target.set(delay + start - passed)
+    runDelay.set(delay)
     let remains = delay - passed
 
     // Before `paused.set(false)`: its change hook would fold the last run's `pausedFrom` into this one.
-    pausedFrom = 0
-    pausedMs = 0
+    pausedFrom.set(0)
+    pausedMs.set(0)
 
     timerAtom.set(remains)
 
@@ -142,9 +152,9 @@ export const reatomTimer = (
             continue
           }
 
-          remains = target + pausedMs - Date.now()
+          remains = target() + pausedMs() - Date.now()
           if (remains <= 0) {
-            dueAt = target + pausedMs
+            dueAt.set(target() + pausedMs())
             break
           }
 
@@ -154,7 +164,7 @@ export const reatomTimer = (
               ? remains // reduce perf overload shift (when the sleep resolves after expected time)
               : remains % interval || interval
 
-          await wrap(sleep(tickDelay))
+          await wrap(tick(tickDelay).catch(noop))
 
           if (version !== _versionAtom()) return false
           if (paused()) continue
@@ -178,21 +188,23 @@ export const reatomTimer = (
 
   const pauseAt: TimerAtom['pauseAt'] = action((at: number) => {
     if (paused() || timerAtom() === 0) return
-    pausedFrom = at
+    pausedFrom.set(at)
     paused.set(true)
     setReading(at)
   }, `${name}.pauseAt`)
 
   // A pause still open is not in `pausedMs` yet: the run stands where it was paused.
   const remainsAt = (now: number) =>
-    Math.max(0, target + pausedMs - (pausedFrom || now))
+    Math.max(0, target() + pausedMs() - (pausedFrom() || now))
 
   const retime: TimerAtom['retime'] = action((delay: number) => {
     if (timerAtom() === 0) return
     const next = Math.min(MAX_SAFE_TIMEOUT, delay)
-    target += next - runDelay
-    runDelay = next
-    setReading(pausedFrom || Date.now())
+    const change = next - runDelay()
+    target.set((at) => at + change)
+    runDelay.set(next)
+    setReading(pausedFrom() || Date.now())
+    tick.abort(`${name}.retime`)
   }, `${name}.retime`)
 
   // `.extend`, not `Object.assign`: it refuses to shadow the base API (`set`, `subscribe`, `extend`).
@@ -204,7 +216,7 @@ export const reatomTimer = (
     paused,
     pauseAt,
     retime,
-    passed: () => runDelay - remainsAt(Date.now()),
-    dueAt: () => dueAt,
+    passed: () => runDelay() - remainsAt(Date.now()),
+    dueAt: () => dueAt(),
   }))
 }

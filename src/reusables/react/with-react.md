@@ -12,11 +12,11 @@ Adds `useReact` to atoms and actions.
 
 Extension that adds:
 
-| Target  | Property   | Type |
-| ------- | ---------- | ---- |
-| Atom    | `useReact` | `() => [State, Update]` |
-| Computed | `useReact` | `() => [State, undefined]` |
-| Action  | `useReact` | `() => (...params: Params) => Result` |
+| Target   | Property   | Type                                  |
+| -------- | ---------- | ------------------------------------- |
+| Atom     | `useReact` | `() => [State, Update]`               |
+| Computed | `useReact` | `() => [State, undefined]`            |
+| Action   | `useReact` | `() => (...params: Params) => Result` |
 
 `useReact` returns the same tuple as `useAtom`.
 
@@ -47,7 +47,7 @@ This gives you a zustand-like experience where each atom acts like a store with
 a built-in hook, while keeping Reatom's perfect logging, composable atoms, and
 the rest of the ecosystem.
 
-Do this in `setup.ts` as described in https://v1000.reatom.dev/start/tooling/
+Do this in `setup.ts` as described in https://reatom.dev/start/tooling/
 
 ```ts
 import { addGlobalExtension } from '@reatom/core'

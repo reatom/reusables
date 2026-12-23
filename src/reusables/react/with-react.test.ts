@@ -1,5 +1,4 @@
-import { action, atom, context } from '@reatom/core'
-import { useAction, useAtom } from '@reatom/react'
+import { action, atom, computed, context } from '@reatom/core'
 import { act, createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, expectTypeOf, test } from 'vitest'
@@ -45,21 +44,19 @@ describe('withReact', () => {
     expect(renderedValue).toBe('0')
   })
 
-  test('types match useAtom', () => {
+  test('types', () => {
     const count = atom(0, 'count').extend(withReact())
-
-    type UseReactReturn = ReturnType<typeof count.useReact>
-    type UseAtomReturn = ReturnType<typeof useAtom<typeof count>>
-
-    expectTypeOf<UseReactReturn>().toEqualTypeOf<UseAtomReturn>()
-  })
-
-  test('types match useAction', () => {
+    const double = computed(() => count() * 2, 'double').extend(withReact())
     const add = action((value: number) => value, 'add').extend(withReact())
 
-    type UseReactReturn = ReturnType<typeof add.useReact>
-    type UseActionReturn = ReturnType<typeof useAction<typeof add>>
-
-    expectTypeOf<UseReactReturn>().toEqualTypeOf<UseActionReturn>()
+    expectTypeOf(count.useReact).returns.toEqualTypeOf<
+      [state: number, set: (newState: number) => number]
+    >()
+    expectTypeOf(double.useReact).returns.toEqualTypeOf<
+      [state: number, set: undefined]
+    >()
+    expectTypeOf(add.useReact).returns.toEqualTypeOf<
+      (value: number) => number
+    >()
   })
 })

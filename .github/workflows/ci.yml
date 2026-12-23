@@ -20,6 +20,9 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The version line of each published file needs the history.
+          fetch-depth: 0
 
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
 
@@ -40,6 +43,9 @@ jobs:
 
       - name: Run tests
         run: pnpm test
+
+      - name: Test on several core versions
+        run: pnpm test:versions
 
       - name: Build registry and website
         run: pnpm build
@@ -63,11 +69,20 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The version line of each published file needs the history.
+          fetch-depth: 0
 
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Test on several core versions
+        run: pnpm test:versions
 
       - name: Build Astro site
         run: pnpm build

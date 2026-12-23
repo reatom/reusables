@@ -110,12 +110,16 @@ export const withUndo =
     )
 
     // `target.set` records an edit here too. The `history.set` after it
-    // replaces that record.
+    // replaces that record. The updater gets the value also after a failed `set`,
+    // when a read throws.
     const undo = action((): State => {
       const { past, future } = history()
       if (past.length === 0) return target()
-      const current = target()
-      const state = target.set(() => past.at(-1))
+      let current!: State
+      const state = target.set((value: State) => {
+        current = value
+        return past.at(-1)
+      })
       history.set({
         past: past.slice(0, -1),
         future: [current, ...future],
@@ -127,8 +131,11 @@ export const withUndo =
     const redo = action((): State => {
       const { past, future } = history()
       if (future.length === 0) return target()
-      const current = target()
-      const state = target.set(() => future[0])
+      let current!: State
+      const state = target.set((value: State) => {
+        current = value
+        return future[0]
+      })
       history.set({
         past: [...past, current],
         future: future.slice(1),

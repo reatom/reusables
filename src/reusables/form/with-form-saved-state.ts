@@ -1,6 +1,7 @@
 import {
   atom,
   getCalls,
+  isAbort,
   isCausedBy,
   noop,
   withMiddleware,
@@ -88,13 +89,21 @@ export const withFormSavedState =
     }
     triggerSchemaValidation.extend(
       withMiddleware(() => (next) => {
+        const input = form()
         const calls = next()
-        if (isCausedBy(form.validation.trigger, 0)) schemaInput.set(form())
+        // Not for a validation by hand, which can run during a submit.
+        if (isCausedBy(form.validation.trigger, 0) && isCausedBy(form.submit)) {
+          schemaInput.set(input)
+        }
         return calls
       }),
     )
 
     const sent = atom<FieldValue[]>([], `${form.name}._savedState.sent`)
+    // A newer submit aborts this one, also between two steps.
+    const ignoreAbort = (error: unknown) => {
+      if (!isAbort(error)) throw error
+    }
 
     form.reset.extend(
       withMiddleware(() => (next, ...params) => {
@@ -113,21 +122,25 @@ export const withFormSavedState =
         const validated = getCalls(form.validation.trigger).at(-1)!.payload
         const submitted = calls.at(-1)!.payload
 
-        validated.then(
-          wrap((state: object) => {
-            sent.set(valuesOf.get(schemaInput() ?? state)!)
-          }),
-          noop,
-        )
-        submitted.then(
-          wrap(() => {
-            const newer = initialized()
-            for (const { field, value } of sent()) {
-              if (!newer.includes(field)) field.initState.set(value)
-            }
-          }),
-          noop,
-        )
+        validated
+          .then(
+            wrap((state: object) => {
+              sent.set(valuesOf.get(schemaInput() ?? state)!)
+            }),
+            noop,
+          )
+          .catch(ignoreAbort)
+        submitted
+          .then(
+            wrap(() => {
+              const newer = initialized()
+              for (const { field, value } of sent()) {
+                if (!newer.includes(field)) field.initState.set(value)
+              }
+            }),
+            noop,
+          )
+          .catch(ignoreAbort)
         return calls
       }),
     )

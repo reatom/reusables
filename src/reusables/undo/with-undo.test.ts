@@ -410,4 +410,21 @@ describe('withUndo', () => {
     })
     expect(counter.undo()).toBe(0)
   })
+
+  test('undo and redo work after a failed set', () => {
+    const counter = atom(0, 'failed').extend(withUndo())
+    const fail = () =>
+      expect(() =>
+        counter.set(() => {
+          throw new Error('bad')
+        }),
+      ).toThrow('bad')
+
+    counter.set(1)
+    fail()
+    expect(counter.undo()).toBe(0)
+    fail()
+    expect(counter.redo()).toBe(1)
+    expect(counter()).toBe(1)
+  })
 })

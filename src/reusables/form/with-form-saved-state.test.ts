@@ -459,4 +459,67 @@ describe('withFormSavedState', () => {
     expect(form.fields.name.initState()).toBe('one')
     expect(form.focus().dirty).toBe(false)
   })
+
+  test('a validation by hand during a submit does not change what was sent', async () => {
+    const sent: string[] = []
+    const form = reatomForm(
+      { name: 'A' },
+      {
+        name: 'schemaByHand',
+        schema: {
+          '~standard': {
+            version: 1,
+            vendor: 'test',
+            validate: (value: unknown) => ({
+              value: value as { name: string },
+            }),
+          },
+        },
+        onSubmit: async (state: { name: string }) => {
+          sent.push(state.name)
+        },
+      },
+    ).extend(withFormSavedState())
+
+    const submitted = form.submit()
+    queueMicrotask(
+      wrap(() => {
+        form.fields.name.change('B')
+        void form.validation.trigger()
+      }),
+    )
+    await wrap(submitted)
+
+    expect(sent).toEqual(['A'])
+    expect(form.fields.name.initState()).toBe('A')
+    expect(form.focus().dirty).toBe(true)
+  })
+
+  // Vitest fails the run when a rejection stays unhandled. The gap was between
+  // two steps of the first submit, so try each moment.
+  test('a replaced submit leaves no unhandled rejection', async () => {
+    vi.useRealTimers()
+    for (let steps = 0; steps < 10; steps++) {
+      const name = reatomField('A', {
+        name: `replaced.${steps}`,
+        validate: async () => {
+          await wrap(sleep(1))
+          return undefined
+        },
+      })
+      const form = reatomForm(
+        { name },
+        { name: `replacedForm.${steps}`, onSubmit: async () => {} },
+      ).extend(withFormSavedState())
+
+      form.fields.name.change('B')
+      const first = form.submit().catch(() => {})
+      for (let i = 0; i < steps; i++) await wrap(Promise.resolve())
+      const second = form.submit().catch(() => {})
+      await wrap(Promise.all([first, second]))
+      await wrap(sleep(1))
+
+      expect(form.submit.pending()).toBe(0)
+    }
+  })
 })

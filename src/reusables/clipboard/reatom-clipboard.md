@@ -49,8 +49,8 @@ const CopyButton = reatomComponent(
   click.
 - It does not ask for a permission. When the browser refuses, the status is
   `'failed'` and `copy.error()` has the reason.
-- The browser has a clipboard only on `https` pages and on `localhost`. On other
-  pages each copy fails.
+- The browser has a clipboard only in a secure context: `https` pages and local
+  addresses such as `localhost` and `127.0.0.1`. On other pages each copy fails.
 - The result of a second copy restarts the time. Until then the old result stays
   for its own time. When two copies run together, only the last
   one sets the status, and the promise of the first one is aborted.

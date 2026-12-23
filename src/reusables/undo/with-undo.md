@@ -46,7 +46,8 @@ text.redo() // 'Hello'
   times needs one `undo`. An `await` between two calls makes two steps.
 - With `groupMs`, edits join until there is a pause of that length. Use it for
   typing and dragging. Without a pause, a long edit stays one step.
-- A step that ends at its first value is removed.
+- A step that ends at its first value is removed, and the steps are as they were
+  before it, with the oldest step and the redo steps.
 - Setting the same value again is not a step and keeps the redo steps.
 - A new edit after an `undo` removes the redo steps.
 

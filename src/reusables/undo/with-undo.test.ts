@@ -117,6 +117,31 @@ describe('withUndo', () => {
     expect(counter.canUndo()).toBe(false)
   })
 
+  test('an edit without effect keeps the oldest step', async () => {
+    const counter = atom(0, 'counter').extend(withUndo({ limit: 1 }))
+    counter.set(1)
+    await tick()
+    counter.set(2)
+    counter.set(1)
+    await tick()
+
+    expect(counter.undo()).toBe(0)
+  })
+
+  test('an edit without effect keeps the redo steps', async () => {
+    const text = atom('', 'text').extend(withUndo({ groupMs: 500 }))
+    text.set('a')
+    await tick()
+    text.undo()
+    text.set('b')
+    await tick()
+    expect(text.canRedo()).toBe(false)
+    text.set('')
+    await tick()
+
+    expect(text.redo()).toBe('a')
+  })
+
   test('an equal value is no step and keeps the redo steps', async () => {
     const counter = atom(0, 'counter').extend(withUndo())
     counter.set(1)

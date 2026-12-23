@@ -10,14 +10,14 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
     projects: [
       {
         extends: true,
         test: {
           name: 'node',
           execArgv: ['--no-experimental-webstorage'],
-          exclude: ['src/**/*.browser.test.ts'],
+          exclude: ['src/**/*.browser.test.{ts,tsx}'],
         },
       },
       {

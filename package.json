@@ -20,6 +20,8 @@
     "test:watch": "vitest --config .config/vitest.config.ts",
     "video:dev": "pnpm --filter reatom-reusables-promo dev",
     "video:build": "pnpm --filter reatom-reusables-promo build",
+    "new": "pnpm jsrepo:build && node .config/scripts/new-item.mjs",
+    "test:versions": "pnpm jsrepo:build && node .config/scripts/check-versions.mjs",
     "test:site": "node .config/scripts/check-site.mjs",
     "lint:workflows": "mise exec -- jactionlint --strict-exit"
   },

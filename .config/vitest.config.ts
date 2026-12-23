@@ -22,7 +22,7 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
     projects: [
       {
         extends: true,
@@ -31,7 +31,7 @@ export default defineConfig({
           execArgv: ['--no-experimental-webstorage'],
           // Else @reatom/react keeps its own copy of core.
           ...(core && { server: { deps: { inline: [/@reatom\//] } } }),
-          exclude: ['src/**/*.browser.test.ts'],
+          exclude: ['src/**/*.browser.test.{ts,tsx}'],
         },
       },
       {

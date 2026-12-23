@@ -40,11 +40,17 @@ saveNote.isScheduled() || saveNote.pending() > 0 // not saved yet
 saveNote.error() // why the last save failed
 ```
 
+Call `schedule` in the event or action that makes the edit. A `withChangeHook`
+runs later in the tick, so a `flush` right after the edit would miss it.
+
 ### One call at a time
 
 - A scheduled call waits until no call of the action runs. It then uses the
   newest params, so an old save cannot end after a newer one.
 - `flush` waits too. If no call runs, the action starts in the same tick.
+- A `schedule` while `flush` waits replaces the call and starts a new delay. The
+  promise of that `flush` then follows the newer call. After a `cancel` it follows
+  the call that runs.
 - With nothing scheduled, `flush` returns the promise of the last call. So
   `await wrap(saveNote.flush())` throws when the last save failed. It resolves
   to `undefined` when there was no call.

@@ -32,11 +32,14 @@ export interface UndoExt<State> {
   clearHistory: Action<[], void>
 }
 
-interface History<State> {
+interface Steps<State> {
   past: State[]
   future: State[]
-  /** The time of the last edit, or null when the next edit starts a new step. */
-  editedAt: number | null
+}
+
+interface History<State> extends Steps<State> {
+  /** The step that edits can still join, or null after an undo or a redo. */
+  open: null | { before: Steps<State>; editedAt: number }
 }
 
 /**
@@ -61,23 +64,28 @@ export const withUndo =
     type State = AtomState<Target>
 
     const { name } = target
-    const empty: History<State> = { past: [], future: [], editedAt: null }
+    const empty: History<State> = { past: [], future: [], open: null }
     const history = atom(empty, `${name}._history`)
 
     const record = action((before: State, after: State): void => {
-      const { past, editedAt } = history()
-      const now = Date.now()
+      const { past, future, open } = history()
+      const editedAt = Date.now()
       // Reatom keeps the calls of an action until the end of the tick.
       const isSameTick = getCalls(record).length > 0
       const isSameStep =
-        editedAt !== null && (isSameTick || now - editedAt < groupMs)
+        open !== null && (isSameTick || editedAt - open.editedAt < groupMs)
       const steps = isSameStep ? past : [...past, before].slice(-limit)
+      const stepsBefore = isSameStep ? open.before : { past, future }
 
       history.set(
         Object.is(steps.at(-1), after)
-          ? // The step ended where it began.
-            { past: steps.slice(0, -1), future: [], editedAt: null }
-          : { past: steps, future: [], editedAt: now },
+          ? // The step ended where it began, so it never was.
+            { ...stepsBefore, open: null }
+          : {
+              past: steps,
+              future: [],
+              open: { before: stepsBefore, editedAt },
+            },
       )
     }, `${name}._record`)
 
@@ -111,7 +119,7 @@ export const withUndo =
       history.set({
         past: past.slice(0, -1),
         future: [current, ...future],
-        editedAt: null,
+        open: null,
       })
       return state
     }, `${name}.undo`)
@@ -124,7 +132,7 @@ export const withUndo =
       history.set({
         past: [...past, current],
         future: future.slice(1),
-        editedAt: null,
+        open: null,
       })
       return state
     }, `${name}.redo`)

@@ -41,6 +41,7 @@ export const reatomClipboard = ({
 }: ClipboardOptions = {}): ClipboardAtom => {
   const status = atom<ClipboardStatus>('idle', name)
 
+  // Called with `spawn`: a new write must not stop the time of the old result.
   const show = action(async (result: ClipboardStatus) => {
     status.set(result)
     await wrap(sleep(showMs))
@@ -52,9 +53,9 @@ export const reatomClipboard = ({
       // Nothing may wait before this line: the browser allows the write only
       // in the click itself.
       await wrap(navigator.clipboard.writeText(text))
-      void show('copied')
+      void abortVar.spawn(show, 'copied')
     } catch (error) {
-      if (!isAbort(error)) void show('failed')
+      if (!isAbort(error)) void abortVar.spawn(show, 'failed')
       throw error
     }
   }, `${name}._write`).extend(withAbort())

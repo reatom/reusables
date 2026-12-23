@@ -143,6 +143,27 @@ describe('reatomClipboard', () => {
     expect(isAbort(await wrap(first))).toBe(true)
   })
 
+  test.each(['copied', 'failed'])(
+    'ends the time of "%s" while the next write waits',
+    async (result) => {
+      const { writes } = mockClipboard()
+      const clipboard = reatomClipboard({ showMs: 1000, name: 'clipboard' })
+      void clipboard.copy('one')
+      if (result === 'copied') writes[0]!.resolve()
+      else writes[0]!.reject(new Error('denied'))
+      await wait(500)
+      void clipboard.copy('two')
+      await wait(499)
+      expect(clipboard()).toBe(result)
+      await wait(1)
+      expect(clipboard()).toBe('idle')
+
+      writes[1]!.resolve()
+      await wait(999)
+      expect(clipboard()).toBe('copied')
+    },
+  )
+
   test.each([
     ['during the write', 0],
     ['while the result shows', 500],

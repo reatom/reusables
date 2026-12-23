@@ -5,7 +5,7 @@ import {
   computed,
   noop,
   sleep,
-  take,
+  withCallHook,
   withMiddleware,
   wrap,
   type Action,
@@ -26,6 +26,14 @@ export interface DebounceExt<Params extends any[], Payload> {
   /** Drops the scheduled call. A call that runs goes on. */
   cancel: Action<[], void>
   isScheduled: Computed<boolean>
+}
+
+interface Scheduled<Params, Payload> {
+  params: Params
+  /** The delay has ended or was skipped: call as soon as no call runs. */
+  isDue: boolean
+  /** The promises that `flush` gave out for this call. */
+  flushes: Array<(result: undefined | Promise<Payload>) => void>
 }
 
 /**
@@ -49,7 +57,7 @@ export const withDebounce =
   > =>
   (target) => {
     const { name } = target
-    const scheduled = atom<null | { params: Params }>(
+    const scheduled = atom<null | Scheduled<Params, Payload>>(
       null,
       `${name}._scheduled`,
     )
@@ -63,48 +71,59 @@ export const withDebounce =
         () =>
           (next, ...params) => {
             // Each call is newer than the scheduled one, so it replaces it.
+            const replaced = scheduled()
             scheduled.set(null)
             const calls = next(...params)
-            lastCall.set(calls.at(-1)!.payload)
+            const promise = lastCall.set(calls.at(-1)!.payload)
+            for (const resolve of replaced?.flushes ?? []) resolve(promise)
             return calls
           },
         'read',
       ),
     )
 
-    const waitRunning = async () => {
-      while (target.pending() > 0) await wrap(take(target.pending))
+    // `spawn` here and in `schedule`: when the page that scheduled the call is
+    // left, its frame is aborted, and the last edit must still be saved.
+    const callIfDue = () => {
+      const call = scheduled()
+      if (call?.isDue && target.pending() === 0) {
+        void abortVar.spawn(() => target(...call.params))
+      }
     }
+    target.onSettle.extend(withCallHook(callIfDue))
 
-    // `spawn` in `flush` and `schedule`: when the page that scheduled the call
-    // is left, its frame is aborted, and the last edit must still be saved.
+    const schedule = action((...params: Params) => {
+      const flushes = scheduled()?.flushes ?? []
+      const call = scheduled.set({ params, isDue: false, flushes })
+      void abortVar.spawn(async () => {
+        await wrap(sleep(delayMs))
+        // A newer `schedule`, a `flush` or a `cancel` has replaced this call.
+        if (scheduled() !== call) return
+        scheduled.set({ params, isDue: true, flushes })
+        callIfDue()
+      })
+    }, `${name}.schedule`)
+
     const flush = action(() => {
-      const promise = abortVar.spawn(async () => {
-        if (scheduled() && target.pending() > 0) await wrap(waitRunning())
-        const call = scheduled()
-        if (call) void target(...call.params)
-        return await wrap(lastCall())
+      const call = scheduled()
+      const promise = new Promise<Payload | undefined>((resolve) => {
+        if (!call) return resolve(lastCall())
+        const flushes = [...call.flushes, resolve]
+        scheduled.set({ ...call, isDue: true, flushes })
+        callIfDue()
       })
       // `target.error()` has the error, also when nobody reads this promise.
       promise.catch(noop)
       return promise
     }, `${name}.flush`)
 
-    const schedule = action((...params: Params) => {
-      const call = scheduled.set({ params })
-      void abortVar.spawn(async () => {
-        await wrap(sleep(delayMs))
-        await wrap(waitRunning())
-        // A newer `schedule`, a `flush` or a `cancel` has replaced this call.
-        if (scheduled() === call) void flush()
-      })
-    }, `${name}.schedule`)
-
     return {
       schedule,
       flush,
       cancel: action(() => {
+        const call = scheduled()
         scheduled.set(null)
+        for (const resolve of call?.flushes ?? []) resolve(lastCall())
       }, `${name}.cancel`),
       isScheduled: computed(() => scheduled() !== null, `${name}.isScheduled`),
     }

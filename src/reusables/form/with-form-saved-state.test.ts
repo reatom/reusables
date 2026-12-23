@@ -150,6 +150,34 @@ describe('withFormSavedState', () => {
     expect(form.fields.city.initState()).toBe('London')
   })
 
+  test('an init in the tick of the submit wins', async () => {
+    const { form, submit } = reatomProfile()
+    form.fields.name.change('pending')
+    submit()
+    form.init({ name: 'server' })
+    await wait(100)
+
+    expect(form.fields.name.initState()).toBe('server')
+    expect(form.focus().dirty).toBe(true)
+  })
+
+  test('an init with the old initial value during the save wins', async () => {
+    const { form, submit } = reatomProfile()
+    form.fields.name.change('Ada')
+    form.fields.city.change('London')
+    submit()
+    await wait(50)
+    form.init({ name: '' })
+    await wait(50)
+
+    expect(form.fields.name.initState()).toBe('')
+    expect(form.fields.city.initState()).toBe('London')
+
+    submit()
+    await wait(100)
+    expect(form.focus().dirty).toBe(false)
+  })
+
   test('an init before the submit does not stop the save', async () => {
     const { form, submit } = reatomProfile()
     form.fields.name.change('Ada')

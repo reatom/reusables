@@ -36,7 +36,8 @@ profileForm.reset() // keeps 'Ada', the saved name
   when the edit goes back to the value from before the save.
 - A failed submit or a failed validation changes nothing.
 - When a second submit replaces the first one, only the second one counts.
-- An initial value that you set with `form.init` during the save stays.
+- An initial value that you set after the call of `submit` stays, for example with
+  `form.init`. This is so also when it equals the old one.
 - With `resetOnSubmit` the form is emptied as before, and the initial values do
   not change.
 

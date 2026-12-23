@@ -171,7 +171,7 @@ const InstallationScene: React.FC = () => {
 
   const output = [
     '',
-    '◇  Retrieved manifest from github.com/reatom/reusables',
+    '◇  Retrieved manifest',
     '◇  Configure paths → src/reatom',
     '◆  Wrote config to jsrepo.config.ts',
     '◆  Updated paths',
@@ -229,7 +229,7 @@ const InstallationScene: React.FC = () => {
       >
         <MacTerminalWindow title="Terminal — bash">
           <TerminalWithOutput
-            command="npx jsrepo init github/reatom/reusables"
+            command="npx jsrepo init https://reatom.github.io/reusables"
             output={output}
             commandDuration={40}
             outputDelay={8}
@@ -285,7 +285,7 @@ const AddUtilityScene: React.FC = () => {
   const codeY = interpolate(codeSpring, [0, 1], [50, 0])
 
   const output = [
-    '◇  Retrieved manifest from https://github.com/reatom/reusables',
+    '◇  Retrieved manifest',
     '◇  Fetched withHistory',
     '└  Added to your project. Updated 1 file.',
   ]

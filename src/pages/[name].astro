@@ -30,7 +30,7 @@ if (!reusable) {
   return Astro.redirect(`${import.meta.env.BASE_URL}404`)
 }
 
-const installCommand = `npx jsrepo add github/reatom/reusables ${reusable.name}`
+const installCommand = `npx jsrepo add https://reatom.github.io/reusables/${reusable.name}`
 
 function escapeHtml(value: string) {
   return value

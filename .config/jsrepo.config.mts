@@ -1,5 +1,5 @@
 import { defineConfig, type RegistryItem } from 'jsrepo'
-import { repository } from 'jsrepo/outputs'
+import { distributed, repository } from 'jsrepo/outputs'
 import { readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -13,7 +13,9 @@ export default defineConfig({
     homepage: 'https://v1000.reatom.dev',
     bugs: 'https://github.com/reatom/reusables/issues',
     items,
-    outputs: [repository()],
+    // `registry.json` feeds the site build. `public/*.json` is published with the
+    // site and is what users install from. Both are generated and gitignored.
+    outputs: [repository(), distributed({ dir: './public' })],
     excludeDeps: ['@reatom/core', '@reatom/react'],
     defaultPaths: {
       'reatom:utility': 'src/reatom',

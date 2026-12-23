@@ -24,7 +24,19 @@ for the promo video.
 First, initialize jsrepo in your project:
 
 ```bash
-npx jsrepo init https://github.com/reatom/reusables
+npm install --save-dev jsrepo
+npx jsrepo init https://reatom.github.io/reusables
+```
+
+### Moving from `github/reatom/reusables`
+
+The registry is now published with the site. The old address answers `404`
+for `registry.json`. Change it in your `jsrepo.config.ts`; your paths and the
+files you already added stay as they are:
+
+```diff
+- registries: ['github/reatom/reusables'],
++ registries: ['https://reatom.github.io/reusables'],
 ```
 
 ## Usage

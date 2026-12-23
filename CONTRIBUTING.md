@@ -58,17 +58,14 @@ promo. See [the video README](remotion/README.md).
 
 ## Generated registry
 
-`pnpm build` regenerates `registry.json` before building the site, so new
-items appear locally without a separate command. Do not hand-edit or commit
-`registry.json` in a PR. It changes across parallel contributions.
+The registry is built from the `.meta.ts` files and is not in git. `pnpm dev`,
+`pnpm typecheck` and `pnpm build` run `pnpm jsrepo:build` first, which writes:
 
-CI warns when the committed registry is stale on a pull request. Before
-merging, a maintainer comments `/rebuild-registry` to regenerate and commit it
-on the PR branch. Update the branch from `main` first. For forks, contributors
-must run `pnpm jsrepo:build` and commit the result themselves because the
-maintainer workflow cannot push to a fork.
+- `registry.json`, which the site build reads
+- `public/*.json`, which is published with the site and which users install from
 
-On `main`, CI requires the committed registry to match the generated output.
+To try an unpublished item in another project, run `pnpm dev` and use
+`http://localhost:4321/reusables` as the registry address.
 
 ## Dependency updates
 
@@ -89,6 +86,6 @@ The video project uses its own `.config/`. GitHub configuration stays in
 
 Builds, caches, screenshots, and rendered video live in `.var/`. The install
 script links Astro's required `.astro` directory to `.var/astro`. The generated
-`registry.json` stays at the root for jsrepo consumers.
+registry is the exception: see above.
 
 Run `mise run lint` to lint workflows and Dependabot with pinned jactionlint.

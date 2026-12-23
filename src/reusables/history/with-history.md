@@ -36,9 +36,12 @@ button.onclick = wrap(() => counter.set((value) => value + 1))
 
 ### What is recorded
 
-- Values are recorded only while `.history` is connected: something subscribes
-  to it or reads it in a connected computed, effect or component.
-- Several `set` calls in one tick give one record, the last value.
+- While `.history` is connected, each update is recorded by itself. Connected
+  means that something subscribes to it or reads it in a connected computed,
+  effect or component.
+- Without a connection, a value is recorded only when you read `.history()`.
+- Several `set` calls in one tick are one update: the last value is recorded, or
+  nothing if it equals the value before them.
 - This is not undo. `counter.set(previous)` records the old value as a new one,
   so a second step back returns to the value you left.
 

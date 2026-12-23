@@ -76,7 +76,7 @@ describe('withHistory', () => {
     unsub()
   })
 
-  test('records nothing without a connection', () => {
+  test('records only the value at the read without a connection', () => {
     const counter = atom(0, 'counter').extend(withHistory(3))
 
     counter.set(1)
@@ -84,6 +84,18 @@ describe('withHistory', () => {
     counter.set(3)
 
     expect(counter.history()).toEqual([3])
+  })
+
+  test('records nothing when a tick ends with the same value', async () => {
+    const counter = atom(0, 'counter').extend(withHistory(3))
+    const unsubscribe = counter.history.subscribe(() => {})
+
+    counter.set(1)
+    counter.set(0)
+    await wrap(Promise.resolve())
+
+    expect(counter.history()).toEqual([0])
+    unsubscribe()
   })
 
   test('records one value for several sets in one tick', async () => {

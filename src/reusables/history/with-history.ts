@@ -20,9 +20,9 @@ export interface HistoryExt<State> {
  *
  * @example
  *   const counter = atom(0, 'counter').extend(withHistory())
- *   counter.set(1)
- *   counter.set(2)
- *   counter.history() // [2, 1, 0] (current + 2 previous)
+ *   counter.history.subscribe((values) => console.log(values)) // [0]
+ *   // after counter.set(1) and, in a later tick, counter.set(2):
+ *   // [1, 0], then [2, 1, 0] (current + 2 previous)
  *
  * @param length - Number of previous states to keep (default: 2)
  */

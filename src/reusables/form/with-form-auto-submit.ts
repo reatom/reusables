@@ -3,7 +3,6 @@ import {
   isAbort,
   sleep,
   take,
-  throwAbort,
   wrap,
   type Action,
   type Form,
@@ -23,7 +22,7 @@ interface FormAutoSubmitExt {
  *
  * Returns a `waitAutoSubmit` action that should be called in
  * `reatomFactoryComponent` or a route loader. The action loops forever, waiting
- * for form changes with `take`, debouncing, and submitting.
+ * until the values stop changing, and submitting.
  *
  * @example
  *   const form = reatomForm({ name: '' }, { onSubmit }).extend(
@@ -37,17 +36,28 @@ export const withFormAutoSubmit =
   <T extends FormInitState>(form: Form<T>): FormAutoSubmitExt => {
     return {
       waitAutoSubmit: action(async () => {
+        let handled = form()
+
         try {
           while (true) {
-            await wrap(take(form, () => form.focus().dirty || throwAbort()))
+            if (form() === handled) await wrap(take(form))
 
+            const values = form()
             await wrap(sleep(debounceMs))
+            if (form() !== values) continue
+
+            handled = values
             if (!form.focus().dirty) continue
 
-            const newValues = form()
-            form.submit()
-            await wrap(sleep())
-            form.init(newValues)
+            // After a failure the form stays dirty and `submit.error` has the
+            // reason. The next change starts a new attempt.
+            const saved = await wrap(
+              form.submit().then(
+                () => true,
+                () => false,
+              ),
+            )
+            if (saved) form.init(values)
           }
         } catch (error) {
           if (!isAbort(error)) throw error

@@ -6,13 +6,13 @@ Auto-submits a Reatom form after the user stops changing fields for a short time
 
 Creates a form extension that returns a `waitAutoSubmit` action. Call it in
 `reatomFactoryComponent` or a route loader — it loops forever, watching for
-form changes with `take`, debouncing, and submitting.
+form changes, waiting until they stop, and submitting.
 
 ### Parameters
 
-| Parameter    | Type     | Description                           |
-| ------------ | -------- | ------------------------------------- |
-| `debounceMs` | `number` | Debounce delay in ms (default: `300`) |
+| Parameter    | Type     | Description                                                    |
+| ------------ | -------- | -------------------------------------------------------------- |
+| `debounceMs` | `number` | Time without changes before the submit, in ms (default: `300`) |
 
 ### Returns
 
@@ -38,3 +38,10 @@ const profileForm = reatomForm(
 // in reatomFactoryComponent or route loader:
 profileForm.waitAutoSubmit()
 ```
+
+### Notes
+
+- A change made while a submit is running is sent after that submit ends.
+- After a failed submit the form stays dirty and `form.submit.error()` has the
+  reason. The next change starts a new attempt; the same values are not sent
+  again by themselves.

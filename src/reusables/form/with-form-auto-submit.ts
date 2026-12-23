@@ -2,8 +2,10 @@ import {
   abortVar,
   action,
   addCallHook,
+  atom,
   computed,
   isAbort,
+  isCausedBy,
   sleep,
   take,
   withMemo,
@@ -38,8 +40,8 @@ interface FormAutoSubmitExt {
 export const withFormAutoSubmit =
   ({ debounceMs = 300 }: FormAutoSubmitOptions = {}) =>
   <T extends FormInitState>(form: Form<T>): FormAutoSubmitExt => {
-    return {
-      waitAutoSubmit: action(async () => {
+    const waitAutoSubmit: FormAutoSubmitExt['waitAutoSubmit'] = action(
+      async () => {
         const changes = computed(
           () => ({ values: form(), dirty: form.focus().dirty }),
           `${form.name}.waitAutoSubmit._changes`,
@@ -48,19 +50,40 @@ export const withFormAutoSubmit =
         let version = 0
         let handledVersion = 0
         let changedAt = 0
+        let lastValues: unknown
         abortVar.subscribe(
-          changes.subscribe(() => {
+          changes.subscribe(({ values, dirty }) => {
+            // `dirty` alone goes to false when a save updates the initial values.
+            if (values === lastValues && !dirty) return
+            lastValues = values
             version++
             changedAt = Date.now()
           }),
         )
 
-        let resets = 0
-        abortVar.subscribe(addCallHook(form.reset, () => void resets++))
+        // True while the server can have other values than the initial ones: after
+        // a failure, a submit by hand, or a change during a submit. Then a form
+        // that is not dirty must be sent too.
+        const unsure = atom(false, `${form.name}.waitAutoSubmit._unsure`)
+        const resets = atom(0, `${form.name}.waitAutoSubmit._resets`)
+        abortVar.subscribe(
+          addCallHook(form.submit, () => {
+            if (!isCausedBy(waitAutoSubmit)) unsure.set(true)
+          }),
+        )
+        abortVar.subscribe(
+          addCallHook(form.reset, () => {
+            unsure.set(false)
+            resets.set((count) => count + 1)
+          }),
+        )
 
         try {
           while (true) {
-            if (version === handledVersion || !form.focus().dirty) {
+            if (
+              version === handledVersion ||
+              !(form.focus().dirty || unsure())
+            ) {
               await wrap(take(changes))
               continue
             }
@@ -78,7 +101,8 @@ export const withFormAutoSubmit =
             }
 
             handledVersion = version
-            const resetsBefore = resets
+            const resetsBefore = resets()
+            unsure.set(true)
             const sent = form.fieldsList().map((field) => ({
               field,
               value: field(),
@@ -91,13 +115,16 @@ export const withFormAutoSubmit =
               ),
             )
 
-            if (result === 'saved' && resets === resetsBefore) {
+            if (result === 'saved' && resets() === resetsBefore) {
               for (const { field, value, init } of sent) {
                 // A new initial value set during the submit wins.
                 if (Object.is(field.initState(), init)) {
                   field.initState.set(value)
                 }
               }
+              if (version === handledVersion) unsure.set(false)
+              // Let `changes` see the new initial values before the next check.
+              await wrap(sleep())
             }
 
             // A submit by hand replaced this one, and its result is not known here.
@@ -108,6 +135,9 @@ export const withFormAutoSubmit =
         } catch (error) {
           if (!isAbort(error)) throw error
         }
-      }, `${form.name}.waitAutoSubmit`),
-    }
+      },
+      `${form.name}.waitAutoSubmit`,
+    )
+
+    return { waitAutoSubmit }
   }

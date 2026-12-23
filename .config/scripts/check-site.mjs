@@ -5,7 +5,7 @@ import { setTimeout } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 
-const port = 4322
+const port = Number(process.env.SITE_PORT ?? 4322)
 const origin = `http://127.0.0.1:${port}`
 const base = `${origin}/reusables/`
 const server = spawn(
@@ -55,7 +55,14 @@ try {
     permissions: ['clipboard-read', 'clipboard-write'],
   })
   const page = await context.newPage()
+  page.setDefaultTimeout(5000)
   const errors = []
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text())
+  })
+  page.on('request', (request) => {
+    if (!request.url().startsWith(origin + '/')) errors.push(request.url())
+  })
   page.on('pageerror', (error) => errors.push(error.message))
   async function checkSkipLink() {
     await page
@@ -80,12 +87,12 @@ try {
   }
   await page.goto(base)
   await checkSkipLink()
-  await page.locator('.catalog-controls').waitFor({ state: 'visible' })
+  await page.locator('.tools').waitFor({ state: 'visible' })
   const cards = page.locator('[data-reusable]')
   const count = await cards.count()
   assert.ok(count > 0, 'The catalog must contain reusables')
   const links = await cards.evaluateAll((cards) =>
-    cards.map((card) => card.href),
+    cards.map((card) => card.querySelector('a').href),
   )
   // Users install from these files, so each item on the site must have one.
   const fetchJson = async (url) => {
@@ -113,110 +120,195 @@ try {
       )
     }
   }
+  async function checkLayout() {
+    for (const width of [1440, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 844 })
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        true,
+        `Overflow on ${page.url()} at ${width}px`,
+      )
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 })
+  }
+  async function pictures(name) {
+    if (!process.env.SITE_SHOTS) return
+    await page.evaluate(() => document.fonts.ready)
+    await page.mouse.move(0, 0)
+    await page.evaluate(() => {
+      document.activeElement?.blur()
+      window.scrollTo(0, 0)
+    })
+    for (const width of [1440, 390]) {
+      await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 })
+      for (const scheme of ['light', 'dark']) {
+        if ((await page.locator('html').getAttribute('data-scheme')) !== scheme)
+          await page.locator('#theme').click()
+        await page.mouse.move(0, 0)
+        await page.evaluate(
+          () =>
+            new Promise((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(resolve)),
+            ),
+        )
+        await page.screenshot({
+          path: `${process.env.SITE_SHOTS}/${name}-${width}-${scheme}.png`,
+          fullPage: true,
+        })
+      }
+    }
+    await page.locator('#theme').click()
+  }
+  for (const row of await page.locator('.compact').all()) {
+    await row.scrollIntoViewIfNeeded()
+    await row.locator(':scope > *').first().waitFor()
+  }
+  await pictures('index')
+  await checkLayout()
   const search = page.getByRole('searchbox', { name: 'Search reusables' })
-  await search.fill('withHistory')
-  await page.waitForFunction(
-    () =>
-      document.querySelectorAll('[data-reusable]:not([hidden])').length === 1,
+  await page.keyboard.press('/')
+  assert.ok(await search.evaluate((el) => el.matches(':focus-visible')))
+  await search.fill('previous value')
+  assert.equal(await page.locator('[data-reusable]:visible').count(), 1)
+  assert.equal(
+    await page.locator('[data-reusable]:visible').getAttribute('data-reusable'),
+    'withHistory',
   )
-  assert.match(
-    await page.locator('[data-reusable]:visible').textContent(),
-    /withHistory/,
-  )
-  await page.locator('[data-filter="factory"]').click()
-  await page.locator('.empty-state').waitFor({ state: 'visible' })
+  await page.locator('[data-filter=state]').click()
+  const url = new URL(page.url())
+  assert.equal(url.searchParams.get('q'), 'previous value')
+  assert.equal(url.searchParams.get('group'), 'state')
+  await page.reload()
+  assert.equal(await search.inputValue(), 'previous value')
+  await page.locator('[data-filter=forms]').click()
   await page.getByRole('button', { name: 'Clear filters' }).click()
   assert.equal(await page.locator('[data-reusable]:visible').count(), count)
   assert.equal(await search.inputValue(), '')
-  assert.equal(
-    await search.evaluate((element) => document.activeElement === element),
-    true,
-  )
-  await page.locator('[data-filter="extension"]').click()
-  assert.ok((await page.locator('[data-reusable]:visible').count()) > 0)
+  assert.ok(await search.evaluate((el) => el.matches(':focus')))
+  await page.locator('[data-filter=state]').click()
   assert.deepEqual(
     await page
       .locator('[data-reusable]:visible')
       .evaluateAll((cards) => [
-        ...new Set(cards.map((card) => card.dataset.type)),
+        ...new Set(cards.map((el) => el.dataset.group)),
       ]),
-    ['extension'],
+    ['state'],
   )
-  await page.locator('[data-filter="all"]').click()
-  await page
-    .getByRole('button', {
-      name: 'Copy npm install -D jsrepo && npx jsrepo init https://reatom.github.io/reusables',
-      exact: true,
-    })
-    .click()
-  await page.waitForFunction(
-    () =>
-      document.querySelector('.copy-status')?.textContent ===
-      'Copied to clipboard',
-  )
+  await page.locator('[data-filter=all]').click()
+  const row = page.locator('[data-reusable=withHistory]')
+  await row.getByRole('button', { name: 'Add one' }).click()
+  assert.equal(await row.locator('output').textContent(), '[1, 0]')
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+  await page.locator('.start .copy').click()
+  await page.locator('#toast').waitFor()
   assert.equal(
-    await page.evaluate(() => navigator.clipboard.readText()),
+    await clipboard(),
     'npm install -D jsrepo && npx jsrepo init https://reatom.github.io/reusables',
   )
-
-  for (const width of [1440, 768, 390, 320]) {
-    await page.setViewportSize({ width, height: 900 })
-    assert.equal(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-      true,
-      `Homepage overflows at ${width}px`,
-    )
-  }
-  await page.setViewportSize({ width: 1440, height: 1000 })
-  await page.locator('input[type="search"]').blur()
-  await page.evaluate(() => scrollTo(0, 0))
-  if (process.env.SITE_SCREENSHOT)
-    await page.screenshot({ path: process.env.SITE_SCREENSHOT, fullPage: true })
 
   for (const url of links) {
     const response = await page.goto(url)
     assert.equal(response.status(), 200, `Broken reusable route: ${url}`)
+    const name = await page.locator('h1').textContent()
+    const doc = await fetch(base + name + '.md')
+    assert.ok(
+      doc.ok && (await doc.text()).startsWith('#'),
+      `Missing documentation: ${name}`,
+    )
     await checkSkipLink()
-    await page.getByRole('tab', { name: 'CLI', exact: true }).waitFor()
-    const cli = page.getByRole('tab', { name: 'CLI', exact: true })
-    await cli.focus()
+    const source = page.getByRole('tab', { name: 'Source' })
+    await source.focus()
     await page.keyboard.press('ArrowRight')
     assert.equal(
       await page
-        .getByRole('tab', { name: 'Manual', exact: true })
+        .getByRole('tab', { name: 'Usage' })
         .getAttribute('aria-selected'),
       'true',
     )
     assert.equal(await page.getByRole('tabpanel').count(), 1)
     await page.keyboard.press('Home')
-    assert.equal(await cli.getAttribute('aria-selected'), 'true')
-    await page.setViewportSize({ width: 320, height: 800 })
+    assert.equal(await source.getAttribute('aria-selected'), 'true')
+    const demo = page.locator('#live [data-demo]')
+    if (await demo.count()) {
+      await page.locator('#live').scrollIntoViewIfNeeded()
+      await demo.locator('.view').waitFor()
+    } else
+      assert.ok((await page.locator('.fallback code').textContent()).trim())
+    await checkLayout()
     assert.equal(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-      true,
-      `Detail page overflows: ${url}`,
+      await page.locator('.install code').textContent(),
+      `npx jsrepo add https://reatom.github.io/reusables/${name}`,
     )
-    await page.setViewportSize({ width: 1440, height: 1000 })
-    if (await page.locator('.mermaid-diagram').count()) {
-      await page.locator('.mermaid-diagram[data-rendered] svg').waitFor()
-      assert.equal(
-        await page.locator('.mermaid-diagram[data-failed]').count(),
-        0,
+    if (name === 'withHistory') {
+      const value = demo.locator('.demo-value')
+      assert.equal(await value.textContent(), '0')
+      const first = demo.getByRole('button').first()
+      await first.focus()
+      await page.keyboard.press('Enter')
+      assert.equal(await value.textContent(), '-1')
+      await demo.locator('.entry[data-value="counter.history"]').waitFor()
+      assert.match(
+        await demo.getByRole('log').textContent(),
+        /counter\.set.*counter\.history/,
+      )
+      assert.ok(await page.locator('#connector path').getAttribute('d'))
+      await page.reload()
+      const plus = demo.getByRole('button', { name: 'Add one' })
+      await plus.click()
+      await plus.click()
+      await pictures('withHistory')
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.evaluate(() => window.scrollTo(0, 0))
+      const box = await first.boundingBox()
+      assert.ok(box.y >= 0 && box.y + box.height < 844)
+      await demo.getByRole('switch').click()
+      await plus.click()
+      assert.equal(await demo.locator('[data-current] b').textContent(), '2')
+      assert.equal(await value.textContent(), '3')
+      await demo.getByRole('switch').click()
+      assert.equal(await demo.locator('[data-current] b').textContent(), '3')
+      await page.locator('.jump').click()
+      assert.ok(
+        await page.locator('.hit').evaluate((el) => el.matches(':focus')),
+      )
+      await page.getByRole('button', { name: 'Copy for agent' }).click()
+      await page.locator('#toast').waitFor()
+      assert.match(
+        await clipboard(),
+        /npx jsrepo add https:\/\/reatom.github.io\/reusables\/withHistory\b.*withHistory\.md/s,
       )
     }
+    await page.locator('#theme').focus()
+    await page.keyboard.press('Space')
+    assert.equal(await page.locator('html').getAttribute('data-scheme'), 'dark')
+    await checkLayout()
+    await page.keyboard.press('Space')
+    assert.equal(
+      await page.locator('html').getAttribute('data-scheme'),
+      'light',
+    )
   }
-  const noScript = await browser.newContext({ javaScriptEnabled: false })
-  const staticPage = await noScript.newPage()
+  const staticPage = await browser.newPage({
+    javaScriptEnabled: false,
+    viewport: { width: 320, height: 844 },
+  })
   await staticPage.goto(base)
   assert.equal(await staticPage.locator('[data-reusable]').count(), count)
-  assert.equal(await staticPage.locator('.catalog-controls').isVisible(), false)
+  assert.equal(await staticPage.locator('.tools').isVisible(), false)
+  await staticPage.goto(base + 'withHistory/')
+  for (const selector of [
+    '.fallback pre',
+    '#Source',
+    '#Usage',
+    '.api',
+    '#Tests',
+  ])
+    assert.ok(await staticPage.locator(selector).isVisible())
   assert.deepEqual(errors, [], 'Browser runtime errors')
   console.log(
-    `Site checks passed: ${count} routes, search, filters, clipboard, keyboard tabs, diagrams, responsive layouts, and no-JS catalog.`,
+    `Site checks passed for ${count} routes, demos, published files, search, filters, keyboard, clipboard, layouts, themes and no-JS pages.`,
   )
 } finally {
   await browser?.close()

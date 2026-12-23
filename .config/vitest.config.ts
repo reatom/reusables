@@ -10,21 +10,21 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}'],
     projects: [
       {
         extends: true,
         test: {
           name: 'node',
           execArgv: ['--no-experimental-webstorage'],
-          exclude: ['src/**/*.browser.test.ts'],
+          exclude: ['src/**/*.browser.test.{ts,tsx}'],
         },
       },
       {
         extends: true,
         test: {
           name: 'browser',
-          exclude: ['src/**/*.node.test.ts'],
+          exclude: ['src/**/*.node.test.{ts,tsx}'],
           browser: {
             headless: true,
             screenshotDirectory: '.var/screenshots',

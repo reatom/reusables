@@ -1,4 +1,4 @@
-import { atom } from '@reatom/core'
+import { atom, wrap } from '@reatom/core'
 import { describe, test, expect } from 'test'
 
 import { withHistory } from './with-history'
@@ -74,6 +74,30 @@ describe('withHistory', () => {
     expect(counter.history()).toEqual([6, 5, 4, 3, 2, 1])
 
     unsub()
+  })
+
+  test('records nothing without a connection', () => {
+    const counter = atom(0, 'counter').extend(withHistory(3))
+
+    counter.set(1)
+    counter.set(2)
+    counter.set(3)
+
+    expect(counter.history()).toEqual([3])
+  })
+
+  test('records one value for several sets in one tick', async () => {
+    const counter = atom(0, 'counter').extend(withHistory(3))
+    const unsubscribe = counter.history.subscribe(() => {})
+
+    counter.set(1)
+    counter.set(2)
+    await wrap(Promise.resolve())
+    counter.set(3)
+    await wrap(Promise.resolve())
+
+    expect(counter.history()).toEqual([3, 2, 0])
+    unsubscribe()
   })
 
   test('works with object values', () => {

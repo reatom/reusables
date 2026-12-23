@@ -23,41 +23,24 @@ Extension that adds:
 ### Example
 
 ```ts
-import { atom } from '@reatom/core'
+import { atom, wrap } from '@reatom/core'
 import { withHistory } from '#reatom/extension/with-history'
 
 const counter = atom(0, 'counter').extend(withHistory(3))
 
-counter.set(1)
-counter.set(2)
-counter.set(3)
+counter.history.subscribe((values) => console.log(values)) // [0]
 
-counter.history() // [3, 2, 1, 0]
+// Three clicks later: [1, 0], then [2, 1, 0], then [3, 2, 1, 0]
+button.onclick = wrap(() => counter.set((value) => value + 1))
 ```
 
-### Undo functionality
+### What is recorded
 
-```ts
-const counter = atom(0, 'counter').extend(withHistory(10))
-
-// Subscribe to activate the history computed
-const unsub = counter.history.subscribe(() => {})
-
-counter.set(1)
-counter.set(2)
-counter.set(3)
-
-// Undo: restore previous state
-const undo = () => {
-  const [_current, previous] = counter.history()
-  if (previous !== undefined) {
-    counter.set(previous)
-  }
-}
-
-undo()
-console.log(counter()) // 2
-```
+- Values are recorded only while `.history` is connected: something subscribes
+  to it or reads it in a connected computed, effect or component.
+- Several `set` calls in one tick give one record, the last value.
+- This is not undo. `counter.set(previous)` records the old value as a new one,
+  so a second step back returns to the value you left.
 
 ### Tracking changes over time
 
@@ -78,7 +61,6 @@ temperature.set(23)
 
 ### Notes
 
-- The history computed must be subscribed to in order to track changes
 - History length does not include the current state (e.g., `length=2` keeps current + 2 previous = 3 total)
 - Works with any state type (primitives, objects, arrays)
-- Due to Reatom's batching, call `history()` between state changes to ensure each intermediate value is captured
+- Read `history()` between two `set` calls to record both values in one tick

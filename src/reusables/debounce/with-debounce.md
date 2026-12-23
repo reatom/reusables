@@ -40,6 +40,9 @@ saveNote.isScheduled() || saveNote.pending() > 0 // not saved yet
 saveNote.error() // why the last save failed
 ```
 
+Call `schedule` in the event or action that makes the edit. A `withChangeHook`
+runs later in the tick, so a `flush` right after the edit would miss it.
+
 ### One call at a time
 
 - A scheduled call waits until no call of the action runs. It then uses the

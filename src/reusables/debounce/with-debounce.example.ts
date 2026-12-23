@@ -1,12 +1,4 @@
-import {
-  action,
-  atom,
-  computed,
-  onEvent,
-  withAsync,
-  withChangeHook,
-  wrap,
-} from '@reatom/core'
+import { action, atom, computed, onEvent, withAsync, wrap } from '@reatom/core'
 
 import { withDebounce } from './with-debounce'
 
@@ -19,9 +11,14 @@ const saveNote = action(async (text: string) => {
   if (!response.ok) throw new Error(`Not saved: ${response.status}`)
 }, 'saveNote').extend(withAsync(), withDebounce(500))
 
-const note = atom('', 'note').extend(
-  withChangeHook((text) => saveNote.schedule(text)),
-)
+const note = atom('', 'note')
+
+// `schedule` is in the edit itself. A change hook runs later in the tick, so a
+// `flush` right after the edit would not know about it.
+const editNote = action((text: string) => {
+  note.set(text)
+  saveNote.schedule(text)
+}, 'editNote')
 
 const noteStatus = computed(() => {
   if (saveNote.isScheduled() || saveNote.pending() > 0) return 'Saving'
@@ -29,7 +26,7 @@ const noteStatus = computed(() => {
 }, 'noteStatus')
 
 noteStatus.subscribe((status) => console.log(status))
-note.set('Buy milk')
+editNote('Buy milk')
 
 // --- Save at once when the tab is hidden or closed ---
 

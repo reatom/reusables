@@ -33,6 +33,9 @@ fn main() -> std::io::Result<()> {
         ("scroll", scroll::LENGTH, scroll::CODE, scroll::PAY_2, scroll::END, 1),
         ("refetch", refetch::LENGTH, refetch::CODE, refetch::FRESH, refetch::END, -4),
         ("timer", timer::LENGTH, timer::CODE, timer::SECOND[2], timer::END, 5),
+        ("loading", loading::LENGTH, loading::CODE, loading::SECOND[0], loading::END, 2),
+        ("agent", agent::LENGTH, agent::CODE, agent::SEND, agent::END, -1),
+        ("tweakpane", tweakpane::LENGTH, tweakpane::CODE, tweakpane::LOOPS[0], tweakpane::END, 4),
     ] {
         story(film, length, code, fix, end, transpose)?;
     }

@@ -115,6 +115,14 @@ pub fn tick<'a>(x: f32, y: f32, size: f32, p: f32, color: &'static str) -> Svgr<
         ),
     )
 }
+/// An app window with a bar at the top.
+pub fn window<'a>(w: f32, h: f32, title: &'static str) -> Svgr<'a> {
+    svgr!(<g>
+        {card(w, h, "#ffffff", HAIR)}
+        <path d={format!("M1 72V23Q1 1 23 1H{}Q{} 1 {} 23V72Z", w - 23., w - 1., w - 1.)} fill="#e4e5f2"/>
+        {text(title, 40., 49., 36, TEXT)}
+    </g>)
+}
 pub fn cross<'a>(x: f32, y: f32, r: f32, color: &'static str) -> Svgr<'a> {
     svgr!(<path d={format!("M{} {}L{} {}M{} {}L{} {}", x - r, y - r, x + r, y + r, x + r, y - r, x - r, y + r)}
         stroke={color} stroke-width="4" stroke-linecap="round"/>)

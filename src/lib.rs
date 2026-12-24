@@ -40,6 +40,9 @@ impl Video for ReusablesFilmVideo {
             Film::Scroll => "scroll.wav",
             Film::Refetch => "refetch.wav",
             Film::Timer => "timer.wav",
+            Film::Loading => "loading.wav",
+            Film::Agent => "agent.wav",
+            Film::Tweakpane => "tweakpane.wav",
         };
         let gain = match self.0 {
             Film::Intro => 0.9,
@@ -48,6 +51,9 @@ impl Video for ReusablesFilmVideo {
             Film::Scroll => 0.9,
             Film::Refetch => 1.9,
             Film::Timer => 1.1,
+            Film::Loading => 0.8,
+            Film::Agent => 0.5,
+            Film::Tweakpane => 0.8,
             _ => 0.,
         };
         AudioMap::from([AudioTrack::new(cue, Second(0.)..Eof)
@@ -63,6 +69,9 @@ impl Video for ReusablesFilmVideo {
             Film::Scroll => return Scenes::from(vec![&scroll::Story as &dyn Scene]),
             Film::Refetch => return Scenes::from(vec![&refetch::Story as &dyn Scene]),
             Film::Timer => return Scenes::from(vec![&timer::Story as &dyn Scene]),
+            Film::Loading => return Scenes::from(vec![&loading::Story as &dyn Scene]),
+            Film::Agent => return Scenes::from(vec![&agent::Story as &dyn Scene]),
+            Film::Tweakpane => return Scenes::from(vec![&tweakpane::Story as &dyn Scene]),
             Film::History => {}
         }
         Scenes::from(vec![
@@ -258,12 +267,15 @@ impl Scene for Shot {
         }
     }
 }
+mod agent;
 mod cues;
 mod debounce;
 mod intro;
+mod loading;
 mod refetch;
 mod scroll;
 mod timer;
+mod tweakpane;
 mod ui;
 mod undo;
 use cli::clap;
@@ -276,6 +288,9 @@ pub enum Film {
     Scroll,
     Refetch,
     Timer,
+    Loading,
+    Agent,
+    Tweakpane,
     Clipboard,
 }
 #[derive(Debug)]

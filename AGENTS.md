@@ -31,10 +31,12 @@ plan, change or publish a film.
 - With the code card open, the app has the area from y = 516 to the bottom. An
   app that is 520 px high fits.
 - A caption has the full width of 1620 px, about 36 characters.
-- In captions, the gap after "You", "Your" and "Two" is too wide. The measured
+- In captions, the gap after "You", "Your", "Two" and "Tune" is too wide. The measured
   width of these words is larger than the drawn width. Use other words.
 - Do not show a result before its cause, for example the label of an item that
   nobody bought yet.
+- A fault that lasts only some frames needs a lasting mark. The loading film
+  keeps each flash of the spinner on a time line.
 - A phone gets a touch ring, not a mouse pointer.
 - Cross-fade when a film starts its action again. A hard reset looks like an error.
 - Keep the white disc of the logo. Without it, the logo disappears on a dark
@@ -60,11 +62,13 @@ plan, change or publish a film.
   silicon Mac.
 - Publish a film only after a person watched it with sound. Old video files stay
   in the Git history of `main`.
+- An item that needs a draft browser API must say so in the picture, as the agent
+  film does.
 
 ## Ideas for the next films
 
-- `reatomLoadingIndicator`: a spinner flashes on each fast request. The effect is
-  small, so 10 seconds are enough.
-- `withMCP`: a browser agent calls a tool and does not guess where to click. The
-  browser API is a draft, and the film must say so.
-- `tweakpane`: a slider changes an animation live. It needs three more packages.
+- `reatomClipboard`: a button says "Copied", but the browser refused, and the user
+  pastes old text. The early clipboard film does not show this fault.
+- `withFormErrorDisplay`: a form shows the same error two times, or hides a lost
+  connection.
+- `withFormAutoSubmit`: an edit during a slow save is lost.

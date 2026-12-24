@@ -14,6 +14,9 @@ the same action then works.
 | [scroll](src/scroll.rs) | 20 s | Pay seems dead, because the empty field is off the screen. `withFormScrollToError` goes to it. |
 | [refetch](src/refetch.rs) | 20 s | Two people buy the same milk. `withRefetchOn` loads the list when its tab gets the focus. |
 | [timer](src/timer.rs) | 20 s | A tea timer stops while the laptop sleeps. `reatomTimer` reads the clock. |
+| [loading](src/loading.rs) | 18 s | A spinner flashes for each fast mail. `reatomLoadingIndicator` shows it only for a slow one. |
+| [agent](src/agent.rs) | 18 s | The page moves, and a browser agent buys coffee. With `withMCP` it calls the action and buys tea. |
+| [tweakpane](src/tweakpane.rs) | 20 s | Each try of a jump height needs an edit and a reload. `tweakpane` gives the atom a slider. |
 | [clipboard](src/clipboard.rs) | 16 s | Earlier style: a paper copy and a button. |
 | [history](src/lib.rs) | 20 s | Earlier style: a temperature dial. |
 
@@ -44,7 +47,8 @@ Select a poster frame that shows the fault:
 bash .agents/skills/web-video/scripts/web-video.sh --output-dir web --poster-at 5 scroll.mp4
 ```
 
-The posters are at 5 s (`scroll`), 5.9 s (`refetch`) and 5.2 s (`timer`).
+The posters are at 5 s (`scroll`), 5.9 s (`refetch`), 5.2 s (`timer`), 3.05 s
+(`loading`), 4.5 s (`agent`) and 6 s (`tweakpane`).
 
 To publish a film, copy its three files to `public/videos` on `main`. Then add its
 name, length and text to `src/lib/films.ts` and its check to

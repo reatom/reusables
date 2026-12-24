@@ -97,6 +97,46 @@ pub mod timer {
     pub const READY: f32 = 13.5;
     pub const END: f32 = 14.5;
 }
+pub mod loading {
+    pub const LENGTH: f32 = 18.;
+    /// Seconds that a fast and a slow mail need.
+    pub const FAST: f32 = 0.1;
+    pub const LONG: f32 = 1.25;
+    pub const FIRST: [f32; 4] = [0.75, 1.5, 2.25, 3.];
+    pub const CODE: f32 = 4.5;
+    pub const EXTEND: f32 = 5.;
+    pub const CALL: f32 = 6.25;
+    pub const SECOND: [f32; 3] = [7.75, 8.25, 8.75];
+    pub const SLOW: f32 = 10.;
+    pub const SPIN: f32 = SLOW + 0.3;
+    pub const END: f32 = 12.5;
+}
+pub mod agent {
+    pub const LENGTH: f32 = 18.;
+    pub const AIM: f32 = 1.;
+    pub const SHIFT: f32 = 2.25;
+    pub const CLICKS: [f32; 2] = [2.75, 3.25];
+    pub const CODE: f32 = 5.5;
+    pub const EXTEND: f32 = 6.;
+    pub const CALL: f32 = 7.25;
+    pub const ASK: f32 = 8.5;
+    pub const SEND: f32 = 9.5;
+    pub const SHIFT_2: f32 = 9.75;
+    pub const DONE: f32 = 10.75;
+    pub const END: f32 = 12.5;
+}
+pub mod tweakpane {
+    pub const LENGTH: f32 = 20.;
+    pub const RUNS: [f32; 3] = [0.5, 2.75, 5.];
+    pub const EDITS: [f32; 2] = [1.75, 4.];
+    pub const CODE: f32 = 6.5;
+    pub const EXTEND: f32 = 7.;
+    pub const CALL: f32 = 8.25;
+    pub const LOOPS: [f32; 4] = [9.75, 11., 12.25, 13.5];
+    pub const DRAG: f32 = 10.5;
+    pub const PASS: f32 = 13.25;
+    pub const END: f32 = 14.5;
+}
 
 pub fn hits(film: &str) -> Vec<(f32, Hit)> {
     let mut all = vec![];
@@ -186,6 +226,45 @@ pub fn hits(film: &str) -> Vec<(f32, Hit)> {
             all.extend(typing(CALL, 7, 0.0625));
             all.extend([1.5, 2.5, 5.25, 6.25, 10.5].map(|t| (t, Type)));
             all.extend([(FIRST[2] + 0.5, Wrong), (READY, Fixed)]);
+        }
+        "loading" => {
+            use loading::*;
+            all.extend(FIRST.map(|t| (t, Click)));
+            all.extend(FIRST.map(|t| (t + 0.05, Dud)));
+            all.extend(SECOND.map(|t| (t, Click)));
+            all.extend(typing(EXTEND, 15, 0.0625));
+            all.extend(typing(CALL, 11, 0.0625));
+            all.extend([(SLOW, Click), (SPIN, Drop), (SLOW + LONG, Fixed)]);
+        }
+        "agent" => {
+            use agent::*;
+            all.extend(CLICKS.map(|t| (t, Click)));
+            all.extend(typing(EXTEND, 15, 0.0625));
+            all.extend(typing(CALL, 8, 0.0625));
+            all.extend([
+                (SHIFT, Drop),
+                (CLICKS[1] + 0.15, Wrong),
+                (ASK, Drop),
+                (SEND, Key),
+                (SHIFT_2, Drop),
+                (DONE, Fixed),
+            ]);
+        }
+        "tweakpane" => {
+            use tweakpane::*;
+            for edit in EDITS {
+                all.extend(typing(edit, 3, 0.125));
+                all.push((edit + 0.5, Key));
+            }
+            all.extend(RUNS.map(|t| (t + 0.5, Dud)));
+            all.extend(typing(EXTEND, 18, 0.0625));
+            all.extend(typing(CALL, 15, 0.0625));
+            all.extend([
+                (LOOPS[0] + 0.5, Dud),
+                (DRAG, Click),
+                (LOOPS[1] + 0.5, Dud),
+                (PASS - 0.1, Fixed),
+            ]);
         }
         _ => {
             use debounce::*;

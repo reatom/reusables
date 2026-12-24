@@ -137,6 +137,48 @@ pub mod tweakpane {
     pub const PASS: f32 = 13.25;
     pub const END: f32 = 14.5;
 }
+pub mod copy {
+    pub const LENGTH: f32 = 20.;
+    /// Press Copy, paste, send.
+    pub const FIRST: [f32; 3] = [1., 2.75, 3.25];
+    pub const REFUSED: f32 = 4.75;
+    pub const CODE: f32 = 6.5;
+    pub const EXTEND: f32 = 7.;
+    pub const CALL: f32 = 8.25;
+    pub const SECOND: [f32; 3] = [9.5, 12.75, 13.25];
+    /// Select the address, press the keys.
+    pub const HAND: [f32; 2] = [11., 11.75];
+    pub const END: f32 = 14.5;
+}
+pub mod errors {
+    pub const LENGTH: f32 = 20.5;
+    pub const BOOK: f32 = 0.75;
+    pub const TYPING: f32 = 3.;
+    pub const STALE: f32 = 4.;
+    pub const CODE: f32 = 6.;
+    pub const EXTEND: f32 = 6.5;
+    pub const CALL: f32 = 7.5;
+    pub const BOOK_2: f32 = 9.;
+    pub const TYPING_2: f32 = 10.5;
+    pub const LOST: f32 = 11.5;
+    pub const BOOK_3: f32 = 12.;
+    pub const BACK: f32 = 13.;
+    pub const BOOK_4: f32 = 13.75;
+    pub const END: f32 = 15.;
+}
+pub mod autosave {
+    pub const LENGTH: f32 = 20.;
+    /// The first letter, the page closes, the meal comes.
+    pub const FIRST: [f32; 3] = [0.75, 2.75, 3.5];
+    pub const CODE: f32 = 6.;
+    pub const EXTEND: f32 = 6.5;
+    pub const CALL: f32 = 7.75;
+    pub const SECOND: [f32; 3] = [9., 11.75, 12.5];
+    /// Half a second after the last letter.
+    pub const SAVE: f32 = 10.25;
+    pub const SAVED: f32 = 10.5;
+    pub const END: f32 = 14.5;
+}
 
 pub fn hits(film: &str) -> Vec<(f32, Hit)> {
     let mut all = vec![];
@@ -264,6 +306,60 @@ pub fn hits(film: &str) -> Vec<(f32, Hit)> {
                 (DRAG, Click),
                 (LOOPS[1] + 0.5, Dud),
                 (PASS - 0.1, Fixed),
+            ]);
+        }
+        "copy" => {
+            use copy::*;
+            all.extend(typing(EXTEND, 17, 0.0625));
+            all.extend(typing(CALL, 7, 0.0625));
+            all.extend([
+                (FIRST[0], Click),
+                (FIRST[1], Key),
+                (FIRST[2], Key),
+                (FIRST[2] + 0.2, Wrong),
+                (REFUSED, Dud),
+                (SECOND[0], Click),
+                (SECOND[0] + 0.05, Dud),
+                (HAND[0], Click),
+                (HAND[1], Key),
+                (HAND[1] + 0.05, Drop),
+                (SECOND[1], Key),
+                (SECOND[2], Key),
+                (SECOND[2] + 0.1, Fixed),
+            ]);
+        }
+        "errors" => {
+            use errors::*;
+            all.extend(typing(TYPING, 3, 0.2));
+            all.extend(typing(TYPING_2, 3, 0.2));
+            all.extend(typing(EXTEND, 10, 0.0625));
+            all.extend(typing(CALL, 13, 0.0625));
+            all.extend([
+                (BOOK, Click),
+                (BOOK + 0.1, Wrong),
+                (STALE, Wrong),
+                (BOOK_2, Click),
+                (BOOK_2 + 0.05, Drop),
+                (BOOK_3, Click),
+                (BOOK_3 + 0.1, Dud),
+                (BOOK_4, Click),
+                (BOOK_4 + 0.1, Fixed),
+            ]);
+        }
+        "autosave" => {
+            use autosave::*;
+            all.extend(typing(FIRST[0], 7, 0.125));
+            all.extend(typing(SECOND[0], 7, 0.125));
+            all.extend(typing(EXTEND, 16, 0.0625));
+            all.extend(typing(CALL, 7, 0.0625));
+            all.extend([
+                (FIRST[1], Click),
+                (FIRST[2] + 0.35, Drop),
+                (FIRST[2] + 0.5, Wrong),
+                (SAVED, Fixed),
+                (SECOND[1], Click),
+                (SECOND[2] + 0.35, Drop),
+                (SECOND[2] + 0.5, Fixed),
             ]);
         }
         _ => {

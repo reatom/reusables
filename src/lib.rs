@@ -43,6 +43,9 @@ impl Video for ReusablesFilmVideo {
             Film::Loading => "loading.wav",
             Film::Agent => "agent.wav",
             Film::Tweakpane => "tweakpane.wav",
+            Film::Copy => "copy.wav",
+            Film::Errors => "errors.wav",
+            Film::Autosave => "autosave.wav",
         };
         let gain = match self.0 {
             Film::Intro => 0.9,
@@ -54,6 +57,9 @@ impl Video for ReusablesFilmVideo {
             Film::Loading => 0.8,
             Film::Agent => 0.5,
             Film::Tweakpane => 0.8,
+            Film::Copy => 1.2,
+            Film::Errors => 0.8,
+            Film::Autosave => 1.6,
             _ => 0.,
         };
         AudioMap::from([AudioTrack::new(cue, Second(0.)..Eof)
@@ -72,6 +78,9 @@ impl Video for ReusablesFilmVideo {
             Film::Loading => return Scenes::from(vec![&loading::Story as &dyn Scene]),
             Film::Agent => return Scenes::from(vec![&agent::Story as &dyn Scene]),
             Film::Tweakpane => return Scenes::from(vec![&tweakpane::Story as &dyn Scene]),
+            Film::Copy => return Scenes::from(vec![&copy::Story as &dyn Scene]),
+            Film::Errors => return Scenes::from(vec![&errors::Story as &dyn Scene]),
+            Film::Autosave => return Scenes::from(vec![&autosave::Story as &dyn Scene]),
             Film::History => {}
         }
         Scenes::from(vec![
@@ -268,8 +277,11 @@ impl Scene for Shot {
     }
 }
 mod agent;
+mod autosave;
+mod copy;
 mod cues;
 mod debounce;
+mod errors;
 mod intro;
 mod loading;
 mod refetch;
@@ -291,6 +303,9 @@ pub enum Film {
     Loading,
     Agent,
     Tweakpane,
+    Copy,
+    Errors,
+    Autosave,
     Clipboard,
 }
 #[derive(Debug)]

@@ -36,6 +36,9 @@ fn main() -> std::io::Result<()> {
         ("loading", loading::LENGTH, loading::CODE, loading::SECOND[0], loading::END, 2),
         ("agent", agent::LENGTH, agent::CODE, agent::SEND, agent::END, -1),
         ("tweakpane", tweakpane::LENGTH, tweakpane::CODE, tweakpane::LOOPS[0], tweakpane::END, 4),
+        ("copy", copy::LENGTH, copy::CODE, copy::SECOND[0], copy::END, 0),
+        ("errors", errors::LENGTH, errors::CODE, errors::BOOK_2, errors::END, 3),
+        ("autosave", autosave::LENGTH, autosave::CODE, autosave::SECOND[0], autosave::END, -3),
     ] {
         story(film, length, code, fix, end, transpose)?;
     }

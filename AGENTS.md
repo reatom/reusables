@@ -24,6 +24,9 @@ plan, change or publish a film.
 - `npx jsrepo add <item>` fails in a project without a setup. The end card needs
   all three lines: install `jsrepo`, `init`, `add`. Run them in an empty project.
 - The files go to `src/reatom/`.
+- To make the browser refuse a copy, put the page in a frame from a different
+  port, without `allow="clipboard-write"`. Use the headless shell of Chromium: it
+  has its own clipboard, so the test does not change the clipboard of the Mac.
 
 ## The picture
 
@@ -33,6 +36,7 @@ plan, change or publish a film.
 - A caption has the full width of 1620 px, about 36 characters.
 - In captions, the gap after "You", "Your", "Two" and "Tune" is too wide. The measured
   width of these words is larger than the drawn width. Use other words.
+- A comma in a caption also makes the gap after it too wide.
 - Do not show a result before its cause, for example the label of an item that
   nobody bought yet.
 - A fault that lasts only some frames needs a lasting mark. The loading film
@@ -67,8 +71,9 @@ plan, change or publish a film.
 
 ## Ideas for the next films
 
-- `reatomClipboard`: a button says "Copied", but the browser refused, and the user
-  pastes old text. The early clipboard film does not show this fault.
-- `withFormErrorDisplay`: a form shows the same error two times, or hides a lost
-  connection.
-- `withFormAutoSubmit`: an edit during a slow save is lost.
+Nobody ran these faults in a browser yet. Do that first.
+
+- `reatomThemePreference`: the app stays dark or light when the system changes.
+- `withDocumentTitle`: many tabs of one app have the same title.
+- `setupHashUrl`: a reload on a static host gives a "not found" page.
+- `withFormSavedState`: the form asks about unsaved changes after a good save.

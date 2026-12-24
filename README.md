@@ -17,6 +17,9 @@ the same action then works.
 | [loading](src/loading.rs) | 18 s | A spinner flashes for each fast mail. `reatomLoadingIndicator` shows it only for a slow one. |
 | [agent](src/agent.rs) | 18 s | The page moves, and a browser agent buys coffee. With `withMCP` it calls the action and buys tea. |
 | [tweakpane](src/tweakpane.rs) | 20 s | Each try of a jump height needs an edit and a reload. `tweakpane` gives the atom a slider. |
+| [copy](src/copy.rs) | 20 s | A button says "Copied", but the browser refused, and Ana gets an old note. `reatomClipboard` shows the real result. |
+| [errors](src/errors.rs) | 20.5 s | A form shows one error two times and keeps both. `withFormErrorDisplay` keeps it at its field. |
+| [autosave](src/autosave.rs) | 20 s | Nobody presses Save, and the flight meal has nuts. `withFormAutoSubmit` sends the note. |
 | [clipboard](src/clipboard.rs) | 16 s | Earlier style: a paper copy and a button. |
 | [history](src/lib.rs) | 20 s | Earlier style: a temperature dial. |
 
@@ -48,7 +51,8 @@ bash .agents/skills/web-video/scripts/web-video.sh --output-dir web --poster-at 
 ```
 
 The posters are at 5 s (`scroll`), 5.9 s (`refetch`), 5.2 s (`timer`), 3.05 s
-(`loading`), 4.5 s (`agent`) and 6 s (`tweakpane`).
+(`loading`), 4.5 s (`agent`), 6 s (`tweakpane`), 5.6 s (`copy`), 4.9 s (`errors`)
+and 5 s (`autosave`).
 
 To publish a film, copy its three files to `public/videos` on `main`. Then add its
 name, length and text to `src/lib/films.ts` and its check to

@@ -1,4 +1,4 @@
-import { reatomForm, withCallHook } from '@reatom/core'
+import { action, reatomForm } from '@reatom/core'
 
 import { withFormUnsavedWarning } from './with-form-unsaved-warning'
 
@@ -28,10 +28,8 @@ export const profileForm = reatomForm(
 // Call in reatomFactoryComponent or a route loader:
 profileForm.waitUnsavedWarning()
 
-// Hook into preventNavigation for SPA router integration
-profileForm.preventNavigation.extend(
-  withCallHook(() => {
-    console.log('Navigation prevented — form has unsaved changes')
-    // e.g. router.block(() => 'You have unsaved changes')
-  }),
-)
+// Navigation inside the app sends no `beforeunload`: check the form there.
+export const leave = action((go: () => void) => {
+  if (settingsForm.focus().dirty && !confirm('Discard the changes?')) return
+  go()
+}, 'leave')

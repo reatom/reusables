@@ -93,4 +93,25 @@ describe('withFormSubmitHandler', () => {
     expect(submitSpy).toHaveBeenCalledTimes(1)
     expect(form.submit.error()?.message).not.toBe('No changes to save')
   })
+
+  test('an empty message keeps the guard', async () => {
+    const onSubmit = vi.fn(async () => {})
+    const form = reatomForm({ name: '' }, { onSubmit }).extend(
+      withFormSubmitHandler({ requireDirty: '' }),
+    )
+
+    form.handleSubmit()
+    await wrap(sleep())
+
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  test('rejects a form with a required submit parameter', () => {
+    const form = reatomForm(
+      { name: '' },
+      { onSubmit: async (_state, id: string) => void id },
+    )
+    // @ts-expect-error An event handler has no `id`.
+    expect(form.extend(withFormSubmitHandler()).handleSubmit).toBeDefined()
+  })
 })

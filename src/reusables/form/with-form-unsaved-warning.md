@@ -24,7 +24,7 @@ Creates a form extension that returns:
 
 Extension object with:
 
-- `preventNavigation`: `Action<[BeforeUnloadEvent], void>` — action that prevents navigation when the form has unsaved changes. Can be extended with `withCallHook` to add custom side effects (e.g. SPA router navigation guards).
+- `preventNavigation`: `Action<[BeforeUnloadEvent], void>` — the listener itself. It runs for each `beforeunload` event, also when the form has no changes.
 - `waitUnsavedWarning`: `Action<[], void>` — registers the `beforeunload` listener. Call in `reatomFactoryComponent` or a route loader.
 
 ### Example
@@ -55,22 +55,14 @@ const profileForm = reatomForm(
 profileForm.waitUnsavedWarning()
 ```
 
-### Hooking into navigation prevention
+### Navigation inside the app
 
-Use `withCallHook` on the exposed `preventNavigation` action to run custom logic (e.g. block SPA router navigation):
+A route change does not send `beforeunload`, so this extension does not see it.
+Check the form where you navigate:
 
 ```ts
-import { reatomForm, withCallHook } from '@reatom/core'
-import { withFormUnsavedWarning } from '#reatom/extension/with-form-unsaved-warning'
-
-const form = reatomForm(
-  { name: '' },
-  { onSubmit: async (state) => await api.save(state) },
-).extend(withFormUnsavedWarning())
-
-form.preventNavigation.extend(
-  withCallHook(() => {
-    // e.g. router.block(() => 'You have unsaved changes')
-  }),
-)
+const leave = action(() => {
+  if (settingsForm.focus().dirty && !confirm('Discard the changes?')) return
+  homeRoute.go()
+}, 'leave')
 ```

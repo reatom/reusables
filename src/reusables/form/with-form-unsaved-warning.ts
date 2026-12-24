@@ -12,8 +12,8 @@ interface FormUnsavedWarningExt {
  * Returns a `waitUnsavedWarning` action that should be called in
  * `reatomFactoryComponent` or a route loader to register the listener.
  *
- * Also exposes `preventNavigation` for SPA router integration via
- * `withCallHook`.
+ * Navigation inside the app does not send `beforeunload`. Check the form in the
+ * code that navigates.
  */
 export const withFormUnsavedWarning =
   <Target extends FormAtom<any, any, any>>(

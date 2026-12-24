@@ -44,6 +44,11 @@ const form = reatomForm(
 ).extend(withFormSubmitHandler({ requireDirty: true }))
 ```
 
+### Submit parameters
+
+`onSubmit` must work with only the form state. A form with more submit parameters
+does not fit: call `form.submit(...)` in your own handler.
+
 ### Framework integration
 
 Use `wrap` for an event handler: the event comes outside of the Reatom context.

@@ -24,19 +24,18 @@ interface FormSubmitHandlerExt {
  *
  * @example
  *   const form = reatomForm(
- *     { name: '' },
- *     { onSubmit: async (s) => api.save(s) },
+ *   { name: '' },
+ *   { onSubmit: async (s) => api.save(s) },
  *   ).extend(withFormSubmitHandler({ requireDirty: true }))
  *
- *   // In a framework handler:
- *   form.handleSubmit(event)
+ *   <form onSubmit={wrap(form.handleSubmit)}>
  */
 export const withFormSubmitHandler =
   ({ requireDirty }: FormSubmitHandlerConfig = {}) =>
-  <T extends FormAtom<any, any, any>>(form: T): FormSubmitHandlerExt => ({
+  <T extends FormAtom<any, any, any, []>>(form: T): FormSubmitHandlerExt => ({
     handleSubmit: action((event?: PreventableEvent) => {
       event?.preventDefault()
-      if (requireDirty && !form.focus().dirty) {
+      if (requireDirty !== undefined && !form.focus().dirty) {
         if (typeof requireDirty === 'string') {
           form.submit.error.set(new Error(requireDirty))
         }

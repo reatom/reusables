@@ -588,6 +588,9 @@ try {
       assert.equal(await note.inputValue(), 'Keep this edit')
     }
     if (name === 'withDebounce') await checkFilm('debounce', 19.5)
+    if (name === 'withFormScrollToError') await checkFilm('scroll', 20)
+    if (name === 'withRefetchOn') await checkFilm('refetch', 20)
+    if (name === 'reatomTimer') await checkFilm('timer', 20)
     await page.locator('#theme').focus()
     await page.keyboard.press('Space')
     assert.equal(await page.locator('html').getAttribute('data-scheme'), 'dark')
@@ -669,7 +672,14 @@ try {
     colorScheme: 'dark',
     viewport: { width: 320, height: 844 },
   })
-  for (const film of ['intro', 'debounce', 'undo']) {
+  for (const film of [
+    'intro',
+    'debounce',
+    'undo',
+    'scroll',
+    'refetch',
+    'timer',
+  ]) {
     await staticPage.goto(base + 'embed/' + film + '/')
     const player = staticPage.locator('video[controls]:not([autoplay])')
     assert.equal(

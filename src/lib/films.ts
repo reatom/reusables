@@ -20,6 +20,27 @@ export const films = {
     description:
       'An older save overwrites a newer edit. The app uses withDebounce to wait until typing stops and send one save.',
   },
+  scroll: {
+    title: 'withFormScrollToError',
+    headline: 'withFormScrollToError — show the field that stopped the submit',
+    seconds: 20,
+    description:
+      'The Pay button of a long form seems to do nothing, because the empty field is off the screen. withFormScrollToError scrolls to that field and focuses it.',
+  },
+  refetch: {
+    title: 'withRefetchOn',
+    headline: 'withRefetchOn — load data again when you return to the tab',
+    seconds: 20,
+    description:
+      'Two people share a shopping list and both buy milk, because one tab shows an old list. withRefetchOn loads the list again when the tab gets the focus.',
+  },
+  timer: {
+    title: 'reatomTimer',
+    headline: 'reatomTimer — keep the right time after the laptop sleeps',
+    seconds: 20,
+    description:
+      'A tea timer that counts ticks stops while the laptop sleeps for three minutes. reatomTimer reads the clock and shows the time that is left.',
+  },
 }
 
 export type Film = keyof typeof films

@@ -6,6 +6,7 @@ import ItemName from '../components/ItemName.astro'
 import Illustration from '../components/Illustration.astro'
 import Code from '../components/Code.astro'
 import Watch from '../components/Watch.astro'
+import { films, type Film } from '../lib/films'
 import { items, type Item } from '../lib/registry'
 import { directSource, install, registryUrl, setup } from '../lib/install'
 import { documentation, highlight } from '../lib/highlighter'
@@ -35,12 +36,9 @@ const {
   tests,
 } = item
 const command = install(name)
-const walkthrough =
-  name === 'withUndo'
-    ? 'undo'
-    : name === 'withDebounce'
-      ? 'debounce'
-      : undefined
+const walkthrough = (Object.keys(films) as Film[]).find(
+  (film) => films[film].title === name,
+)
 // Reserve space for each example's controls without running browser APIs at build time.
 const compact = [
   'withReset',

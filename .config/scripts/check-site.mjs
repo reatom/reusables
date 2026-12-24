@@ -99,7 +99,7 @@ try {
     const catalog = url === base
     const elements = page.locator(
       catalog
-        ? '.tools, .toolbar, [data-reusable]'
+        ? '.intro, .tools, .toolbar, [data-reusable]'
         : '#live, .install, .reading, .file-nav, .api',
     )
     const scripts = Promise.withResolvers()
@@ -147,6 +147,13 @@ try {
   }
   await checkLoad()
   assert.equal(await page.locator('nav h1').innerText(), 'Reatom Reusables')
+  for (const [label, path] of [
+    ['Try a live demo', 'withHistory/'],
+    ['How to install', 'setup/'],
+  ]) {
+    const link = page.getByRole('link', { name: label })
+    assert.equal(await link.evaluate((el) => el.href), base + path)
+  }
   assert.equal(
     await page.getByRole('link', { name: 'Reatom Docs' }).getAttribute('href'),
     'https://reatom.dev/',

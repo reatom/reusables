@@ -1,6 +1,7 @@
 ---
 import '../styles/catalog.css'
 import BaseLayout from '../layouts/BaseLayout.astro'
+import CatalogMark from '../components/CatalogMark.astro'
 import CopyButton from '../components/CopyButton.astro'
 import type { ComponentProps } from 'astro/types'
 import Icon from '../components/Icon.astro'
@@ -13,10 +14,20 @@ import { install } from '../lib/install'
 
 <BaseLayout>
   <div class="intro">
-    <p>
-      TypeScript utilities for <code>@reatom/core</code>. Copy them into your
-      project.
-    </p>
+    <div class="intro-copy">
+      <CatalogMark />
+      <h2>
+        TypeScript utilities for <code>@reatom/core</code>
+      </h2>
+      <div class="intro-links">
+        <a href={import.meta.env.BASE_URL + 'withHistory/'}>
+          <Icon name="play" size={16} /> Try a live demo
+        </a>
+        <a href={import.meta.env.BASE_URL + 'setup/'}>
+          <Icon name="book" size={17} /> How to install
+        </a>
+      </div>
+    </div>
     <label class="search js">
       <Icon name="search" size={21} />
       <input

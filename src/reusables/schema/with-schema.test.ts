@@ -254,9 +254,7 @@ test('type constraints reject readonly computeds and incompatible schema state t
     // @ts-expect-error A string schema cannot validate a number atom.
     atom(1, 'test.schema.wrongState').extend(withSchema(trimmed))
     // @ts-expect-error Normalization can produce strings beyond this atom's literal state.
-    atom<'initial'>('initial', 'test.schema.narrowState').extend(
-      withSchema(trimmed),
-    )
+    atom<'initial'>('initial', 'narrow').extend(withSchema(trimmed))
   }).returns.toEqualTypeOf<void>()
 })
 

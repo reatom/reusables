@@ -37,11 +37,17 @@ impl Video for ReusablesFilmVideo {
             Film::Clipboard => "clipboard.wav",
             Film::Undo => "undo.wav",
             Film::Debounce => "debounce.wav",
+            Film::Scroll => "scroll.wav",
+            Film::Refetch => "refetch.wav",
+            Film::Timer => "timer.wav",
         };
         let gain = match self.0 {
             Film::Intro => 0.9,
             Film::Undo => 0.5,
             Film::Debounce => 1.8,
+            Film::Scroll => 0.9,
+            Film::Refetch => 1.9,
+            Film::Timer => 1.1,
             _ => 0.,
         };
         AudioMap::from([AudioTrack::new(cue, Second(0.)..Eof)
@@ -54,6 +60,9 @@ impl Video for ReusablesFilmVideo {
             Film::Intro => return Scenes::from(vec![&intro::Story as &dyn Scene]),
             Film::Undo => return Scenes::from(vec![&undo::Story as &dyn Scene]),
             Film::Debounce => return Scenes::from(vec![&debounce::Story as &dyn Scene]),
+            Film::Scroll => return Scenes::from(vec![&scroll::Story as &dyn Scene]),
+            Film::Refetch => return Scenes::from(vec![&refetch::Story as &dyn Scene]),
+            Film::Timer => return Scenes::from(vec![&timer::Story as &dyn Scene]),
             Film::History => {}
         }
         Scenes::from(vec![
@@ -252,6 +261,9 @@ impl Scene for Shot {
 mod cues;
 mod debounce;
 mod intro;
+mod refetch;
+mod scroll;
+mod timer;
 mod ui;
 mod undo;
 use cli::clap;
@@ -261,6 +273,9 @@ pub enum Film {
     History,
     Undo,
     Debounce,
+    Scroll,
+    Refetch,
+    Timer,
     Clipboard,
 }
 #[derive(Debug)]

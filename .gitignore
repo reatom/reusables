@@ -1,4 +1,5 @@
 /target
+/web/
 out.mp4
 *.mp4
 !media/*.mp4

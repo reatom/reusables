@@ -29,6 +29,13 @@ fn main() -> std::io::Result<()> {
         debounce::END,
         -2,
     )?;
+    for (film, length, code, fix, end, transpose) in [
+        ("scroll", scroll::LENGTH, scroll::CODE, scroll::PAY_2, scroll::END, 1),
+        ("refetch", refetch::LENGTH, refetch::CODE, refetch::FRESH, refetch::END, -4),
+        ("timer", timer::LENGTH, timer::CODE, timer::SECOND[2], timer::END, 5),
+    ] {
+        story(film, length, code, fix, end, transpose)?;
+    }
     Ok(())
 }
 fn compose(cue: &str, bars: usize, transpose: i32) -> std::io::Result<()> {

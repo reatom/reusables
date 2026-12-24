@@ -44,6 +44,10 @@ pub fn show(f: &Frame, at: f32) -> f32 {
 pub fn spring(f: &Frame, at: f32) -> f32 {
     run(f, at, &SPRING)
 }
+/// 0 to 1 for a long, slow move.
+pub fn glide(f: &Frame, at: f32) -> f32 {
+    run(f, at, &SETTLE)
+}
 /// A short press: 1 at `at`, back to 0 after a quarter of a second.
 pub fn press(f: &Frame, at: f32) -> f32 {
     let t = f.seconds() - at;
@@ -93,6 +97,23 @@ pub fn card<'a>(w: f32, h: f32, fill: &'static str, stroke: &'static str) -> Svg
         <rect x="-1" y="5" width={w + 2.} height={h} rx="24" fill="#151134" opacity="0.06"/>
         <rect width={w} height={h} rx="22" fill={fill} stroke={stroke} stroke-width="2"/>
     </g>)
+}
+/// A check mark that is drawn while `p` goes from 0 to 1.
+pub fn tick<'a>(x: f32, y: f32, size: f32, p: f32, color: &'static str) -> Svgr<'a> {
+    fade(
+        p,
+        zoom(
+            x,
+            y,
+            size * (0.6 + 0.4 * p) / 40.,
+            at(
+                x,
+                y,
+                svgr!(<path d="M-16 1L-5 12L17 -12"
+        fill="none" stroke={color} stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>),
+            ),
+        ),
+    )
 }
 pub fn cross<'a>(x: f32, y: f32, r: f32, color: &'static str) -> Svgr<'a> {
     svgr!(<path d={format!("M{} {}L{} {}M{} {}L{} {}", x - r, y - r, x + r, y + r, x + r, y - r, x - r, y + r)}
@@ -181,7 +202,11 @@ fn tokens(line: &str) -> Vec<(usize, String, &'static str)> {
             let word: String = chars[start..i].iter().collect();
             if c.is_numeric() {
                 GOLD
-            } else if ["const", "export", "extends", "type", "return", "null"].contains(&&*word) {
+            } else if [
+                "const", "export", "extends", "type", "return", "null", "import", "from",
+            ]
+            .contains(&&*word)
+            {
                 LILAC
             } else if chars.get(i) == Some(&'(') || word.starts_with("with") {
                 SKY

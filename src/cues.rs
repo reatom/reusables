@@ -60,6 +60,43 @@ pub mod debounce {
     pub const SAVED: f32 = 12.5;
     pub const END: f32 = 14.;
 }
+pub mod scroll {
+    pub const LENGTH: f32 = 20.;
+    pub const DOWN: f32 = 0.25;
+    pub const PAY: [f32; 3] = [2., 2.75, 3.25];
+    pub const MAP: f32 = 4.;
+    pub const CODE: f32 = 6.;
+    pub const EXTEND: f32 = 6.5;
+    pub const CALL: f32 = 7.75;
+    pub const PAY_2: f32 = 10.;
+    pub const FOCUS: f32 = 10.5;
+    pub const TYPING: f32 = 11.5;
+    pub const ENTER: f32 = 13.25;
+    pub const END: f32 = 14.5;
+}
+pub mod refetch {
+    pub const LENGTH: f32 = 20.;
+    /// Leave the tab, she buys, come back, tap an item.
+    pub const FIRST: [f32; 4] = [0.75, 2., 3.25, 4.75];
+    pub const CODE: f32 = 6.5;
+    pub const EXTEND: f32 = 7.;
+    pub const CALL: f32 = 8.25;
+    pub const SECOND: [f32; 4] = [9.5, 10.5, 11.5, 13.25];
+    pub const FRESH: f32 = 12.;
+    pub const END: f32 = 14.5;
+}
+pub mod timer {
+    pub const LENGTH: f32 = 20.;
+    /// Start the timer, close the laptop, open it.
+    pub const FIRST: [f32; 3] = [0.5, 2.75, 4.5];
+    pub const CODE: f32 = 7.;
+    pub const EXTEND: f32 = 7.5;
+    pub const CALL: f32 = 8.5;
+    pub const SECOND: [f32; 3] = [9.5, 10.75, 12.];
+    pub const RUN: f32 = 12.75;
+    pub const READY: f32 = 13.5;
+    pub const END: f32 = 14.5;
+}
 
 pub fn hits(film: &str) -> Vec<(f32, Hit)> {
     let mut all = vec![];
@@ -111,6 +148,44 @@ pub fn hits(film: &str) -> Vec<(f32, Hit)> {
                 (REDO, Key),
                 (REDO + 0.05, Drop),
             ]);
+        }
+        "scroll" => {
+            use scroll::*;
+            all.extend(PAY.map(|t| (t, Dud)));
+            all.extend(typing(EXTEND, 14, 0.0625));
+            all.extend(typing(CALL, 15, 0.0625));
+            all.extend(typing(TYPING, 13, 0.125));
+            all.extend([
+                (MAP + 0.5, Wrong),
+                (PAY_2, Click),
+                (FOCUS, Drop),
+                (ENTER, Key),
+                (ENTER + 0.1, Fixed),
+            ]);
+        }
+        "refetch" => {
+            use refetch::*;
+            all.extend(FIRST.map(|t| (t, Click)));
+            all.extend(SECOND.map(|t| (t, Click)));
+            all.extend(typing(EXTEND, 16, 0.0625));
+            all.extend(typing(CALL, 14, 0.0625));
+            all.extend([
+                (FIRST[1] + 0.35, Drop),
+                (FIRST[3] + 0.35, Wrong),
+                (SECOND[1] + 0.35, Drop),
+                (FRESH, Fixed),
+                (SECOND[3] + 0.35, Drop),
+            ]);
+        }
+        "timer" => {
+            use timer::*;
+            for [start, close, open] in [FIRST, SECOND] {
+                all.extend([(start, Click), (close + 0.3, Drop), (open, Drop)]);
+            }
+            all.extend(typing(EXTEND, 10, 0.0625));
+            all.extend(typing(CALL, 7, 0.0625));
+            all.extend([1.5, 2.5, 5.25, 6.25, 10.5].map(|t| (t, Type)));
+            all.extend([(FIRST[2] + 0.5, Wrong), (READY, Fixed)]);
         }
         _ => {
             use debounce::*;

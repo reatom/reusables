@@ -11,6 +11,9 @@ the same action then works.
 | [intro](src/intro.rs) | 35 s | A trip planner has three faults. Three copied files fix them. |
 | [undo](src/undo.rs) | 18 s | A drawing is cleared by mistake. `withUndo` brings it back. |
 | [debounce](src/debounce.rs) | 19.5 s | An old save lands after a newer one. `withDebounce` sends one save. |
+| [scroll](src/scroll.rs) | 20 s | Pay seems dead, because the empty field is off the screen. `withFormScrollToError` goes to it. |
+| [refetch](src/refetch.rs) | 20 s | Two people buy the same milk. `withRefetchOn` loads the list when its tab gets the focus. |
+| [timer](src/timer.rs) | 20 s | A tea timer stops while the laptop sleeps. `reatomTimer` reads the clock. |
 | [clipboard](src/clipboard.rs) | 16 s | Earlier style: a paper copy and a button. |
 | [history](src/lib.rs) | 20 s | Earlier style: a temperature dial. |
 
@@ -25,8 +28,9 @@ film, run the commands that it shows in an empty project.
 
 ## Published files
 
-The site uses `intro`, `undo` and `debounce`. The `clipboard` and `history` films
-are not published. For each published film, `main` has these files in `public/videos`:
+The site uses `intro`, `undo` and `debounce`. The `scroll`, `refetch` and
+`timer` films are not on the site yet. The `clipboard` and `history` films are
+early versions and are not published. For each published film, `main` has these files in `public/videos`:
 
 | File | Format |
 | --- | --- |
@@ -34,7 +38,16 @@ are not published. For each published film, `main` has these files in `public/vi
 | `<film>.h264.mp4` | H.264 Main profile, 8-bit, CRF 26, with AAC audio |
 | `<film>.jpg` | Poster, 1920 × 1080 |
 
-They are smaller versions of the exports below. If the length of a film changes,
+Make them from an export below with the script of the
+[web-video skill](https://github.com/evilmartians/agent-skills/tree/main/skills/web-video).
+Use its defaults and select a poster frame that shows the fault:
+
+```sh
+bash web-video.sh --output-dir web --poster-at 5 scroll.mp4
+```
+
+The posters of the new films are at 5 s (`scroll`), 5.9 s (`refetch`) and 5.2 s
+(`timer`). If the length of a film changes,
 also change it in `src/lib/films.ts` and `.config/scripts/check-site.mjs` on `main`.
 
 ## Preview and export
@@ -56,7 +69,7 @@ the shots. The history mark follows the Reatom favicon.
 The media folder contains Inter, Space Grotesk Bold and JetBrains Mono Medium.
 See the OFL files for font licenses.
 
-[score.rs](score.rs) synthesizes all five cues. The WAV files are included.
+[score.rs](score.rs) synthesizes all the cues. The WAV files are included.
 After changing the music, run the following after the first build.
 
 ```sh

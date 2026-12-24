@@ -188,11 +188,13 @@ export function subscribe(
 
   if (isAction(target)) {
     const root = context()
+    let isActive = true
     // Not a callback of `subscribe`: core repeats all calls of a tick to it
     // for each call.
     const removeHook = addCallHook(target, (payload, params) => {
-      // The hook sees the calls of all contexts.
-      if (context() !== root) return
+      // The hook sees the calls of all contexts, and an old core keeps it after
+      // its removal.
+      if (!isActive || context() !== root) return
       mock.mockImplementationOnce((...args) => {
         cb(...args)
         return payload
@@ -201,6 +203,7 @@ export function subscribe(
     })
     const disconnect = target.subscribe()
     const unsubscribe = () => {
+      isActive = false
       removeHook()
       disconnect()
     }

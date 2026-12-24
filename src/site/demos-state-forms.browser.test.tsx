@@ -6,6 +6,8 @@ import { page, userEvent } from 'vitest/browser'
 
 import withFormAutoFocusOnError from '../reusables/form/with-form-auto-focus-on-error.demo'
 import withFormAutoSubmit from '../reusables/form/with-form-auto-submit.demo'
+import withFormErrorDisplay from '../reusables/form/with-form-error-display.demo'
+import withFormScrollToError from '../reusables/form/with-form-scroll-to-error.demo'
 import withFormSubmitHandler from '../reusables/form/with-form-submit-handler.demo'
 import withFormUnsavedWarning from '../reusables/form/with-form-unsaved-warning.demo'
 import reatomInstance from '../reusables/instance/reatom-instance.demo'
@@ -180,6 +182,38 @@ test('withFormAutoFocusOnError: the first field with an error gets the focus', a
   await userEvent.type(email, 'ada@example.com')
   await button('Sign up').click()
   await expect.element(screen.getByRole('status')).toHaveTextContent('sent')
+})
+
+test('withFormErrorDisplay keeps validation inline and clears the alert after retry', async () => {
+  const { screen } = mount(withFormErrorDisplay)
+  const alert = screen.getByRole('alert')
+  await button('Save').click()
+  await expect.element(screen.getByText('Enter a name')).toBeVisible()
+  await expect.element(alert).toBeEmptyDOMElement()
+  await userEvent.type(screen.getByRole('textbox'), 'Ada')
+  await expect.element(screen.getByText('Enter a name')).not.toBeInTheDocument()
+  await expect.element(alert).toBeEmptyDOMElement()
+  await button('Save').click()
+  await expect
+    .element(alert)
+    .toHaveTextContent('Offline. Reconnect and try again.')
+  await button('Reconnect').click()
+  await button('Save').click()
+  await expect.element(screen.getByRole('status')).toHaveTextContent('Saved')
+  await expect.element(alert).toBeEmptyDOMElement()
+})
+
+test('withFormScrollToError focuses the group message until a day is selected', async () => {
+  const { screen } = mount(withFormScrollToError)
+  const error = screen.getByText('Select at least one day.')
+  await button('Save days').click()
+  await expect.element(error).toHaveFocus()
+  await screen.getByRole('checkbox', { name: 'Monday' }).click()
+  await button('Save days').click()
+  await expect.element(error).not.toBeInTheDocument()
+  await expect
+    .element(screen.getByRole('status'))
+    .toHaveTextContent('1 selected')
 })
 
 test('withFormSubmitHandler: a form without changes sends nothing', async () => {

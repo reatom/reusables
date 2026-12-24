@@ -403,39 +403,31 @@ main > .summary {
 .api a:hover {
   color: var(--ink);
 }
-.file-nav,
 .tabs,
-.tabs a,
-.api-link {
+.tabs a {
   display: flex;
   align-items: center;
 }
-.file-nav {
+.tabs {
   position: sticky;
   top: 0;
   z-index: 1;
   background: var(--paper);
   border-radius: 10px 10px 0 0;
-  justify-content: space-between;
+  gap: 22px;
   padding: 8px 20px 0;
   border-bottom: 1px solid var(--hair);
 }
-.tabs {
-  gap: 22px;
-}
-.tabs a,
-.api-link {
+.tabs a {
   font-size: 16px;
   min-height: 46px;
+  min-width: 44px;
+  justify-content: center;
   font-weight: 570;
   color: var(--muted);
   border-bottom: 3px solid transparent;
 }
-.api-link {
-  gap: 4px;
-}
 .tabs a:hover,
-.api-link:hover,
 .tabs a[aria-current],
 .tabs a[aria-selected='true'] {
   color: var(--accent);
@@ -447,16 +439,16 @@ main > .summary {
 /* Keep direct links usable before the file controls load. */
 .reading:has(#tab-Source[aria-current]) .panel:not(#Source),
 .reading:has(#tab-Usage[aria-current]) .panel:not(#Usage),
+.reading:has(#tab-api[aria-current]) .panel:not(#api),
 .reading:has(#tab-Tests[aria-current]) .panel:not(#Tests) {
   display: none;
 }
-.panel,
-#api,
-.reading :focus,
+.reading :focus:not(.panel),
 .hit {
   scroll-margin-top: 64px;
 }
 .panel {
+  scroll-margin-top: 72px;
   padding-bottom: 20px;
 }
 .panel:focus-visible {
@@ -548,9 +540,14 @@ main > .summary {
 
 .api {
   container-type: inline-size;
-  border-top: 1px solid var(--hair);
   padding: 22px;
   overflow-wrap: anywhere;
+}
+.api > .static-title {
+  padding: 0 0 16px;
+}
+.api > div > :first-child {
+  margin-top: 0;
 }
 .events {
   margin-top: 26px;
@@ -688,14 +685,22 @@ pre {
   padding: 16px;
   font: 400 14px/1.65 var(--mono);
 }
-.fallback pre {
+.usage pre {
   margin: 0;
+  padding: 12px;
+  border-radius: 8px;
   max-height: 60vh;
   overflow: auto;
   font-size: 13px;
+  letter-spacing: -0.02em;
 }
-.has-js .interactive:not([hidden]) + .fallback {
-  display: none;
+.has-js .interactive:not([hidden]) + .usage {
+  margin-top: 20px;
+  border-top: 1px solid var(--hair);
+  padding-top: 12px;
+}
+.usage h2 {
+  font-size: 17px;
 }
 .interactive {
   container-type: inline-size;
@@ -1060,10 +1065,8 @@ dl.demo-state {
   .api {
     padding: 15px;
   }
-  .file-nav {
-    padding: 4px 14px 0;
-  }
   .tabs {
+    padding: 4px 14px 0;
     gap: 16px;
   }
   .line {
@@ -1086,8 +1089,7 @@ dl.demo-state {
   }
 }
 @media (max-width: 530px) {
-  .tabs a,
-  .api-link {
+  .tabs a {
     font-size: 14px;
   }
   .demo-chain li {

@@ -61,15 +61,13 @@ const sample =
     /```(?:ts|typescript|tsx)\n([\s\S]*?)```/,
   )?.[1] ??
   ''
+const usage = demo?.usage ?? sample
 const panels = [
   { label: 'Source', files: sources },
   {
-    label: 'Usage',
-    files: demo
-      ? [{ path: demo.path, text: demo.usage }, ...(example ? [example] : [])]
-      : example
-        ? [example]
-        : [{ path: doc.path, text: sample }],
+    label: 'Example',
+    id: 'Usage', // Keep existing links to the full example.
+    files: example ? [example] : [{ path: doc.path, text: sample }],
   },
   ...(tests.length ? [{ label: 'Tests', files: tests }] : []),
 ]
@@ -142,12 +140,12 @@ const panels = [
           </div>
         </div>
       )}
-      <div class="fallback">
+      <div class="usage">
         <div class="sectionbar">
-          <h2>Example</h2>
-          <CopyButton text={sample} label="Copy example" />
+          <h2>Usage</h2>
+          <CopyButton text={usage} label="Copy usage" />
         </div>
-        <pre tabindex="0"><code set:html={highlight(sample,'tsx').join('\n')}/></pre>
+        <pre tabindex="0"><code set:html={highlight(usage,'tsx').join('\n')}/></pre>
       </div>
     </section>
     <section class="install">
@@ -174,16 +172,14 @@ const panels = [
       </div>
     </section>
     <div class="reading">
-      <div class="file-nav">
-        <div class="tabs">
-          {panels.map(({ label }) => (
-            <a href={'#' + label} id={'tab-' + label}>
-              {label}
-            </a>
-          ))}
-        </div>
-        <a class="api-link" href="#api">
-          API <Icon name="down" size={16} />
+      <div class="tabs">
+        {panels.map(({ label, id = label }) => (
+          <a href={'#' + id} id={'tab-' + id}>
+            {label}
+          </a>
+        ))}
+        <a href="#api" id="tab-api">
+          API
         </a>
       </div>
       <script is:inline>
@@ -198,8 +194,8 @@ const panels = [
           firstFile.removeAttribute('aria-current'),
         )
       </script>
-      {panels.map(({ label, files }) => (
-        <section id={label} class="panel" aria-label={label}>
+      {panels.map(({ label, id = label, files }) => (
+        <section id={id} class="panel" aria-label={label}>
           <h2 class="static-title">{label}</h2>
           {files.map((file) => (
             <div class="file">
@@ -209,10 +205,8 @@ const panels = [
           ))}
         </section>
       ))}
-      <section class="api">
-        <h2 id="api" tabindex="-1">
-          API
-        </h2>
+      <section class="panel api" id="api" aria-label="API">
+        <h2 class="static-title">API</h2>
         <div set:html={documentation(doc.text)} />
       </section>
     </div>

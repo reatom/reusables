@@ -100,7 +100,7 @@ try {
     const elements = page.locator(
       catalog
         ? '.intro, .tools, .toolbar, [data-reusable]'
-        : '#live, .install, .reading, .file-nav, .api',
+        : '#live, .usage, .install, .reading, .tabs, .panel',
     )
     const scripts = Promise.withResolvers()
     const hold = async (route) => {
@@ -126,7 +126,7 @@ try {
       )
       if (!catalog) {
         assert.ok(await page.locator('.interactive').isVisible())
-        assert.ok(!(await page.locator('.fallback').isVisible()))
+        assert.ok(await page.locator('#live .usage pre').isVisible())
         assert.equal(
           await page.locator('.panel:visible').getAttribute('id'),
           'Source',
@@ -381,19 +381,23 @@ try {
     await page.keyboard.press('ArrowRight')
     assert.equal(
       await page
-        .getByRole('tab', { name: 'Usage' })
+        .getByRole('tab', { name: 'Example' })
         .getAttribute('aria-selected'),
       'true',
     )
     assert.equal(await page.getByRole('tabpanel').count(), 1)
+    assert.ok(await page.locator('#api').isHidden())
+    await page.keyboard.press('End')
+    assert.equal(await page.getByRole('tabpanel').getAttribute('id'), 'api')
+    assert.ok((await page.locator('#api').innerText()).trim())
     await page.keyboard.press('Home')
     assert.equal(await source.getAttribute('aria-selected'), 'true')
     const demo = page.locator('#live [data-demo]')
     if (await demo.count()) {
       await page.locator('#live').scrollIntoViewIfNeeded()
       await demo.locator('.view').waitFor()
-    } else
-      assert.ok((await page.locator('.fallback code').textContent()).trim())
+    }
+    assert.ok((await page.locator('#live .usage code').textContent()).trim())
     await checkLayout()
     assert.equal(
       await page.locator('.install code').textContent(),
@@ -401,6 +405,7 @@ try {
     )
     if (name === 'reatomClipboard') {
       await pictures('clipboard')
+      await page.getByRole('tab', { name: 'API' }).click()
       for (const width of [1440, 1100, 768, 390, 320]) {
         await page.setViewportSize({ width, height: 844 })
         const split = await page
@@ -419,6 +424,18 @@ try {
       await page.setViewportSize({ width: 1440, height: 1000 })
     }
     if (name === 'withHistory') {
+      const usage = await page.locator('#live .usage code').textContent()
+      assert.match(usage, /counter\.history\.subscribe/)
+      await page.getByRole('button', { name: 'Copy usage' }).click()
+      await page.waitForFunction(
+        async (text) => (await navigator.clipboard.readText()) === text,
+        usage,
+      )
+      assert.equal(await page.locator('#Usage .filename').count(), 1)
+      assert.equal(
+        await page.locator('#Usage .filename').textContent(),
+        'with-history.example.ts',
+      )
       const value = demo.locator('.demo-value')
       assert.equal(await value.textContent(), '0')
       const first = demo.getByRole('button').first()
@@ -503,14 +520,28 @@ try {
   }
   await page.goto(base + 'withHistory/#Tests')
   assert.equal(await page.getByRole('tabpanel').getAttribute('id'), 'Tests')
-  await page.getByRole('link', { name: 'API', exact: true }).click()
+  await page.getByRole('tab', { name: 'API', exact: true }).click()
   assert.equal(new URL(page.url()).hash, '#api')
+  await page.reload()
+  assert.equal(await page.getByRole('tabpanel').getAttribute('id'), 'api')
   const api = await page.locator('#api').boundingBox()
-  const bar = await page.locator('.file-nav').boundingBox()
+  const bar = await page.locator('.tabs').boundingBox()
   assert.ok(bar.y >= 0 && api.y >= bar.y + bar.height && api.y < 844)
+  await page.locator('#live .view').waitFor()
+  await page.evaluate(() => window.scrollBy(0, 600))
+  assert.equal((await page.locator('.tabs').boundingBox()).y, 0)
   const sidebar = await page.locator('.sandbox').boundingBox()
   assert.ok(sidebar.y >= 0 && sidebar.y + sidebar.height <= 844)
-  await page.getByRole('tab', { name: 'Usage' }).click()
+  await page.locator('.jump').click()
+  assert.equal(await page.getByRole('tabpanel').getAttribute('id'), 'Source')
+  assert.ok(await page.locator('.hit').evaluate((el) => el.matches(':focus')))
+  const lineUrl = page.url()
+  await page.getByRole('tab', { name: 'API' }).click()
+  await page.goto(lineUrl)
+  await page.locator('.hit').waitFor()
+  const line = await page.locator('.hit').boundingBox()
+  assert.ok(line.y >= bar.height && line.y + line.height <= 844)
+  await page.getByRole('tab', { name: 'Example' }).click()
   assert.equal(new URL(page.url()).hash, '#Usage')
   await page.reload()
   assert.equal(await page.getByRole('tabpanel').getAttribute('id'), 'Usage')
@@ -541,7 +572,7 @@ try {
   assert.notEqual(await background(), dark)
   await staticPage.goto(base + 'withHistory/')
   for (const selector of [
-    '.fallback pre',
+    '#live .usage pre',
     '#Source',
     '#Usage',
     '.api',

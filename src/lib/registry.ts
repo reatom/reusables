@@ -92,7 +92,6 @@ async function readItem(item: (typeof registry.items)[number]) {
     ),
     demo: demo && {
       key,
-      path: key.split('/').at(-1)!,
       hint: demo.hint,
       usage: demo.usage,
     },

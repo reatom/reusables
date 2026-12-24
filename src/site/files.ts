@@ -1,13 +1,17 @@
-import { atom, context, effect, wrap } from '@reatom/core'
-
-context.start(() => {
+function setupFiles() {
   const bar = document.querySelector('.tabs')!
   const tabs = Array.from(bar.querySelectorAll('a'))
+  const panels = tabs.map((tab) => document.getElementById(tab.hash.slice(1))!)
   bar.setAttribute('role', 'tablist')
-  bar.setAttribute('aria-label', 'Files')
-  const initial = tabs.findIndex((tab) => tab.hash === location.hash)
-  const selected = atom(Math.max(0, initial), 'files.selected')
-  const select = wrap((i: number) => selected.set(i))
+  bar.setAttribute('aria-label', 'Files and documentation')
+  // A source link needs its line visible before it moves focus.
+  function select(index: number) {
+    tabs.forEach((tab, i) => {
+      panels[i].hidden = i !== index
+      tab.tabIndex = i === index ? 0 : -1
+      tab.setAttribute('aria-selected', String(i === index))
+    })
+  }
   function openTab(index: number, fragment = tabs[index].hash.slice(1)) {
     select(index)
     history.replaceState(null, '', '#' + fragment)
@@ -15,7 +19,7 @@ context.start(() => {
     if (reading.getBoundingClientRect().top < 0) reading.scrollIntoView()
   }
   tabs.forEach((tab, i) => {
-    const panel = document.getElementById(tab.hash.slice(1))!
+    const panel = panels[i]
     tab.setAttribute('role', 'tab')
     tab.setAttribute('aria-controls', panel.id)
     panel.setAttribute('role', 'tabpanel')
@@ -40,25 +44,17 @@ context.start(() => {
       openTab(keys[e.key])
       tabs[keys[e.key]].focus()
     }
-    effect(() => {
-      panel.hidden = selected() !== i
-      tab.tabIndex = panel.hidden ? -1 : 0
-      tab.setAttribute('aria-selected', String(!panel.hidden))
-    }, 'files.' + panel.id)
   })
   function revealFragment() {
     const target = document.getElementById(location.hash.slice(1))
-    const panel = target?.closest('.panel')
-    if (!panel) return
-    const index = tabs.findIndex(
-      (tab) => tab.getAttribute('aria-controls') === panel.id,
-    )
-    if (index >= 0) {
-      select(index)
-      target?.scrollIntoView()
-    }
+    if (!target) return false
+    const index = panels.findIndex((panel) => panel.contains(target))
+    if (index < 0) return false
+    select(index)
+    target.scrollIntoView()
+    return true
   }
-  revealFragment()
+  if (!revealFragment()) select(0)
   window.addEventListener('hashchange', revealFragment)
 
   const sidebar = document.querySelector<HTMLElement>('.sandbox')!
@@ -140,4 +136,6 @@ context.start(() => {
     characterData: true,
   })
   document.fonts.ready.then(draw)
-})
+}
+
+setupFiles()

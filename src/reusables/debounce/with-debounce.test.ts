@@ -431,4 +431,22 @@ describe('withDebounce', () => {
 
     expect(log).toEqual(['start one', 'end one'])
   })
+
+  test('flush rejects when the action throws before its promise', async () => {
+    const save = action((text: string) => {
+      if (text === 'bad') throw new Error('bad')
+      return sleep(10).then(() => text)
+    }, 'save').extend(withAsync(), withDebounce(100))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+
+    void save('good')
+    save.schedule('bad')
+    const flushed = expect(save.flush()).rejects.toThrow('bad')
+    await wait(1000)
+    await wrap(flushed)
+
+    await wrap(expect(save.flush()).rejects.toThrow('bad'))
+    vi.restoreAllMocks()
+  })
 })

@@ -3,6 +3,7 @@ import {
   action,
   atom,
   computed,
+  isAbort,
   noop,
   sleep,
   withCallHook,
@@ -73,10 +74,23 @@ export const withDebounce =
             // Each call is newer than the scheduled one, so it replaces it.
             const replaced = scheduled()
             scheduled.set(null)
-            const calls = next(...params)
-            const promise = lastCall.set(calls.at(-1)!.payload)
-            for (const resolve of replaced?.flushes ?? []) resolve(promise)
-            return calls
+            const settle = (promise: Promise<Payload>) => {
+              for (const resolve of replaced?.flushes ?? []) resolve(promise)
+            }
+            try {
+              const calls = next(...params)
+              const promise = calls.at(-1)!.payload
+              lastCall.set(promise)
+              settle(promise)
+              return calls
+            } catch (error) {
+              // The action failed before its promise: `flush` must fail too.
+              const failed = Promise.reject(error)
+              failed.catch(noop)
+              if (!isAbort(error)) lastCall.set(failed)
+              settle(failed)
+              throw error
+            }
           },
         'read',
       ),

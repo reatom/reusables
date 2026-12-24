@@ -1,6 +1,6 @@
 # withLogger
 
-Atom/action extension that logs all state changes and action calls.
+Atom/action extension that logs each `set` of an atom and each action call that returns.
 
 ## `withLogger(logger?)`
 
@@ -96,7 +96,8 @@ form.set({ name: 'John', email: 'john@example.com' }) // Logged
 form.reset() // Also logged
 ```
 
-A call that throws is not logged. An async action is logged at the call, with its
+A call that throws is not logged, and neither is a change that a computed makes.
+An error of the logger goes to `console.error`. An async action is logged at the call, with its
 promise as the result.
 
 ### Change for older copies

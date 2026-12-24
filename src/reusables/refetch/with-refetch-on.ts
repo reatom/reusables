@@ -22,9 +22,9 @@ type Retryable = AtomLike & { retry: () => unknown }
  * connected: a window focus, a WebSocket message, an app returning from the
  * background.
  *
- * Signals close together collapse into one refetch: each one restarts the wait
- * with its own delay. Disconnect unsubscribes every source and drops a refetch
- * still waiting.
+ * Signals that come during a wait collapse into one refetch: each one restarts
+ * the wait with its own delay. A signal without a delay refetches at once.
+ * Disconnect unsubscribes every source and drops a refetch still waiting.
  *
  * Calls `target.retry()` by default; pass `refetch` for a target without one.
  */
@@ -54,7 +54,15 @@ export function withRefetchOn<Target extends AtomLike>(
         // A source calls back outside any frame. Bound to the connection's
         // frame, a refetch still waiting dies with it.
         const schedule = wrap((delayMs?: number) => void refetchAfter(delayMs))
-        const offs = sources.map((source) => source(schedule))
+        const offs: Array<() => void> = []
+        for (const source of sources) {
+          try {
+            offs.push(source(schedule))
+          } catch (error) {
+            // The other sources still work and get their unsubscribe.
+            console.error(`withRefetchOn: a source of "${target.name}"`, error)
+          }
+        }
 
         return () => {
           for (const off of offs) off()

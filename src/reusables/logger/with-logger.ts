@@ -21,7 +21,8 @@ export const consoleLogger: LoggerFn = (entry) => {
 }
 
 /**
- * Atom/action extension that logs all state changes and action calls.
+ * Atom/action extension that logs each `set` of an atom and each action call
+ * that returns.
  *
  * Intercepts updates via middleware and calls the provided logger function with
  * details about each operation.
@@ -47,13 +48,18 @@ export const withLogger = (logger: LoggerFn = consoleLogger): GenericExt =>
 
     const result = next(...params)
 
-    logger({
-      name: target.name,
-      params,
-      // An action returns the list of its calls in this tick to a middleware.
-      result: isAction(target) ? result.at(-1).payload : result,
-      timestamp: Date.now(),
-    })
+    try {
+      logger({
+        name: target.name,
+        params,
+        // An action returns the list of its calls in this tick to a middleware.
+        result: isAction(target) ? result.at(-1).payload : result,
+        timestamp: Date.now(),
+      })
+    } catch (error) {
+      // Else each later read of the atom throws this error.
+      console.error(`withLogger: the logger of "${target.name}" failed`, error)
+    }
 
     return result
   })

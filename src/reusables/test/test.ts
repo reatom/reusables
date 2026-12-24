@@ -7,7 +7,15 @@ import {
 } from 'vitest'
 
 import type { Action, AtomLike, Unsubscribe } from '@reatom/core'
-import { clearStack, context, isAction, noop, notify, top } from '@reatom/core'
+import {
+  addCallHook,
+  clearStack,
+  context,
+  isAction,
+  noop,
+  notify,
+  top,
+} from '@reatom/core'
 
 beforeAll(() => {
   clearStack()
@@ -111,12 +119,14 @@ export { test, viTest, notify }
  * Creates a mock subscriber for an atom or action that tracks all updates using
  * Vitest's mock functionality.
  *
- * For atoms, the mock is called with each new state value. For actions, the
- * mock is called with the action's params and returns the payload, making it
- * easy to test action results.
+ * For atoms, the mock is called with the state at once, and then with the last
+ * state of each tick. For actions, the mock is called with the params of each
+ * call and returns the payload of the action.
+ *
+ * Updates come at the end of the tick. Call `notify()` to get them now.
  *
  * @example
- *   import { test, expect, subscribe } from 'test'
+ *   import { test, expect, notify, subscribe } from 'test'
  *   import { atom, action } from '@reatom/core'
  *
  *   test('subscribe captures atom updates', () => {
@@ -125,8 +135,9 @@ export { test, viTest, notify }
  *
  *     counter.set(1)
  *     counter.set(2)
+ *     notify()
  *
- *     expect(sub).toHaveBeenCalledTimes(3) // Initial + 2 updates
+ *     expect(sub).toHaveBeenCalledTimes(2) // The initial state and the last one
  *     expect(sub).toHaveBeenLastCalledWith(2)
  *
  *     sub.unsubscribe()
@@ -138,6 +149,7 @@ export { test, viTest, notify }
  *     const sub = subscribe(doSomething)
  *
  *     doSomething(5)
+ *     notify()
  *
  *     expect(sub).toHaveBeenCalledWith(5)
  *     expect(sub).toHaveLastReturnedWith(10)
@@ -160,12 +172,23 @@ export function subscribe(
   const mock = vi.fn(cb)
 
   if (isAction(target)) {
-    const unsubscribe = target.subscribe((calls) => {
-      for (const { params, payload } of calls) {
-        mock.mockReturnValueOnce(payload)
-        mock(...params)
-      }
+    const root = context()
+    // Not a callback of `subscribe`: core repeats all calls of a tick to it
+    // for each call.
+    const removeHook = addCallHook(target, (payload, params) => {
+      // The hook sees the calls of all contexts.
+      if (context() !== root) return
+      mock.mockImplementationOnce((...args) => {
+        cb(...args)
+        return payload
+      })
+      mock(...params)
     })
+    const disconnect = target.subscribe()
+    const unsubscribe = () => {
+      removeHook()
+      disconnect()
+    }
     return Object.assign(mock, { unsubscribe })
   }
 

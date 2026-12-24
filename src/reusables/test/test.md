@@ -64,8 +64,10 @@ test('atom updates correctly', () => {
 
 Creates a mock subscriber for an atom or action that tracks all updates using Vitest's mock functionality.
 
-For **atoms**, the mock is called with each new state value.
-For **actions**, the mock is called with the action's params (not the `ActionState` array) and returns the payload, making it easy to test action results.
+For **atoms**, the mock is called with the state at once, and then with the last state of each tick.
+For **actions**, the mock is called with the params of each call and returns the payload of the action.
+
+Updates come at the end of the tick. Call `notify()` to get them now, or wait for the next tick with `await wrap(sleep())`.
 
 **Signatures:**
 
@@ -120,6 +122,9 @@ test('subscribe captures batched updates', async () => {
 #### Atom with custom callback
 
 ```typescript
+import { test, expect, notify, subscribe } from 'test'
+import { atom } from '@reatom/core'
+
 test('subscribe with custom callback', () => {
   const counter = atom(0, 'counter')
   const results: number[] = []
@@ -129,7 +134,9 @@ test('subscribe with custom callback', () => {
   })
 
   counter.set(5)
+  notify()
   counter.set(10)
+  notify()
 
   expect(results).toEqual([0, 10, 20])
   sub.unsubscribe()
@@ -139,7 +146,7 @@ test('subscribe with custom callback', () => {
 #### Action example
 
 ```typescript
-import { test, expect, subscribe } from 'test'
+import { test, expect, notify, subscribe } from 'test'
 import { action } from '@reatom/core'
 
 test('subscribe tracks action calls with params and payload', () => {
@@ -148,6 +155,7 @@ test('subscribe tracks action calls with params and payload', () => {
 
   double(5)
   double(10)
+  notify()
 
   expect(sub).toHaveBeenCalledTimes(2)
   expect(sub).toHaveBeenCalledWith(5)
@@ -170,6 +178,7 @@ test('subscribe tracks multi-param actions', () => {
   const sub = subscribe(add)
 
   add(2, 3)
+  notify()
 
   expect(sub).toHaveBeenCalledWith(2, 3)
   expect(sub).toHaveLastReturnedWith(5)
@@ -211,6 +220,7 @@ The following Vitest utilities are re-exported for convenience:
 - `afterAll`
 - `vi`
 - `expectTypeOf`
+- `notify` from Reatom, which delivers the updates of the tick now
 - original `test` is aliased as `viTest`
 - All Vitest types
 
@@ -237,7 +247,7 @@ test('atom updates', () => {
 ### Computed Atom Testing
 
 ```typescript
-import { test, expect, subscribe } from 'test'
+import { test, expect, notify, subscribe } from 'test'
 import { atom, computed } from '@reatom/core'
 
 test('computed atom updates', () => {
@@ -249,6 +259,7 @@ test('computed atom updates', () => {
 
   counter.set(5)
   expect(doubled()).toBe(10)
+  notify()
   expect(sub).toHaveBeenLastCalledWith(10)
 
   sub.unsubscribe()
@@ -258,16 +269,17 @@ test('computed atom updates', () => {
 ### Testing Update Sequences
 
 ```typescript
-import { test, expect, subscribe } from 'test'
+import { test, expect, notify, subscribe } from 'test'
 import { atom } from '@reatom/core'
 
 test('tracks all updates in order', () => {
   const counter = atom(0, 'counter')
   const sub = subscribe(counter)
 
-  counter.set(1)
-  counter.set(2)
-  counter.set(3)
+  for (const value of [1, 2, 3]) {
+    counter.set(value)
+    notify()
+  }
 
   expect(sub.mock.calls).toEqual([[0], [1], [2], [3]])
   sub.unsubscribe()
@@ -277,7 +289,7 @@ test('tracks all updates in order', () => {
 ### Action Testing
 
 ```typescript
-import { test, expect, subscribe } from 'test'
+import { test, expect, notify, subscribe } from 'test'
 import { action } from '@reatom/core'
 
 test('action payload tracking', () => {
@@ -285,6 +297,7 @@ test('action payload tracking', () => {
   const sub = subscribe(fetchUser)
 
   const result = fetchUser('123')
+  notify()
 
   // verify the action was called with correct params
   expect(sub).toHaveBeenCalledWith('123')

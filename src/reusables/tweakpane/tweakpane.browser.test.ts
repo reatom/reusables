@@ -10,7 +10,11 @@ import {
 import { withBinding } from './bindings'
 import { withButton, withBlade } from './blades'
 import type { SliderBladeApi } from 'tweakpane'
-import { withCubicBezier, type CubicBezierValue } from './essentials'
+import {
+  withButtonGrid,
+  withCubicBezier,
+  type CubicBezierValue,
+} from './essentials'
 import { CubicBezier } from '@tweakpane/plugin-essentials'
 import { hotWrap } from '../hot-wrap/hot-wrap'
 
@@ -400,6 +404,28 @@ describe('withBlade', () => {
 
     expect(doAction.blade).toBeDefined()
     expect(doAction.blade.name).toBe('tweakpane.pane.test.doAction.blade')
+  })
+})
+
+describe('withButtonGrid', () => {
+  test('calls the action only on a click, with the cell', () => {
+    const pane = reatomPane({ name: 'test', container })
+    const calls: unknown[] = []
+    const move = action((event: { index: [number, number] }) => {
+      calls.push(event.index)
+    }, 'move').extend(
+      withButtonGrid(
+        { size: [2, 1], cells: (x) => ({ title: `${x}` }), label: 'Move' },
+        pane,
+      ),
+    )
+    hotWrap(move.blade)
+    notify()
+    expect(calls).toEqual([])
+
+    const buttons = container.querySelectorAll('button')
+    buttons[buttons.length - 1]!.click()
+    expect(calls).toEqual([[1, 0]])
   })
 })
 

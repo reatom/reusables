@@ -109,9 +109,9 @@ Under StrictMode, release from the factory body needs `@reatom/react` with
 [reatom/reatom#1324](https://github.com/reatom/reatom/pull/1324); in 1001.0.1
 and earlier the remount keeps the first init's subscription alive.
 
-With `@reatom/react` 1001.0.1 the subscription also stays in these cases:
+The same release leaks when the `deps` of a factory change: the factory body runs
+again, and the previous one is not aborted. The same fix covers it. Until then,
+give the component a `key` instead of `deps`.
 
-- **Server render.** React runs the factory body but never unmounts it. Call
-  `hotWrap` only when `typeof window !== 'undefined'`.
-- **A factory with `deps`.** A change of `deps` runs the factory body again and
-  does not abort the previous one. Give the component a `key` instead.
+In a server render React runs the factory body but never unmounts it. Call
+`hotWrap` only when `typeof window !== 'undefined'`.

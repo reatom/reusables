@@ -90,9 +90,12 @@ export const withBlade =
     parent: AtomLike<BladeRackApi>,
   ) =>
   <T extends AtomLike<unknown> | Action<unknown[], unknown>>(target: T) => {
+    // `isWritableAtom` is true for an action too, and a read of it is a call.
+    const hasState = !isAction(target) && isWritableAtom(target)
+
     const bladeAtom = reatomDisposable(() => {
       const parentApi = parent()
-      const state = isWritableAtom(target) ? peek(target) : undefined
+      const state = hasState ? peek(target) : undefined
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const bladeApi = parentApi.addBlade(
         state == null ? params : { value: state, ...params },
@@ -114,7 +117,7 @@ export const withBlade =
     }, `${parent.name}.${target.name}.blade`)
 
     target.extend(withConnectHook(() => bladeAtom.subscribe()))
-    if (isWritableAtom(target)) {
+    if (hasState) {
       target.extend(
         withChangeHook((state) => {
           if (!isConnected(bladeAtom)) return

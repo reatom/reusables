@@ -5,44 +5,44 @@ interface Props {
 const { name } = Astro.props
 
 // The first color is the face, the second is the shaded edge.
-const apricot = ['#ff9558', '#e65b30']
-const lilac = ['#bbabff', '#8971ec']
-const mint = ['#73d9b6', '#37ac88']
-const yellow = ['#ffda67', '#edaa24']
-const sky = ['#86c7ff', '#458de4']
-const rose = ['#ffa4bc', '#ef6888']
+const amber = ['#ffda88', '#f39c12']
+const lilac = ['#bca4e0', '#8e8cc7']
+const mint = ['#93e7bb', '#2ecc71']
+const periwinkle = ['#c5c6de', '#6361a1']
+const sky = ['#a7d2ff', '#4a90e2']
+const violet = ['#d4b8f5', '#9b59b6']
 const art: Record<string, [string, string[]]> = {
-  reatomInstance: ['box', apricot],
+  reatomInstance: ['box', periwinkle],
   reatomTimer: ['timer', lilac],
   withHistory: ['stack', mint],
   withInstance: ['blocks', sky],
-  withReset: ['reset', yellow],
-  withUndo: ['undo', rose],
+  withReset: ['reset', amber],
+  withUndo: ['undo', violet],
   withDebounce: ['pulse', lilac],
   withRefetchOn: ['reset', mint],
-  withFormAutoFocusOnError: ['focus', apricot],
+  withFormAutoFocusOnError: ['focus', lilac],
   withFormAutoSubmit: ['send', sky],
   withFormSavedState: ['save', mint],
   withFormSubmitHandler: ['cursor', lilac],
-  withFormUnsavedWarning: ['warning', yellow],
-  setupHashUrl: ['hash', rose],
+  withFormUnsavedWarning: ['warning', amber],
+  setupHashUrl: ['hash', violet],
   setupStorybookUrl: ['route', sky],
-  reatomClipboard: ['clipboard', yellow],
+  reatomClipboard: ['clipboard', amber],
   reatomThemePreference: ['theme', lilac],
-  withDocumentTitle: ['title', apricot],
+  withDocumentTitle: ['title', lilac],
   withResizeObserver: ['resize', mint],
-  hotWrap: ['pulse', rose],
+  hotWrap: ['pulse', violet],
   withReact: ['blocks', lilac],
-  tweakpane: ['sliders', yellow],
+  tweakpane: ['sliders', amber],
   withLogger: ['log', mint],
-  withMCP: ['route', apricot],
-  fetchAbortProbe: ['stop', rose],
-  storyFrame: ['stack', sky],
+  withMCP: ['route', periwinkle],
+  fetchAbortProbe: ['stop', violet],
+  storyFrame: ['stack', periwinkle],
   test: ['check', lilac],
 }
 const [shape, [face, edge]] = art[name] ?? ['box', sky]
-const paper = '#fffdf5'
-const ink = '#24231f'
+const paper = '#fdfdff'
+const ink = '#151134'
 const symbols: Record<string, string> = {
   pulse: 'M20 33h7l4-13 6 22 4-13 3 4h6',
   focus: 'M24 28v-6h6m10 0h6v6m0 7v6h-6m-10 0h-6v-6m11-8v5m0 4v.2',

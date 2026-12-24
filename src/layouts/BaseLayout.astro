@@ -34,20 +34,7 @@ const home = import.meta.env.BASE_URL
     <header>
       <nav aria-label="Main">
         <a class="brand" href={home} aria-label="Reatom Reusables index">
-          <svg
-            viewBox="0 0 40 36"
-            width="38"
-            height="34"
-            aria-hidden="true"
-            fill="currentColor"
-          >
-            {[0, 10, 20].map((x) => (
-              <path
-                transform={`translate(${x} 0)`}
-                d="M1 26 10 5q1-2 3-2h6L9 28q-1 2-3 2H.5z"
-              />
-            ))}
-          </svg>
+          <img src={home + 'favicon.svg'} width="40" height="40" alt="" />
           Reatom
         </a>
         <a class="setup-link" href={title ? home + '#setup' : '#setup'}>

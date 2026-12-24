@@ -328,6 +328,7 @@ try {
   assert.equal(await page.getByRole('tabpanel').getAttribute('id'), 'Usage')
   await page.getByRole('link', { name: /^state$/i }).click()
   assert.equal(new URL(page.url()).searchParams.get('group'), 'state')
+  await page.locator('[data-filter=state][aria-pressed]').waitFor()
   assert.equal(
     await page.locator('[data-filter=state]').getAttribute('aria-pressed'),
     'true',

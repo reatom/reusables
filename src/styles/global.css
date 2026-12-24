@@ -1,46 +1,42 @@
-@import '@fontsource/ibm-plex-mono/latin-400.css';
-@import '@fontsource/ibm-plex-mono/latin-500.css';
-@font-face {
-  font-family: 'Inter Tight';
-  font-weight: 100 900;
-  font-display: swap;
-  src: url('@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2')
-    format('woff2');
-}
 * {
   box-sizing: border-box;
 }
 
+/* Reatom documentation colors and system type stacks. */
 :root {
-  --bg: #f8f8f5;
+  --bg: #fdfdff;
   --paper: #fff;
-  --ink: #22231f;
-  --muted: #60625b;
-  --hair: #ddded7;
-  --accent: #bb3d0b;
-  --brand: #fc6026;
-  --wash: #ffe7d7;
+  --nav: #f5f6fc;
+  --ink: #171721;
+  --text: #35354c;
+  --muted: #55556e;
+  --hair: #d4d5e7;
+  --accent: #6563a3;
+  --wash: #ecedf8;
+  --shade: #f5f6fc;
   --pad: clamp(20px, 5vw, 84px);
-  --mono: 'IBM Plex Mono', monospace;
+  --mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
+    'Courier New', monospace;
   --str: #087053;
   --type: #6634a2;
-  --line: #71736b;
-  --shade: #eeefe9;
+  --line: #6563a3;
 }
 :root[data-scheme='dark'] {
   color-scheme: dark;
-  --bg: #191a18;
-  --paper: #232421;
-  --ink: #faf9f2;
-  --muted: #bebfb8;
-  --hair: #41423c;
-  --accent: #ff9a67;
-  --brand: #ff7942;
-  --wash: #4a2e20;
+  --bg: #171721;
+  --paper: #222234;
+  --nav: #24243a;
+  --ink: #fdfdff;
+  --text: #ecedf8;
+  --muted: #c0c1cf;
+  --hair: #35354c;
+  --accent: #c5c6de;
+  --wash: #35354c;
+  --shade: #2f2f4b;
   --str: #77d6b3;
-  --type: #ceb3ff;
-  --line: #a7aaa0;
-  --shade: #2f302b;
+  --type: #bca4e0;
+  --line: #c0c1cf;
 }
 body,
 h1,
@@ -55,10 +51,14 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    450 16px/1.45 'Inter Tight',
+    400 16px/1.5 -apple-system,
+    system-ui,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    'Noto Sans',
     Arial,
     sans-serif;
-  letter-spacing: 0.002em;
 }
 svg {
   display: block;
@@ -115,7 +115,7 @@ kbd {
 
 header {
   border-bottom: 1px solid var(--hair);
-  background: var(--paper);
+  background: var(--nav);
 }
 nav,
 main {
@@ -140,7 +140,7 @@ nav,
   align-items: center;
 }
 nav {
-  height: 72px;
+  height: 64px;
   gap: 26px;
   font-size: 15px;
   font-weight: 550;
@@ -148,12 +148,9 @@ nav {
 .brand {
   margin-right: auto;
   gap: 9px;
-  font-size: 25px;
-  letter-spacing: -0.018em;
-  font-weight: 710;
-}
-.brand svg {
-  color: var(--brand);
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--accent);
 }
 .repo,
 .setup-link,
@@ -179,7 +176,7 @@ h2,
 h3 {
   font-size: 21px;
   letter-spacing: -0.01em;
-  font-weight: 620;
+  font-weight: 600;
   line-height: 1.3;
 }
 #toast:not(:empty) {
@@ -230,15 +227,15 @@ main > .summary {
   width: 102px;
 }
 .summary h1 {
-  font-size: clamp(38px, 4vw, 58px);
+  font-size: clamp(36px, 3.5vw, 46px);
   line-height: 1.08;
   letter-spacing: -0.017em;
-  font-weight: 680;
+  font-weight: 600;
 }
 .summary p {
   margin: 8px 0 14px;
-  font-size: 19px;
-  color: var(--muted);
+  font-size: 18px;
+  color: var(--text);
 }
 .facts,
 .entry,
@@ -262,7 +259,7 @@ main > .summary {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--brand);
+  background: var(--accent);
 }
 .facts [data-level='stable']:before {
   background: #27a079;
@@ -282,8 +279,8 @@ main > .summary {
   min-width: 0;
   background: var(--paper);
   border: 1px solid var(--hair);
-  border-radius: 15px;
-  box-shadow: 0 2px 3px #241e1105;
+  border-radius: 10px;
+  box-shadow: 0 2px 3px #15113405;
 }
 #live,
 .install {
@@ -337,7 +334,7 @@ main > .summary {
 }
 .command .copy,
 .demo button[data-primary] {
-  background: var(--ink);
+  background: var(--accent);
   color: var(--paper);
   flex: none;
   border-radius: 7px;
@@ -345,7 +342,7 @@ main > .summary {
 .command .copy:hover,
 .demo button[data-primary]:not(:disabled):hover {
   color: var(--paper);
-  background: var(--accent);
+  background: var(--ink);
 }
 .agent,
 .api a {
@@ -848,8 +845,9 @@ dl.demo-state {
     font-size: 21px;
     gap: 6px;
   }
-  .brand svg {
+  .brand img {
     width: 30px;
+    height: 30px;
   }
   #theme {
     padding-left: 14px;
@@ -936,7 +934,7 @@ dl.demo-state {
     --pad: 14px;
   }
   nav {
-    gap: 10px;
+    gap: 8px;
     font-size: 13px;
   }
   #theme {

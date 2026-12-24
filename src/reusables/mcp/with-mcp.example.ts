@@ -11,7 +11,7 @@ const goodsAtom = atom(
   withMCP({
     name: 'list-goods',
     description: 'List currently available goods in the marketplace.',
-    annotations: { readOnlyHint: true },
+    annotations: { effectHint: 'none' },
   }),
 )
 

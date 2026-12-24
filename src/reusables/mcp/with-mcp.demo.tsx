@@ -1,12 +1,8 @@
-import { action, atom, noop, withConnectHook, wrap } from '@reatom/core'
+import { action, atom, withConnectHook, wrap } from '@reatom/core'
 import { reatomComponent } from '@reatom/react'
 
 import { defineDemo } from '../../site/demo'
-import {
-  withMCP,
-  type MCPModelContext,
-  type MCPModelContextTool,
-} from './with-mcp'
+import { withMCP, type MCPTool, type MCPToolManager } from './with-mcp'
 
 const goods = ['tea', 'milk', 'bread']
 
@@ -20,26 +16,24 @@ export default defineDemo({
 
 addToCart.registerMCP()`,
   setup: () => {
-    const tools = atom<MCPModelContextTool[]>([], 'tools')
+    const tools = atom<MCPTool[]>([], 'tools')
 
-    // `navigator.modelContext` of a browser with an agent.
-    const modelContext: MCPModelContext = {
-      provideContext: noop,
-      registerTool: (tool) =>
-        void tools.set((list) => [
-          ...list,
-          tool as unknown as MCPModelContextTool,
-        ]),
-      unregisterTool: (name) =>
-        void tools.set((list) => list.filter((tool) => tool.name !== name)),
+    // `window.toolManager` of a browser with an agent.
+    const toolManager: MCPToolManager = {
+      async registerTool(tool, options) {
+        tools.set((list) => [...list, tool as unknown as MCPTool])
+        options?.signal?.addEventListener('abort', () => {
+          tools.set((list) => list.filter(({ name }) => name !== tool.name))
+        })
+      },
     }
 
     const cart = atom<string[]>([], 'cart').extend(
       withMCP({
         name: 'read-cart',
         description: 'Read the cart.',
-        annotations: { readOnlyHint: true },
-        modelContext,
+        annotations: { effectHint: 'none' },
+        toolManager,
       }),
     )
 
@@ -50,27 +44,27 @@ addToCart.registerMCP()`,
       withMCP({
         name: 'add-to-cart',
         description: 'Add an item to the cart.',
+        annotations: { effectHint: 'modifies' },
         inputSchema: {
           type: 'object',
           properties: { item: { type: 'string', enum: goods } },
           required: ['item'],
         },
-        modelContext,
+        toolManager,
       }),
     )
 
     tools.extend(withConnectHook(() => addToCart.registerMCP()))
 
     const answer = atom('', 'agent.answer')
-    const callTool = action(async (tool: MCPModelContextTool) => {
-      const input = tool.inputSchema
-        ? { item: goods[cart().length % goods.length] }
-        : {}
+    const callTool = action(async (tool: MCPTool) => {
+      const input =
+        tool.name === 'add-to-cart'
+          ? { item: goods[cart().length % goods.length] }
+          : {}
       const result = await wrap(
         Promise.resolve(
-          tool.execute(input, {
-            requestUserInteraction: async (callback) => callback(),
-          }),
+          tool.execute(input, { signal: new AbortController().signal }),
         ),
       )
       answer.set(JSON.stringify(result))
@@ -85,8 +79,11 @@ addToCart.registerMCP()`,
               <button
                 key={tool.name}
                 type="button"
-                title={tool.description}
-                data-primary={!tool.annotations?.readOnlyHint || undefined}
+                title={tool.naturalLanguageProperties.description}
+                data-primary={
+                  tool.naturalLanguageProperties.annotations?.effectHint !==
+                    'none' || undefined
+                }
                 onClick={wrap(() => callTool(tool))}
               >
                 {tool.name}
@@ -114,7 +111,7 @@ addToCart.registerMCP()`,
       View,
       trace: [tools, callTool, addToCart, cart, answer],
       source: [
-        { text: 'registrationModelContext.registerTool({', target: tools },
+        { text: '{ signal: controller.signal },', target: tools },
         { text: 'return target(input)', target: addToCart },
       ],
     }

@@ -13,48 +13,63 @@ import {
   wrap,
 } from '@reatom/core'
 
+/** Hints for an agent. The browser treats a missing hint as `'unknown'`. */
 export interface MCPToolAnnotations {
-  readOnlyHint?: boolean
+  /**
+   * `'none'` only reads, `'modifies'` is easy to undo, `'consequential'` is
+   * significant or cannot be undone.
+   */
+  effectHint?: 'unknown' | 'none' | 'modifies' | 'consequential'
+  /** Whether the tool output can contain data that you do not trust. */
+  outputTrustHint?: 'unknown' | 'trusted' | 'untrusted'
+  audienceHint?: 'unknown' | 'user' | 'developer'
 }
 
-/**
- * Minimal client object passed by WebMCP to a tool execution callback.
- *
- * @see https://github.com/webmachinelearning/webmcp
- */
-export interface MCPModelContextClient {
-  requestUserInteraction<Result>(
-    callback: () => Result | Promise<Result>,
-  ): Promise<Result>
+/** Second argument of a tool `execute` callback. */
+export interface MCPToolExecuteOptions {
+  /** Aborted when the agent or the user cancels this call. */
+  signal: AbortSignal
 }
 
-export interface MCPModelContextTool<
+export interface MCPNaturalLanguageProperties {
+  title?: string
+  description: string
+  inputSchema: object
+  outputSchema: object
+  annotations?: MCPToolAnnotations
+}
+
+export interface MCPTool<
   Input extends object = Record<string, unknown>,
   Payload = unknown,
 > {
   name: string
-  description: string
-  inputSchema?: object
+  /** The browser shows only tools with these properties to its agent. */
+  naturalLanguageProperties: MCPNaturalLanguageProperties
   execute: (
     input: Input,
-    client: MCPModelContextClient,
+    options: MCPToolExecuteOptions,
   ) => Payload | Promise<Payload>
-  annotations?: MCPToolAnnotations
 }
 
-export interface MCPModelContextOptions {
-  tools?: Array<MCPModelContextTool>
+export interface MCPRegisterToolOptions {
+  /** Unregisters the tool when aborted. */
+  signal?: AbortSignal
 }
 
-export interface MCPModelContext {
-  provideContext(options?: MCPModelContextOptions): void
+/**
+ * The part of the WebMCP `ToolManager` interface that `withMCP` uses.
+ *
+ * @see https://webmachinelearning.github.io/webmcp/
+ */
+export interface MCPToolManager {
   registerTool<
     Input extends object = Record<string, unknown>,
     Payload = unknown,
   >(
-    tool: MCPModelContextTool<Input, Payload>,
-  ): void
-  unregisterTool(name: string): void
+    tool: MCPTool<Input, Payload>,
+    options?: MCPRegisterToolOptions,
+  ): Promise<void>
 }
 
 /**
@@ -67,7 +82,14 @@ export interface WithMCPOptions<
   Target extends AtomLike,
   Input extends object = Record<string, unknown>,
 > {
+  /**
+   * Tool name: 1 to 128 ASCII letters, digits, `_`, `-` or `.`.
+   *
+   * Defaults to the target name, with `_` in place of other characters.
+   */
   name?: string
+  /** Label for the browser UI. */
+  title?: string
   /**
    * Optional natural language description for agent planning.
    *
@@ -80,15 +102,25 @@ export interface WithMCPOptions<
    * Agents rely on this schema to build valid calls, choose appropriate tools,
    * and reduce malformed arguments. In practice, this is one of the most
    * important fields for predictable tool execution.
+   *
+   * Defaults to an object with any properties for actions, and to an object
+   * with no properties for atoms.
    */
   inputSchema?: object
+  /**
+   * Optional JSON Schema for the tool result. Agents may reject a result that
+   * does not match it.
+   *
+   * Defaults to `{}`, which allows any result.
+   */
+  outputSchema?: object
   annotations?: MCPToolAnnotations
   /**
-   * Optional static `modelContext` override.
+   * Optional static `toolManager` override.
    *
-   * When omitted, registration tries `navigator.modelContext`.
+   * When omitted, registration uses `getMCPToolManager()`.
    */
-  modelContext?: MCPModelContext
+  toolManager?: MCPToolManager
   /**
    * Whether to register the action tool immediately during extension
    * application.
@@ -105,13 +137,13 @@ export interface WithMCPOptions<
    */
   params?: (
     input: Input,
-    client: MCPModelContextClient,
+    options: MCPToolExecuteOptions,
     target: Target,
   ) => OverloadParameters<Target>
 }
 
 export interface RegisterMCPOptions {
-  modelContext?: MCPModelContext
+  toolManager?: MCPToolManager
 }
 
 /** Extension methods added by `withMCP` on actions. */
@@ -119,9 +151,9 @@ export interface MCPExt {
   /**
    * Register a WebMCP tool for this action and return a cleanup callback.
    *
-   * Duplicate registration is the caller's responsibility — the underlying
-   * `modelContext.registerTool` will throw if the same tool name is registered
-   * twice without an intermediate `unregisterTool`.
+   * The browser registers tools asynchronously. When it rejects a tool, for
+   * example because the name is already registered, the error goes to
+   * `console.error`.
    */
   registerMCP: (options?: RegisterMCPOptions) => Unsubscribe
 }
@@ -130,27 +162,57 @@ export interface WithMCPExt<Target extends AtomLike = AtomLike> {
   <T extends Target>(target: T): T extends Action ? MCPExt : T
 }
 
-const isMCPModelContext = (
+const hasRegisterTool = (
   candidate: unknown,
-): candidate is MCPModelContext => {
-  if (!isObject(candidate)) return false
-  return (
-    typeof Reflect.get(candidate, 'provideContext') === 'function' &&
-    typeof Reflect.get(candidate, 'registerTool') === 'function' &&
-    typeof Reflect.get(candidate, 'unregisterTool') === 'function'
-  )
-}
+): candidate is { registerTool: (...args: any[]) => unknown } =>
+  isObject(candidate) &&
+  typeof Reflect.get(candidate, 'registerTool') === 'function'
 
 /**
- * Detects `navigator.modelContext` when available in a WebMCP-enabled browser.
- *
- * @see https://github.com/webmachinelearning/webmcp
+ * Adapts `document.modelContext`, the API before `ToolManager`, which takes a
+ * flat tool with boolean hints.
  */
-export const getMCPModelContext = (): undefined | MCPModelContext => {
-  if (typeof navigator === 'undefined') return undefined
-  const candidate = Reflect.get(navigator, 'modelContext')
-  return isMCPModelContext(candidate) ? candidate : undefined
+const fromModelContext = (modelContext: {
+  registerTool: (...args: any[]) => unknown
+}): MCPToolManager => ({
+  async registerTool({ name, naturalLanguageProperties, execute }, options) {
+    const { annotations, ...properties } = naturalLanguageProperties
+    await modelContext.registerTool(
+      {
+        name,
+        ...properties,
+        execute,
+        annotations: annotations && {
+          readOnlyHint: annotations.effectHint === 'none',
+          consequentialHint: annotations.effectHint === 'consequential',
+          untrustedContentHint: annotations.outputTrustHint === 'untrusted',
+          debugging: annotations.audienceHint === 'developer',
+        },
+      },
+      options,
+    )
+  },
+})
+
+/**
+ * Returns `window.toolManager`, or an adapter over `document.modelContext` in
+ * browsers that have only the previous WebMCP API.
+ *
+ * @see https://webmachinelearning.github.io/webmcp/
+ */
+export const getMCPToolManager = (): undefined | MCPToolManager => {
+  const toolManager: unknown = Reflect.get(globalThis, 'toolManager')
+  if (hasRegisterTool(toolManager)) return toolManager as MCPToolManager
+
+  if (typeof document === 'undefined') return undefined
+  const modelContext: unknown = Reflect.get(document, 'modelContext')
+  return hasRegisterTool(modelContext)
+    ? fromModelContext(modelContext)
+    : undefined
 }
+
+const getDefaultName = (target: AtomLike): string =>
+  target.name.replace(/[^\w.-]/g, '_').slice(0, 128)
 
 const DEFAULT_DESCRIPTION_PREFIX = 'Use this tool to interact with'
 const getDefaultDescription = (target: AtomLike): string =>
@@ -159,10 +221,9 @@ const getDefaultDescription = (target: AtomLike): string =>
 /**
  * Extend atoms and actions with WebMCP tool registration.
  *
- * This extension maps Reatom entities to the [WebMCP proposal]
- * (https://github.com/webmachinelearning/webmcp) shape
- * (`navigator.modelContext.registerTool`) so browser AI agents can invoke
- * application behavior through typed tools.
+ * This extension registers Reatom entities with `window.toolManager` of the
+ * [WebMCP draft](https://webmachinelearning.github.io/webmcp/) so browser AI
+ * agents can invoke application behavior through typed tools.
  *
  * ## Actions
  *
@@ -198,7 +259,7 @@ const getDefaultDescription = (target: AtomLike): string =>
  *     withMCP({
  *       name: 'list-goods',
  *       description: 'List currently available goods in the marketplace.',
- *       annotations: { readOnlyHint: true },
+ *       annotations: { effectHint: 'none' },
  *     }),
  *   )
  *   // Registered automatically on first read.
@@ -241,8 +302,7 @@ const getDefaultDescription = (target: AtomLike): string =>
  *   // Cleanup on unmount:
  *   unregister()
  *
- * @see https://github.com/webmachinelearning/webmcp
- * @see https://modelcontextprotocol.io/specification/latest
+ * @see https://webmachinelearning.github.io/webmcp/
  */
 export function withMCP<
   Target extends AtomLike = AtomLike,
@@ -253,16 +313,20 @@ export function withMCP<
   function extend<T extends Target>(target: T): T extends Action ? MCPExt : T
   function extend(target: Target): MCPExt | Target {
     const {
-      name = target.name,
-      description,
-      inputSchema,
+      name = getDefaultName(target),
+      title,
+      description = getDefaultDescription(target),
+      inputSchema = isAction(target)
+        ? { type: 'object' }
+        : { type: 'object', properties: {}, additionalProperties: false },
+      outputSchema = {},
       annotations,
-      modelContext,
+      toolManager,
       autoRegister = false,
       params,
     } = options
 
-    if (description !== undefined && typeof description !== 'string') {
+    if (typeof description !== 'string') {
       throw new ReatomError('withMCP: `description` should be a string')
     }
 
@@ -270,39 +334,48 @@ export function withMCP<
       throw new ReatomError('withMCP: `params` should be a function')
     }
 
-    const resolveModelContext = (): undefined | MCPModelContext =>
-      modelContext ?? getMCPModelContext()
+    const registerTool = (manager: MCPToolManager): Unsubscribe => {
+      const controller = new AbortController()
 
-    const toolDescription = description ?? getDefaultDescription(target)
-    const toolName = name
-
-    const registerTool = (registrationModelContext: MCPModelContext) => {
-      const execute = wrap((input: Input, client: MCPModelContextClient) => {
+      const execute = wrap((input: Input, options: MCPToolExecuteOptions) => {
         if (isAction(target)) {
-          if (params) return target(...params(input, client, target))
+          if (params) return target(...params(input, options, target))
           return target(input)
         }
         return target()
       })
 
-      registrationModelContext.registerTool({
-        name: toolName,
-        description: toolDescription,
-        inputSchema,
-        execute,
-        annotations,
-      } satisfies MCPModelContextTool<Input, Awaited<ReturnType<Target>>>)
+      manager
+        .registerTool(
+          {
+            name,
+            naturalLanguageProperties: {
+              title,
+              description,
+              inputSchema,
+              outputSchema,
+              annotations,
+            },
+            execute,
+          } satisfies MCPTool<Input, Awaited<ReturnType<Target>>>,
+          { signal: controller.signal },
+        )
+        .catch((error: unknown) => {
+          // Cleanup before the browser confirms the tool also rejects.
+          if (controller.signal.aborted) return
+          console.error(`withMCP: tool "${name}" is not registered`, error)
+        })
 
-      return () => registrationModelContext.unregisterTool(toolName)
+      return () => controller.abort()
     }
 
     if (isAction(target)) {
       const registerMCP = (
         registrationOptions: RegisterMCPOptions = {},
       ): Unsubscribe => {
-        const ctx = registrationOptions.modelContext ?? resolveModelContext()
-        if (ctx === undefined) return noop
-        return registerTool(ctx)
+        const manager =
+          registrationOptions.toolManager ?? toolManager ?? getMCPToolManager()
+        return manager ? registerTool(manager) : noop
       }
 
       if (autoRegister) registerMCP()
@@ -312,9 +385,8 @@ export function withMCP<
 
     return target.extend(
       withInitHook(() => {
-        const ctx = resolveModelContext()
-        if (ctx === undefined) return
-        registerTool(ctx)
+        const manager = toolManager ?? getMCPToolManager()
+        if (manager) registerTool(manager)
       }),
     )
   }

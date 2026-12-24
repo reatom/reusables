@@ -40,4 +40,4 @@ title.set('  Report  ') // 'Report'
 
 Use `@reatom/core` 1001.0.0 or later. On 1000.15.2 a rejected write can leave the atom in an error state.
 
-The initial value and reads skip validation. An async validator causes a synchronous `TypeError`. Keep validators and updaters pure. The extension does not clone objects.
+The initial value and reads skip validation. With `withParams`, the schema checks the argument of `set`, not the converted value. An async validator causes a synchronous `TypeError`. Keep validators and updaters pure. The extension does not clone objects.

@@ -1,7 +1,15 @@
 import type { AtomState } from '@reatom/core'
 import type { StandardSchemaV1 } from '@standard-schema/spec'
 
-import { atom, computed, effect, notify, sleep, wrap } from '@reatom/core'
+import {
+  atom,
+  computed,
+  effect,
+  notify,
+  sleep,
+  withParams,
+  wrap,
+} from '@reatom/core'
 import { expect, expectTypeOf, test } from 'test'
 
 import { withSchema } from './with-schema'
@@ -311,5 +319,20 @@ test('an updater write inside an effect does not subscribe the effect to the ato
     expect(value()).toBe(5)
   } finally {
     writer.unsubscribe()
+  }
+})
+
+test('checks the input of withParams, before its conversion', () => {
+  const before = atom(1)
+    .extend(withParams((value: number) => value * 2))
+    .extend(withSchema(nonNegative))
+  const after = atom(1)
+    .extend(withSchema(nonNegative))
+    .extend(withParams((value: number) => value * 2))
+
+  for (const value of [before, after]) {
+    expect(value.set(3)).toBe(6)
+    expect(() => value.set(-3)).toThrow('Schema validation failed')
+    expect(value()).toBe(6)
   }
 })

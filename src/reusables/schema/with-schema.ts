@@ -40,8 +40,9 @@ export const withSchema = <State>(
           )
         }
 
+        const { value } = result
         // A callable output is a value, not another updater.
-        return next(() => result.value)
+        return typeof value === 'function' ? next(() => value) : next(value)
       },
     // Outside cacheMiddleware: throwing inside it would persist the error on the atom.
     'read',

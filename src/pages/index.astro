@@ -37,7 +37,10 @@ import { install } from '../lib/install'
       <h2>Categories</h2>
       <div class="groups" aria-label="Filter by group" role="group">
         {['all', ...groups].map((group) => (
-          <button data-filter={group}>
+          <button
+            data-filter={group}
+            aria-pressed={group === 'all' ? 'true' : undefined}
+          >
             <Icon
               name={group as ComponentProps<typeof Icon>['name']}
               size={18}
@@ -78,7 +81,14 @@ import { install } from '../lib/install'
           </button>
         </div>
       </div>
-      <div id="rows">
+      <div id="rows" data-layout="grid">
+        <script is:inline>
+          // Restore the layout before the browser lays out the first card.
+          try {
+            if (localStorage.getItem('catalog.layout') === 'list')
+              document.getElementById('rows').dataset.layout = 'list'
+          } catch {}
+        </script>
         {items.map(({ name, group, keywords, lines, description }) => (
           <article
             class="row"

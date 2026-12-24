@@ -125,11 +125,7 @@ context.start(() => {
     for (const button of views)
       button.setAttribute('aria-pressed', String(button.dataset.view === view))
   }
-  let layout = 'grid'
-  try {
-    if (localStorage.getItem('catalog.layout') === 'list') layout = 'list'
-  } catch {}
-  setView(layout)
+  setView(container.getAttribute('data-layout')!)
   for (const button of views)
     button.onclick = () => {
       const view = button.dataset.view!

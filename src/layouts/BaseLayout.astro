@@ -22,6 +22,7 @@ const current = Astro.url.pathname.replace(/\/$/, '')
     />
     <link rel="icon" href={home + 'favicon.svg'} />
     <script is:inline>
+      document.documentElement.classList.add('has-js')
       try {
         document.documentElement.dataset.scheme =
           localStorage.getItem('scheme') || ''

@@ -553,8 +553,8 @@ dialog::backdrop {
   background: #0007;
 }
 [hidden],
-html:not(.ready) .js,
-.ready .static-title,
+html:not(.has-js) .js,
+.panel[role='tabpanel'] .static-title,
 #theme[aria-pressed='true'] .moon-icon,
 #theme:not([aria-pressed='true']) .sun-icon {
   display: none !important;

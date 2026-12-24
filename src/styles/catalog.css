@@ -64,7 +64,7 @@ kbd {
   gap: clamp(24px, 3.2vw, 48px);
   align-items: start;
 }
-html:not(.ready) .catalog {
+html:not(.has-js) .catalog {
   display: block;
 }
 .results {
@@ -95,7 +95,7 @@ html:not(.ready) .catalog {
   padding: 0 12px;
   min-height: 43px;
   border-radius: 9px;
-  font-weight: 510;
+  font-weight: 550;
   color: var(--muted);
 }
 .groups button span {
@@ -109,7 +109,6 @@ html:not(.ready) .catalog {
 .groups button[aria-pressed='true'] {
   background: var(--accent);
   color: var(--paper);
-  font-weight: 600;
 }
 .submit {
   border-top: 1px solid var(--hair);

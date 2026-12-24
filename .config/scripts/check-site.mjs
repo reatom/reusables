@@ -94,7 +94,37 @@ try {
       'Tab after the skip link must bypass header navigation',
     )
   }
-  await page.goto(base)
+  // Hold back the modules to compare the first layout with the interactive one.
+  async function checkCatalogLoad() {
+    const scripts = Promise.withResolvers()
+    const hold = async (route) => {
+      await scripts.promise
+      await route.continue()
+    }
+    const bounds = () =>
+      page
+        .locator('.tools, .toolbar, [data-reusable]')
+        .evaluateAll((elements) =>
+          elements.map((el) => el.getBoundingClientRect().toJSON()),
+        )
+    await page.route('**/*.js', hold)
+    let before
+    try {
+      await page.goto(base, { waitUntil: 'commit' })
+      await page.locator('[data-reusable]').last().waitFor()
+      before = await bounds()
+    } finally {
+      scripts.resolve()
+    }
+    await page.waitForLoadState('load')
+    await page.unroute('**/*.js', hold)
+    assert.deepEqual(
+      await bounds(),
+      before,
+      'Catalog shifted while scripts loaded',
+    )
+  }
+  await checkCatalogLoad()
   await checkSkipLink()
   await page.locator('.tools').waitFor({ state: 'visible' })
   const cards = page.locator('[data-reusable]')
@@ -180,6 +210,10 @@ try {
   const list = page.getByRole('button', { name: 'List view' })
   await list.click()
   assert.equal(await columns(), 1)
+  await checkCatalogLoad()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await checkCatalogLoad()
+  await page.setViewportSize({ width: 1440, height: 1000 })
   await pictures('list')
   await checkLayout()
   await page.locator('[data-sort=lines]').click()

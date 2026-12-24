@@ -22,7 +22,6 @@ context.start(() => {
     theme.setAttribute('aria-pressed', String(dark()))
     theme.title = dark() ? 'Use light mode' : 'Use dark mode'
   }, 'theme.apply')
-  root.classList.add('ready')
 })
 
 const toast = document.querySelector('#toast')!

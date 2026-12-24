@@ -79,6 +79,12 @@ describe('withReact', () => {
     ;() => parsed.useReact()[1]('4')
     // @ts-expect-error `withParams` would get the updater as its text.
     ;() => parsed.useReact()[1]((value) => value + 1)
+    const wide = atom<unknown>(0, 'wide').extend(withReact())
+    ;() =>
+      wide.useReact()[1]((value) => {
+        expectTypeOf(value).toBeUnknown()
+        return value
+      })
     expectTypeOf(double.useReact).returns.toEqualTypeOf<
       [state: number, set: undefined]
     >()

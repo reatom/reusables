@@ -42,6 +42,26 @@ export const reatomDisposable = <T extends Disposable>(
     name,
   )
 
+const updating = new WeakSet<object>()
+
+/** Whether the atom, and not the user, changes the control now. */
+export const isBladeUpdating = (bladeApi: object) => updating.has(bladeApi)
+
+/**
+ * Changes a control from its atom. Tweakpane reports this as a change of the
+ * user, and it must not go back to the atom.
+ */
+export const updateBlade = (bladeApi: object, update: () => void) => {
+  // An update inside another one must not end the outer one.
+  if (updating.has(bladeApi)) return update()
+  updating.add(bladeApi)
+  try {
+    update()
+  } finally {
+    updating.delete(bladeApi)
+  }
+}
+
 /** Pane configuration options. */
 export type PaneConfig = ConstructorParameters<typeof Pane>[0]
 

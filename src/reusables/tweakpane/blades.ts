@@ -12,7 +12,13 @@ import {
 import type { BladeApi } from '@tweakpane/core'
 import type { BaseBladeParams, ButtonParams } from 'tweakpane'
 
-import { type BladeRackApi, type Disposable, reatomDisposable } from './core'
+import {
+  type BladeRackApi,
+  type Disposable,
+  isBladeUpdating,
+  reatomDisposable,
+  updateBlade,
+} from './core'
 
 /**
  * Extends an action to be triggered by a Tweakpane button.
@@ -49,24 +55,6 @@ export const withButton =
 
     return { button: buttonAtom }
   }
-
-const updating = new WeakSet<object>()
-
-/** Whether the atom, and not the user, changes the value of the blade now. */
-export const isBladeUpdating = (bladeApi: object) => updating.has(bladeApi)
-
-/** Sets the value of a blade without a write back to its atom. */
-export const setBladeValue = <Value>(
-  bladeApi: { value: Value },
-  value: Value,
-) => {
-  updating.add(bladeApi)
-  try {
-    bladeApi.value = value
-  } finally {
-    updating.delete(bladeApi)
-  }
-}
 
 /**
  * Generic extension to add any Tweakpane blade.
@@ -123,7 +111,7 @@ export const withBlade =
           if (!isConnected(bladeAtom)) return
           const bladeApi = bladeAtom() as unknown as { value: unknown }
           if ('value' in bladeApi && bladeApi.value !== state) {
-            setBladeValue(bladeApi, state)
+            updateBlade(bladeApi, () => (bladeApi.value = state))
           }
         }),
       )

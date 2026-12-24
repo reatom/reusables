@@ -10,6 +10,7 @@ import {
   withMiddleware,
   wrap,
   type Action,
+  type Atom,
   type AsyncExt,
   type Computed,
   type Ext,
@@ -105,11 +106,12 @@ export const withDebounce =
           try {
             target(...call.params)
           } catch (error) {
-            // Nobody can catch it here. A rejected promise sets `error` itself.
+            // Nobody can catch it here, so it ends like a rejected promise.
+            // `onReject` counts one pending call down, so count it up first.
             if (!isAbort(error)) {
-              target.error.set(
-                error instanceof Error ? error : new Error(String(error)),
-              )
+              const pending = target.pending as Atom<number>
+              pending.set((count) => count + 1)
+              target.onReject(error, call.params)
             }
           }
         })

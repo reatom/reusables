@@ -6,6 +6,8 @@ Atom extension that adds a `.reset()` action to restore the atom to its initial 
 
 Adds a `reset` action that sets the atom back to the provided initial value.
 
+`reset` sets the value as any other `set` does. So `withParams` on the same atom converts it too: pass a value that the converter accepts.
+
 ### Parameters
 
 | Parameter      | Type    | Description           |

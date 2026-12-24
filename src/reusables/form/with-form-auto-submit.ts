@@ -4,6 +4,7 @@ import {
   addCallHook,
   atom,
   computed,
+  context,
   isAbort,
   sleep,
   take,
@@ -75,24 +76,36 @@ export const withFormAutoSubmit =
           form.submit.pending() > 0,
           `${form.name}.waitAutoSubmit._unsure`,
         )
-        abortVar.subscribe(addCallHook(form.submit, () => unsure.set(true)))
         // A submit can send a newer version than the one at its start, because
         // an async validation comes first. A submit by hand counts too.
         const isSent = () => {
-          const same = sent().every(({ field, value }) =>
-            Object.is(field(), value),
-          )
+          const values = sent()
+          const fields = form.fieldsList()
+          const same =
+            values?.length === fields.length &&
+            values.every(
+              ({ field, value }, index) =>
+                field === fields[index] && Object.is(field(), value),
+            )
           if (same) handledVersion = version
           return same
         }
-        abortVar.subscribe(
-          addCallHook(form.submit.onFulfill, () => void unsure.set(!isSent())),
+        // A hook gets the calls of all contexts, and this loop belongs to one.
+        const frame = context()
+        const onCall = (target: Action<any[], any>, listener: () => void) =>
+          abortVar.subscribe(
+            addCallHook(target, () => {
+              if (context() === frame) listener()
+            }),
+          )
+        onCall(form.submit, () => unsure.set(true))
+        // After a reset there are no sent values, and nothing to send.
+        onCall(form.submit.onFulfill, () =>
+          unsure.set(!isSent() && sent() !== null),
         )
         // The server can have the values also after a failure, so `unsure` stays.
-        abortVar.subscribe(
-          addCallHook(form.submit.onReject, () => void isSent()),
-        )
-        abortVar.subscribe(addCallHook(form.reset, () => unsure.set(false)))
+        onCall(form.submit.onReject, isSent)
+        onCall(form.reset, () => unsure.set(false))
 
         try {
           while (true) {

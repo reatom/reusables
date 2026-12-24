@@ -170,4 +170,67 @@ describe('setupStorybookUrl', () => {
     stop()
     container.remove()
   })
+
+  test('a story inside a story follows only its own links', () => {
+    const [outer, inner] = [0, 1].map(() => document.createElement('div'))
+    outer!.append(inner!)
+    inner!.innerHTML = '<a href="next">Next</a>'
+    document.body.append(outer!)
+    const frames = [setupStorybookUrl('outer'), setupStorybookUrl('inner')]
+    const stops = [
+      catchStoryLinks(frames[0]!, outer!),
+      catchStoryLinks(frames[1]!, inner!),
+    ]
+
+    inner!.querySelector('a')!.click()
+
+    expect(frames.map((frame) => frame.run(() => urlAtom().pathname))).toEqual([
+      '/outer',
+      '/next',
+    ])
+    for (const stop of stops) stop()
+    outer!.remove()
+  })
+
+  test('leaves a wrong link, an SVG link and a foreign base alone', () => {
+    const container = document.createElement('div')
+    document.body.append(container)
+    const frame = setupStorybookUrl('users/42')
+    const stop = catchStoryLinks(frame, container)
+    const onError = vi.fn((event: Event) => event.preventDefault())
+    window.addEventListener('error', onError)
+    // The last listener: it sees the result and stops the real navigation.
+    const isCaught = (html: string) => {
+      container.innerHTML = html
+      let caught = false
+      const last = (event: Event) => {
+        caught = event.defaultPrevented
+        event.preventDefault()
+      }
+      window.addEventListener('click', last, { once: true })
+      container
+        .querySelector('a')!
+        .dispatchEvent(
+          new MouseEvent('click', { bubbles: true, cancelable: true }),
+        )
+      return caught
+    }
+
+    expect(isCaught('<a href="/users">x</a>')).toBe(true)
+    expect(isCaught('<a href="http://[">x</a>')).toBe(false)
+    expect(
+      isCaught('<svg><a target="_blank" href="/next"><text>x</text></a></svg>'),
+    ).toBe(false)
+    const base = document.createElement('base')
+    base.href = 'https://example.org/docs/'
+    document.head.append(base)
+    expect(isCaught('<a href="next">x</a>')).toBe(false)
+    base.remove()
+
+    expect(frame.run(() => urlAtom().pathname)).toBe('/users')
+    expect(onError).not.toHaveBeenCalled()
+    window.removeEventListener('error', onError)
+    stop()
+    container.remove()
+  })
 })

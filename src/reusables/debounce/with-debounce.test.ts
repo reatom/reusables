@@ -10,6 +10,7 @@ import {
   sleep,
   withAbort,
   withAsync,
+  withCallHook,
   wrap,
 } from '@reatom/core'
 import {
@@ -463,5 +464,24 @@ describe('withDebounce', () => {
     save.schedule('a')
     await wait(500)
     expect(save.error()).toBe(undefined)
+  })
+
+  test('a throw before the promise uses parseError and onReject', async () => {
+    const save = action((text: string) => {
+      if (!text) throw new Error('empty')
+      return Promise.resolve(text)
+    }, 'save').extend(
+      withAsync({ parseError: () => new Error('parsed') }),
+      withDebounce(100),
+    )
+    const rejected = vi.fn()
+    save.onReject.extend(withCallHook(({ params }) => rejected(params)))
+
+    save.schedule('')
+    await wait(500)
+
+    expect(save.error()?.message).toBe('parsed')
+    expect(save.pending()).toBe(0)
+    expect(rejected.mock.calls).toEqual([[['']]])
   })
 })

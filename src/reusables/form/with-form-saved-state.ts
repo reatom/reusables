@@ -20,11 +20,12 @@ export interface FieldValue {
 
 /**
  * Makes the sent values the initial values after a successful submit. Returns
- * the field values that the last submit sent.
+ * the field values that the last submit sent, or `null` when it sent nothing:
+ * its validation runs or failed, or a reset came after it.
  */
 export const saveSentValues = (
   form: FormAtom<any, any, any, any>,
-): Atom<FieldValue[]> => {
+): Atom<null | FieldValue[]> => {
   // The fields whose initial value was set since the submit began. A set of an
   // equal value counts too, so comparing the values is not enough.
   const initialized = atom<FieldAtom[]>(
@@ -92,7 +93,7 @@ export const saveSentValues = (
     }),
   )
 
-  const sent = atom<FieldValue[]>([], `${form.name}._savedState.sent`)
+  const sent = atom<null | FieldValue[]>(null, `${form.name}._savedState.sent`)
   // A newer submit aborts this one, also between two steps.
   const ignoreAbort = (error: unknown) => {
     if (!isAbort(error)) throw error
@@ -102,7 +103,7 @@ export const saveSentValues = (
     withMiddleware(() => (next, ...params) => {
       // The values are back at the initial ones, for example after
       // `resetOnSubmit`: nothing of the sent values is left to keep.
-      sent.set([])
+      sent.set(null)
       return next(...params)
     }),
   )
@@ -111,6 +112,7 @@ export const saveSentValues = (
     withMiddleware(() => (next, ...params) => {
       form() // watches all fields from here on
       initialized.set([])
+      sent.set(null)
       const calls = next(...params)
       const validated = getCalls(form.validation.trigger).at(-1)!.payload
       const submitted = calls.at(-1)!.payload
@@ -127,7 +129,7 @@ export const saveSentValues = (
         .then(
           wrap(() => {
             const newer = initialized()
-            for (const { field, value } of sent()) {
+            for (const { field, value } of sent() ?? []) {
               if (!newer.includes(field)) field.initState.set(value)
             }
           }),

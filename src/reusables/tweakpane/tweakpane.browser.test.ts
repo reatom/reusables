@@ -1,4 +1,11 @@
-import { action, atom, computed, notify, withParams } from '@reatom/core'
+import {
+  action,
+  atom,
+  computed,
+  context,
+  notify,
+  withParams,
+} from '@reatom/core'
 import { describe, test, beforeEach, afterEach, expect, vi } from '../test/test'
 
 import {
@@ -185,6 +192,51 @@ describe('withBinding lifecycle', () => {
     count.set(2)
     notify()
     expect(input.value).toContain('count 2')
+  })
+
+  test('takes only a target that fits the control', () => {
+    const pane = reatomPane({ name: 'test', container })
+    const text = atom(1, 'text').extend(
+      withParams((value: string) => Number(value.trim())),
+    )
+    const count = computed(() => 1, 'count')
+    // @ts-expect-error The control gives a number, and the atom takes a string.
+    ;() => text.extend(withBinding({ label: 'T' }, pane))
+    // @ts-expect-error Only a monitor can show a computed.
+    ;() => count.extend(withBinding({ label: 'C' }, pane))
+    text.extend(withBinding({ readonly: true }, pane))
+
+    const save = vi.fn()
+    expect(() =>
+      withBinding({ readonly: true }, pane)(action(save, 'save')),
+    ).toThrow('an atom expected')
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  test('an update in one context keeps an edit in another one', () => {
+    const pane = reatomPane({ name: 'test', container })
+    const value = atom(1, 'value').extend(withBinding({ label: 'V' }, pane))
+    const [first, second] = [context.start(), context.start()]
+    const start = () => {
+      value.subscribe()
+      notify()
+    }
+    first.run(start)
+    second.run(start)
+    const input = container.querySelectorAll('input')[1]!
+    first.run(() =>
+      value.binding().on('change', () => {
+        input.value = '7'
+        input.dispatchEvent(new Event('change', { bubbles: true }))
+      }),
+    )
+
+    first.run(() => {
+      value.set(3)
+      notify()
+    })
+
+    expect([first.run(value), second.run(value)]).toEqual([3, 7])
   })
 
   test('the control follows the atom', () => {

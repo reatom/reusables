@@ -14,6 +14,7 @@ import react from '../reusables/react/with-react.demo'
 import resizeObserver from '../reusables/resize-observer/with-resize-observer.demo'
 import hashUrl from '../reusables/router/setup-hash-url/setup-hash-url.demo'
 import storybookUrl from '../reusables/router/setup-storybook-url/setup-storybook-url.demo'
+import breadcrumb from '../reusables/router/with-breadcrumb/with-breadcrumb.demo'
 import storyFrame from '../reusables/storybook/story-frame.demo'
 import themePreference from '../reusables/theme/reatom-theme-preference.demo'
 import tweakpane from '../reusables/tweakpane/tweakpane.demo'
@@ -101,6 +102,21 @@ test('setupStorybookUrl: the frame address stays only with the setup', async () 
   await text().toContain('pathname /users/42')
   await press('/settings')
   await text().toContain('Frame address (fake) /settings')
+})
+
+test('withBreadcrumb: shows the path and the loaded name', async () => {
+  const { press, text, view } = show(breadcrumb)
+  const trail = view.getByRole('navigation', { name: 'Breadcrumbs' })
+
+  await expect.element(trail).toHaveTextContent('HomeUsersAda')
+
+  await press('/users/2/edit')
+  await expect.element(trail).toHaveTextContent('HomeUsers…Edit')
+  await expect.element(trail).toHaveTextContent('HomeUsersGraceEdit')
+
+  await press('Users')
+  await text().toContain('urlAtom().pathname /users ')
+  await expect.element(trail).toHaveTextContent('HomeUsers')
 })
 
 test('withDocumentTitle: writes the title while it is connected', async () => {

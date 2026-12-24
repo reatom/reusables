@@ -30,10 +30,14 @@ export const nonBlank: StandardSchemaV1<string> = {
   },
 }
 
-export const title = atom('Draft', 'title').extend(withSchema(nonBlank))
+export const createTitle = () =>
+  atom('Draft', 'title').extend(withSchema(nonBlank))
+const title = createTitle()
 title.set('  Report  ') // 'Report'
 ```
 
 ### Notes
+
+Use `@reatom/core` 1001.0.0 or later. On 1000.15.2 a rejected write can leave the atom in an error state.
 
 The initial value and reads skip validation. An async validator causes a synchronous `TypeError`. Keep validators and updaters pure. The extension does not clone objects.

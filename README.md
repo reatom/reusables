@@ -28,9 +28,8 @@ film, run the commands that it shows in an empty project.
 
 ## Published files
 
-The site uses `intro`, `undo` and `debounce`. The `scroll`, `refetch` and
-`timer` films are not on the site yet. The `clipboard` and `history` films are
-early versions and are not published. For each published film, `main` has these files in `public/videos`:
+The `clipboard` and `history` films are early versions and are not published. For
+each other film, `main` has these files in `public/videos`:
 
 | File | Format |
 | --- | --- |
@@ -38,17 +37,21 @@ early versions and are not published. For each published film, `main` has these 
 | `<film>.h264.mp4` | H.264 Main profile, 8-bit, CRF 26, with AAC audio |
 | `<film>.jpg` | Poster, 1920 × 1080 |
 
-Make them from an export below with the script of the
-[web-video skill](https://github.com/evilmartians/agent-skills/tree/main/skills/web-video).
-Use its defaults and select a poster frame that shows the fault:
+Make them from an export below with the [web-video skill](.agents/skills/web-video/SKILL.md).
+Select a poster frame that shows the fault:
 
 ```sh
-bash web-video.sh --output-dir web --poster-at 5 scroll.mp4
+bash .agents/skills/web-video/scripts/web-video.sh --output-dir web --poster-at 5 scroll.mp4
 ```
 
-The posters of the new films are at 5 s (`scroll`), 5.9 s (`refetch`) and 5.2 s
-(`timer`). If the length of a film changes,
-also change it in `src/lib/films.ts` and `.config/scripts/check-site.mjs` on `main`.
+The posters are at 5 s (`scroll`), 5.9 s (`refetch`) and 5.2 s (`timer`).
+
+To publish a film, copy its three files to `public/videos` on `main`. Then add its
+name, length and text to `src/lib/films.ts` and its check to
+`.config/scripts/check-site.mjs`. The `title` is the name of the item, and the
+item page finds its film by it.
+
+[AGENTS.md](AGENTS.md) has the lessons from the films so far.
 
 ## Preview and export
 

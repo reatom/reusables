@@ -2,6 +2,7 @@ import {
   computed,
   reatomEnum,
   reatomMediaQuery,
+  withConnectHook,
   withLocalStorage,
 } from '@reatom/core'
 
@@ -52,7 +53,12 @@ export const reatomThemePreference = ({
   key = 'theme',
   name = 'themePreference',
 }: ThemePreferenceOptions = {}) => {
-  const isDarkPreferred = reatomMediaQuery('(prefers-color-scheme: dark)')
+  const isDarkPreferred = reatomMediaQuery(
+    '(prefers-color-scheme: dark)',
+  ).extend(
+    // The OS theme can change while nothing is subscribed.
+    withConnectHook((target) => void target()),
+  )
 
   return reatomEnum(['system', 'light', 'dark'], name).extend(
     withLocalStorage({ key, fromSnapshot: coerceThemePreference }),
@@ -60,6 +66,8 @@ export const reatomThemePreference = ({
       resolved: computed(() => {
         const preference = target()
         if (preference === 'system') {
+          // A server has no media queries.
+          if (typeof matchMedia === 'undefined') return 'light'
           return isDarkPreferred() ? 'dark' : 'light'
         }
         return preference

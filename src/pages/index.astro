@@ -12,19 +12,20 @@ import { groups, items } from '../lib/registry'
 import { install } from '../lib/install'
 ---
 
-<BaseLayout>
+<BaseLayout description="Explore common Reatom patterns in live demos. Copy the TypeScript source and adapt it to your project.">
   <div class="intro">
     <div class="intro-copy">
       <CatalogMark />
       <h2>
-        TypeScript utilities for <code>@reatom/core</code>
+        <span>Common Reatom tasks,</span> <span>already solved</span>
       </h2>
+      <p>Copy the TypeScript source and adapt it to your project.</p>
       <div class="intro-links">
         <a href={import.meta.env.BASE_URL + 'withHistory/'}>
-          <Icon name="play" size={16} /> Try a live demo
+          <Icon name="play" size={16} /> Try the counter
         </a>
         <a href={import.meta.env.BASE_URL + 'setup/'}>
-          <Icon name="book" size={17} /> How to install
+          <Icon name="book" size={17} /> Setup guide
         </a>
       </div>
     </div>

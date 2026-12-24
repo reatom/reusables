@@ -148,8 +148,8 @@ try {
   await checkLoad()
   assert.equal(await page.locator('nav h1').innerText(), 'Reatom Reusables')
   for (const [label, path] of [
-    ['Try a live demo', 'withHistory/'],
-    ['How to install', 'setup/'],
+    ['Try the counter', 'withHistory/'],
+    ['Setup guide', 'setup/'],
   ]) {
     const link = page.getByRole('link', { name: label })
     assert.equal(await link.evaluate((el) => el.href), base + path)

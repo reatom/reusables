@@ -1,5 +1,5 @@
 import { action, atom, notify } from '@reatom/core'
-import { describe, test, beforeEach, afterEach, expect } from '../test/test'
+import { describe, test, beforeEach, afterEach, expect, vi } from '../test/test'
 
 import {
   reatomPane,
@@ -10,6 +10,8 @@ import {
 import { withBinding } from './bindings'
 import { withButton, withBlade } from './blades'
 import type { SliderBladeApi } from 'tweakpane'
+import { withCubicBezier, type CubicBezierValue } from './essentials'
+import { CubicBezier } from '@tweakpane/plugin-essentials'
 import { hotWrap } from '../hot-wrap/hot-wrap'
 
 let container: HTMLDivElement
@@ -256,6 +258,22 @@ describe('withButton', () => {
     expect(buttonInstance.element.parentElement).toBeDefined()
   })
 
+  test('a click calls the action without parameters', () => {
+    const pane = reatomPane({ name: 'test', container })
+    const params = vi.fn()
+    const press = action((id?: string) => params(id), 'press').extend(
+      withButton({ title: 'Press' }, pane),
+    )
+    hotWrap(press.button)
+
+    press.button().element.querySelector('button')!.click()
+    expect(params.mock.calls).toEqual([[undefined]])
+
+    const add = action((value: number) => value, 'add')
+    // @ts-expect-error A button has no value for the parameter.
+    add.extend(withButton({ title: 'Add' }, pane))
+  })
+
   test('action can be called while button is subscribed', () => {
     const pane = reatomPane({ name: 'test', container })
     let called = false
@@ -359,5 +377,24 @@ describe('withBlade', () => {
 
     expect(doAction.blade).toBeDefined()
     expect(doAction.blade.name).toBe('tweakpane.pane.test.doAction.blade')
+  })
+})
+
+describe('withCubicBezier', () => {
+  test('keeps the control points in the atom', () => {
+    const pane = reatomPane({ name: 'test', container })
+    const ease = atom<CubicBezierValue>([0.1, 0.2, 0.3, 0.4], 'ease').extend(
+      withCubicBezier({ label: 'Ease' }, pane),
+    )
+    hotWrap(ease)
+    notify()
+    expect(ease.blade().value.toObject()).toEqual([0.1, 0.2, 0.3, 0.4])
+
+    ease.blade().value = new CubicBezier(0.2, 0.3, 0.4, 0.5)
+    expect(ease()).toEqual([0.2, 0.3, 0.4, 0.5])
+
+    ease.set([0, 0, 1, 1])
+    notify()
+    expect(ease.blade().value.toObject()).toEqual([0, 0, 1, 1])
   })
 })

@@ -4,17 +4,17 @@ Reactive bindings for [Tweakpane](https://tweakpane.github.io/docs/) — a compa
 
 ## Installation
 
-This integration requires `tweakpane` and `@tweakpane/plugin-essentials`:
+This integration requires three packages:
 
 ```bash
-npm install tweakpane @tweakpane/plugin-essentials
+npm install tweakpane @tweakpane/core @tweakpane/plugin-essentials
 ```
 
 ## Core Concepts
 
 All Tweakpane resources (panes, folders, bindings) are wrapped in computed atoms that:
 
-- Create the resource only when subscribed to
+- Create the resource when subscribed to. A read such as `pane()` creates it too, and without a subscriber nothing disposes it
 - Automatically dispose when unsubscribed
 - Support reactive updates
 
@@ -92,6 +92,28 @@ const reset = action(() => {
 
 // Must subscribe to activate
 effect(() => getCalls(reset))
+```
+
+A click calls the action without parameters.
+
+### `withBlade(params, parent)`
+
+Extension that adds any other Tweakpane blade. A blade with a `value`, such as a slider or a list, starts at the state of the atom and follows it.
+
+```ts
+const volume = atom(50, 'volume').extend(
+  withBlade({ view: 'slider', label: 'Volume', min: 0, max: 100 }, pane),
+)
+```
+
+### `withCubicBezier(params, parent)`
+
+Extension that edits a curve. The state is the control points of the CSS `cubic-bezier()`.
+
+```ts
+const ease = atom<CubicBezierValue>([0.4, 0, 0.2, 1], 'ease').extend(
+  withCubicBezier({ label: 'Ease' }, pane),
+)
 ```
 
 ### `reatomFpsGraph(params, parent)`

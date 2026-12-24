@@ -31,10 +31,17 @@ import { type BladeRackApi, type Disposable, reatomDisposable } from './core'
  */
 export const withButton =
   (params: ButtonParams, parent: AtomLike<BladeRackApi>) =>
-  <T extends Action>(target: T) => {
+  <Params extends any[], Payload>(
+    // Optional parameters are fine: a click gives no values.
+    target: Action<Params, Payload> & ([] extends Params ? unknown : never),
+  ) => {
     const buttonAtom = reatomDisposable(() => {
       const btnApi = parent().addButton(params)
-      btnApi.on('click', wrap(target))
+      // Without the event: the action has no parameters.
+      btnApi.on(
+        'click',
+        wrap(() => void (target as Action)()),
+      )
       return btnApi
     }, `${parent.name}.${target.name}.button`)
 

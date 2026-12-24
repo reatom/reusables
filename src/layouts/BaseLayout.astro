@@ -7,6 +7,7 @@ interface Props {
 }
 const { title, description } = Astro.props
 const home = import.meta.env.BASE_URL
+const current = Astro.url.pathname.replace(/\/$/, '')
 ---
 
 <!doctype html>
@@ -37,11 +38,26 @@ const home = import.meta.env.BASE_URL
           <img src={home + 'favicon.svg'} width="40" height="40" alt="" />
           Reatom
         </a>
-        <a class="setup-link" href={title ? home + '#setup' : '#setup'}>
+        <a
+          class="setup-link"
+          href={home + 'setup/'}
+          aria-current={current === home + 'setup' ? 'page' : undefined}
+        >
           <Icon name="terminal" size={17} /> Setup
         </a>
-        <a class="repo" href="https://github.com/reatom/reusables">
-          Repository <Icon name="external" size={15} />
+        <a
+          href={home + 'about/'}
+          aria-current={current === home + 'about' ? 'page' : undefined}
+        >
+          About
+        </a>
+        <a
+          class="repo"
+          href="https://github.com/reatom/reusables"
+          aria-label="Repository"
+          title="Repository"
+        >
+          <span>Repository</span> <Icon name="external" size={15} />
         </a>
         <button id="theme" class="js" aria-label="Dark mode">
           <Icon name="sun" />

@@ -6,8 +6,9 @@ import type { ComponentProps } from 'astro/types'
 import Icon from '../components/Icon.astro'
 import ItemName from '../components/ItemName.astro'
 import Illustration from '../components/Illustration.astro'
-import { groups, items, install, registryUrl } from '../lib/registry'
-const start = 'npm install -D jsrepo && npx jsrepo init ' + registryUrl
+import SubmitLink from '../components/SubmitLink.astro'
+import { groups, items } from '../lib/registry'
+import { install } from '../lib/install'
 ---
 
 <BaseLayout>
@@ -49,6 +50,9 @@ const start = 'npm install -D jsrepo && npx jsrepo init ' + registryUrl
             </span>
           </button>
         ))}
+      </div>
+      <div class="submit">
+        <SubmitLink />
       </div>
     </div>
     <div class="results">
@@ -108,13 +112,6 @@ const start = 'npm install -D jsrepo && npx jsrepo init ' + registryUrl
       <div class="empty" hidden>
         No matches. <button>Clear filters</button>
       </div>
-      <section class="start" id="setup">
-        <h2>Set up jsrepo</h2>
-        <div class="command">
-          <code>{start}</code>
-          <CopyButton text={start} label="Copy setup command" />
-        </div>
-      </section>
     </div>
   </div>
   <script>

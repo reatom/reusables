@@ -1,0 +1,23 @@
+---
+import Icon from './Icon.astro'
+---
+
+<a href="https://github.com/reatom/reusables/blob/main/CONTRIBUTING.md#adding-or-changing-a-reusable">
+  Submit your reusable <Icon name="external" size={15} />
+</a>
+
+<style>
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 40px;
+    font-size: 14px;
+    font-weight: 550;
+    color: var(--accent);
+  }
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

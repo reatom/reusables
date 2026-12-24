@@ -7,6 +7,9 @@ import { chromium } from 'playwright'
 
 const port = Number(process.env.SITE_PORT ?? 4322)
 const origin = `http://127.0.0.1:${port}`
+const registryUrl = (
+  process.env.PUBLIC_REGISTRY_URL || 'https://reatom.github.io/reusables'
+).replace(/\/+$/, '')
 const base = `${origin}/reusables/`
 const server = spawn(
   process.execPath,
@@ -208,10 +211,7 @@ try {
     .getByRole('button', { name: 'Copy install command for withHistory' })
     .click()
   await page.locator('#toast').waitFor()
-  assert.equal(
-    await clipboard(),
-    'npx jsrepo add https://reatom.github.io/reusables/withHistory',
-  )
+  assert.equal(await clipboard(), `npx jsrepo add ${registryUrl}/withHistory`)
   await page.locator('[data-filter=forms]').click()
   await page.getByRole('button', { name: 'Clear filters' }).click()
   assert.equal(await page.locator('[data-reusable]:visible').count(), count)
@@ -230,13 +230,28 @@ try {
   await page.getByRole('button', { name: 'Grid view' }).click()
   assert.ok((await columns()) > 1)
   await page.getByRole('link', { name: 'Setup', exact: true }).click()
-  assert.equal(new URL(page.url()).hash, '#setup')
-  await page.locator('.start .copy').click()
+  assert.equal(page.url(), base + 'setup/')
+  await checkLayout()
+  await pictures('setup')
+  await page.getByRole('button', { name: 'Copy setup command' }).click()
   await page.locator('#toast').waitFor()
   assert.equal(
     await clipboard(),
-    'npm install -D jsrepo && npx jsrepo init https://reatom.github.io/reusables',
+    `npm install -D jsrepo && npx jsrepo init ${registryUrl}`,
   )
+
+  await page.getByRole('link', { name: 'About', exact: true }).click()
+  assert.equal(page.url(), base + 'about/')
+  await checkLayout()
+  await pictures('about')
+  assert.match(
+    await page
+      .getByRole('link', { name: 'Submit your reusable' })
+      .getAttribute('href'),
+    /CONTRIBUTING\.md/,
+  )
+  await page.goto(base + '#setup')
+  await page.waitForURL(base + 'setup/')
 
   for (const url of links) {
     const response = await page.goto(url)
@@ -269,8 +284,27 @@ try {
     await checkLayout()
     assert.equal(
       await page.locator('.install code').textContent(),
-      `npx jsrepo add https://reatom.github.io/reusables/${name}`,
+      `npx jsrepo add ${registryUrl}/${name}`,
     )
+    if (name === 'reatomClipboard') {
+      await pictures('clipboard')
+      for (const width of [1440, 1100, 768, 390, 320]) {
+        await page.setViewportSize({ width, height: 844 })
+        const split = await page
+          .locator('.api td code')
+          .evaluateAll((nodes) =>
+            nodes
+              .filter(
+                (node) =>
+                  !/\s/.test(node.textContent) &&
+                  node.getClientRects().length > 1,
+              )
+              .map((node) => node.textContent),
+          )
+        assert.deepEqual(split, [], 'Split API identifiers at ' + width + 'px')
+      }
+      await page.setViewportSize({ width: 1440, height: 1000 })
+    }
     if (name === 'withHistory') {
       const value = demo.locator('.demo-value')
       assert.equal(await value.textContent(), '0')
@@ -303,12 +337,25 @@ try {
       assert.ok(
         await page.locator('.hit').evaluate((el) => el.matches(':focus')),
       )
-      await page.getByRole('button', { name: 'Copy for agent' }).click()
+      await page
+        .getByRole('button', { name: 'Copy for agent with jsrepo' })
+        .click()
       await page.locator('#toast').waitFor()
-      assert.match(
-        await clipboard(),
-        /npx jsrepo add https:\/\/reatom.github.io\/reusables\/withHistory\b.*withHistory\.md/s,
+      const withJsrepo = await clipboard()
+      assert.ok(
+        withJsrepo.includes(`npx jsrepo add ${registryUrl}/withHistory`),
       )
+      assert.ok(withJsrepo.includes(`${registryUrl}/withHistory.md`))
+      await page
+        .getByRole('button', { name: 'Copy for agent without jsrepo' })
+        .click()
+      await page.waitForFunction(async () =>
+        (await navigator.clipboard.readText()).includes('withHistory.json'),
+      )
+      const direct = await clipboard()
+      assert.ok(direct.includes(`${registryUrl}/withHistory.json`))
+      assert.match(direct, /role "file".*registryDependencies/s)
+      assert.doesNotMatch(direct, /npx jsrepo/)
     }
     await page.locator('#theme').focus()
     await page.keyboard.press('Space')

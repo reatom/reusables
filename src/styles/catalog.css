@@ -111,6 +111,11 @@ html:not(.ready) .catalog {
   color: var(--paper);
   font-weight: 600;
 }
+.submit {
+  border-top: 1px solid var(--hair);
+  margin-top: 14px;
+  padding: 8px 0 0 12px;
+}
 .toolbar,
 .sorts,
 .views {
@@ -307,10 +312,6 @@ html:not(.ready) .catalog {
   color: var(--accent);
   text-decoration: underline;
 }
-.start {
-  margin-top: 44px;
-  scroll-margin-top: 16px;
-}
 @media (max-width: 1160px) {
   #rows {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -327,7 +328,12 @@ html:not(.ready) .catalog {
   }
   .tools {
     position: static;
-    margin-bottom: 20px;
+    margin-bottom: 4px;
+  }
+  .submit {
+    border: 0;
+    padding: 0;
+    margin-top: 4px;
   }
   .tools h2,
   .groups span {
@@ -396,9 +402,7 @@ html:not(.ready) .catalog {
     padding-inline: 8px;
     font-size: 14px;
   }
-  .tools {
-    margin-bottom: 16px;
-  }
+
   .row .art {
     width: 56px;
     margin-bottom: 10px;

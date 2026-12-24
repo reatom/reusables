@@ -1,5 +1,9 @@
 import { action, atom, computed, context, effect, wrap } from '@reatom/core'
 
+// Older links point to the former setup section in the catalog.
+if (location.hash === '#setup')
+  location.replace(import.meta.env.BASE_URL + 'setup/')
+
 context.start(() => {
   const input = document.querySelector<HTMLInputElement>('.search input')!
   const container = document.querySelector('#rows')!

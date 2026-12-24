@@ -5,7 +5,8 @@ import Icon from '../components/Icon.astro'
 import ItemName from '../components/ItemName.astro'
 import Illustration from '../components/Illustration.astro'
 import Code from '../components/Code.astro'
-import { items, install, registryUrl, type Item } from '../lib/registry'
+import { items, type Item } from '../lib/registry'
+import { directSource, install, registryUrl, setup } from '../lib/install'
 import { documentation, highlight } from '../lib/highlighter'
 
 export function getStaticPaths() {
@@ -33,7 +34,9 @@ const {
   tests,
 } = item
 const command = install(name)
-const prompt = `Install ${name} in this project. ${description}\nRun ${command}\nRead ${registryUrl}/${name}.md and keep the local code style.`
+const prompt = `Install ${name} in this project. ${description}\nRead ${registryUrl}/${name}.md and follow the local code style.`
+const withJsrepo = `${prompt}\nIf jsrepo is not configured, run ${setup}\nRun ${command}`
+const withoutJsrepo = `${prompt}\nUse the source directly without jsrepo. ${directSource(name)}`
 const sample =
   example?.text ??
   (doc.text.split('**Example:**').at(1) ?? doc.text).match(
@@ -112,13 +115,23 @@ const panels = [
       <section class="install">
         <div class="install-heading">
           <h2>Install</h2>
-          <button class="agent js" data-copy={prompt}>
-            Copy for agent
-          </button>
+          <a href={import.meta.env.BASE_URL + 'setup/'}>Setup guide</a>
         </div>
         <div class="command">
           <code>{command}</code>
           <CopyButton text={command} label="Copy install command" />
+        </div>
+        <div class="agent js" role="group" aria-labelledby="agent-label">
+          <h3 id="agent-label">Copy for agent</h3>
+          <CopyButton text={withJsrepo} label="Copy for agent with jsrepo">
+            With jsrepo
+          </CopyButton>
+          <CopyButton
+            text={withoutJsrepo}
+            label="Copy for agent without jsrepo"
+          >
+            Without jsrepo
+          </CopyButton>
         </div>
       </section>
     </div>

@@ -152,6 +152,11 @@ nav {
   font-weight: 600;
   color: var(--accent);
 }
+nav [aria-current='page'] {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
 .repo,
 .setup-link,
 .trail a {
@@ -344,17 +349,34 @@ main > .summary {
   color: var(--paper);
   background: var(--ink);
 }
-.agent,
+.install-heading a,
 .api a {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.agent {
+.install-heading a {
   font-size: 14px;
   font-weight: 540;
 }
-.agent:hover,
+.agent {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.agent h3 {
+  width: 100%;
+  font-size: 16px;
+}
+.agent .copy {
+  border: 1px solid var(--hair);
+  padding: 6px 12px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 550;
+}
+.install-heading a:hover,
 .api a:hover {
   color: var(--ink);
 }
@@ -468,6 +490,7 @@ main > .summary {
 }
 
 .api {
+  container-type: inline-size;
   border-top: 1px solid var(--hair);
   padding: 22px;
   overflow-wrap: anywhere;
@@ -574,6 +597,8 @@ html:not(.ready) .js,
   color: var(--ink);
 }
 .api table {
+  /* Size columns from whole words, even inside wrapping API prose. */
+  overflow-wrap: normal;
   border-collapse: collapse;
   display: block;
   overflow-x: auto;
@@ -907,6 +932,7 @@ dl.demo-state {
   }
 }
 @media (max-width: 530px) {
+  .repo span,
   .setup-link svg {
     display: none;
   }
@@ -940,8 +966,9 @@ dl.demo-state {
   #theme {
     padding-left: 9px;
   }
-  .repo svg {
-    display: none;
+  .repo {
+    justify-content: center;
+    min-width: 24px;
   }
   .demo-chain b {
     width: 54px;
@@ -954,7 +981,10 @@ dl.demo-state {
     font-size: 14px;
   }
 }
-@media (max-width: 530px) {
+@container (max-width: 540px) {
+  .api table {
+    overflow-wrap: break-word;
+  }
   .api table,
   .api tbody,
   .api tr {
@@ -973,7 +1003,7 @@ dl.demo-state {
   }
   .api td {
     display: grid;
-    grid-template-columns: 32% minmax(0, 1fr);
+    grid-template-columns: minmax(95px, 30%) minmax(0, 1fr);
     gap: 10px;
     padding: 4px 0;
     border: none;
@@ -982,5 +1012,12 @@ dl.demo-state {
     content: attr(data-label);
     font-weight: 550;
     color: var(--muted);
+  }
+}
+
+@container (max-width: 340px) {
+  .api td {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
   }
 }

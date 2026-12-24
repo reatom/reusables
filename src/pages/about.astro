@@ -1,0 +1,49 @@
+---
+import SubmitLink from '../components/SubmitLink.astro'
+import GuideLayout from '../layouts/GuideLayout.astro'
+const home = import.meta.env.BASE_URL
+---
+
+<GuideLayout
+  title="About Reatom Reusables"
+  description="Reatom Reusables is a collection of TypeScript files you can copy into a Reatom project and edit alongside your own code."
+>
+  <section>
+    <h2>Try an example</h2>
+    <p>
+      Open <a href={home + 'withHistory/'}>withHistory</a> and change the
+      counter. Watch the list of previous values grow. Select the line number to
+      see which code records each change.
+    </p>
+    <p>
+      For a browser example, try{' '}
+      <a href={home + 'reatomClipboard/'}>reatomClipboard</a>. It tracks whether
+      a copy succeeded or failed.
+    </p>
+  </section>
+  <section>
+    <h2>Use the code in your project</h2>
+    <p>
+      Review the source, usage examples and tests on the item page. Follow the{' '}
+      <a href={home + 'setup/'}>setup guide</a> to copy the files with or
+      without jsrepo. The first line of each copied source file records its
+      original version.
+    </p>
+  </section>
+  <section>
+    <h2>Learn more</h2>
+    <p>
+      Start with the <a href="https://reatom.dev/">Reatom documentation</a> for
+      atoms and actions. The <a href={home + 'llms.txt'}>agent index</a> links
+      to each item’s documentation and source in Markdown.
+    </p>
+  </section>
+  <section>
+    <h2>Contribute</h2>
+    <p>
+      Have a utility that you use across projects? Include the source, tests,
+      documentation and an example in your pull request.
+    </p>
+    <SubmitLink />
+  </section>
+</GuideLayout>

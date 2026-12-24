@@ -1,0 +1,72 @@
+---
+import GuideLayout from '../layouts/GuideLayout.astro'
+import CopyButton from '../components/CopyButton.astro'
+import { setup } from '../lib/install'
+
+const add = 'npx jsrepo add withHistory'
+const update = 'npx jsrepo update withHistory'
+const home = import.meta.env.BASE_URL
+---
+
+<GuideLayout
+  title="Setup"
+  description="Use jsrepo to add files from the registry, or copy the source directly. Both methods let you edit the files in your project."
+>
+  <section>
+    <h2>1. Connect the registry</h2>
+    <p>Run this command once from your project root.</p>
+    <div class="command">
+      <code>{setup}</code>
+      <CopyButton text={setup} label="Copy setup command" />
+    </div>
+    <p>
+      By default, jsrepo puts the files in <code>src/reatom</code>. You can
+      change the paths in <code>jsrepo.config.ts</code>.
+    </p>
+  </section>
+  <section>
+    <h2>2. Add a reusable</h2>
+    <p>
+      Try <a href={home + 'withHistory/'}>withHistory</a> or use another name
+      from the <a href={home}>catalog</a>.
+    </p>
+    <div class="command">
+      <code>{add}</code>
+      <CopyButton text={add} label="Copy add command" />
+    </div>
+    <p>
+      Use <code>--with test</code>, <code>--with doc</code> or{' '}
+      <code>--with example</code> to include those files.
+    </p>
+  </section>
+  <section id="without-jsrepo">
+    <h2>Without jsrepo</h2>
+    <p>
+      Open the Source tab on an item page. Copy each file into your project and
+      adjust the imports. For the original paths, dependencies and version
+      comments, use the item’s JSON file, such as{' '}
+      <a href={home + 'withHistory.json'}>withHistory.json</a>.
+    </p>
+    <p>
+      For an agent, select <strong>Without jsrepo</strong> under{' '}
+      <strong>Copy for agent</strong> on the item page. The instructions include
+      the source URL and how to get related files.
+    </p>
+  </section>
+  <section>
+    <h2>Update a copy</h2>
+    <p>
+      If you kept the original code, run this command to review the changes
+      before you apply them.
+    </p>
+    <div class="command">
+      <code>{update}</code>
+      <CopyButton text={update} label="Copy update command" />
+    </div>
+    <p>
+      If you edited the file, follow the{' '}
+      <a href={home + 'withHistory.md'}>merge instructions for withHistory</a>{' '}
+      to keep your changes.
+    </p>
+  </section>
+</GuideLayout>

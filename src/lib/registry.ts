@@ -20,9 +20,6 @@ const tested: Versions | undefined = existsSync('.var/versions.json')
   ? JSON.parse(readFileSync('.var/versions.json', 'utf8'))
   : undefined
 
-export const registryUrl = 'https://reatom.github.io/reusables'
-export const install = (name: string) => `npx jsrepo add ${registryUrl}/${name}`
-
 /** The versions that pass: `1000.15.2 – 1001.3.0`, or a list when one fails. */
 function versionRange(name: string) {
   const results = tested?.items[name]

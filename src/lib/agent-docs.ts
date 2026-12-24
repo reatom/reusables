@@ -1,8 +1,8 @@
 import registry from '../../registry.json'
+import { directSource, registryUrl as site } from './install'
 
 /** The registry as plain text, for agents: `/llms.txt` and `/<item>.md`. */
 
-const site = 'https://reatom.github.io/reusables'
 const repo = 'https://github.com/reatom/reusables'
 const files = import.meta.glob('/src/reusables/**/*.{ts,tsx,md}', {
   query: '?raw',
@@ -48,7 +48,7 @@ export const itemMarkdown = (name: string) => {
 - Level: ${item.meta.level}
 - Needs: \`@reatom/core\` 1001${item.meta.needs ? `, ${item.meta.needs}` : ''}
 ${item.registryDependencies.length ? `- Also installs: ${item.registryDependencies.map((name) => `[${name}](${site}/${name}.md)`).join(', ')}\n` : ''}${item.meta.nextCore ? `- The next release of \`@reatom/core\` has \`${item.meta.nextCore}\`, which replaces this item.\n` : ''}
-## Install
+## Install with jsrepo
 
 \`\`\`sh
 npx jsrepo add ${site}/${name}
@@ -56,6 +56,10 @@ npx jsrepo add ${site}/${name}
 
 This needs \`jsrepo\` as a dev dependency and a \`jsrepo.config.ts\`:
 \`npm install -D jsrepo && npx jsrepo init ${site}\`.
+
+## Install without jsrepo
+
+${directSource(name)}
 
 ## Update a changed copy
 
@@ -95,7 +99,7 @@ export const llmsTxt = () => {
 
 > Source files for the state manager Reatom (\`@reatom/core\` 1001). They are copied into a project, not installed as a package.
 
-Install one: \`npx jsrepo add ${site}/<name>\`. Each page below has the docs, the source, the limits and how to update a changed copy.
+With jsrepo, run \`npx jsrepo add ${site}/<name>\`. Without jsrepo, fetch \`${site}/<name>.json\` and use the entries in \`files\` with role \`file\`. Each page below includes both installation methods, source and update instructions.
 
 Reatom itself: https://reatom.dev/llms.txt
 

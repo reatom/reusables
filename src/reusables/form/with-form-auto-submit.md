@@ -41,6 +41,7 @@ profileForm.waitAutoSubmit()
 
 ### Notes
 
+- Use `@reatom/core` 1001.0.0 or later.
 - A submit waits until one that already runs has ended, also one started by
   hand. A change made during a submit is sent after it.
 - After a success the sent values become the initial values of their fields, so

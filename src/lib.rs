@@ -271,8 +271,8 @@ impl Scene for Shot {
  <g transform="translate(760 90)">{mark(&f, 0.)}</g>
  <text x="960" y="657" text-anchor="middle" font-family={FACE} font-weight="700" font-size="164" fill={INK}>"Reatom Reusables"</text>
  <g opacity={step(&f,0.5)}>
- {code("reatom.github.io/reusables",492,830,60,"#51498b")}
- <rect x="492" y="862" height="9" width={1.+935.*step(&f,1.48)} fill={MINT}/></g></g>),
+ {code("reusables.reatom.dev",600,830,60,"#51498b")}
+ <rect x="600" y="862" height="9" width={1.+719.*step(&f,1.48)} fill={MINT}/></g></g>),
         }
     }
 }

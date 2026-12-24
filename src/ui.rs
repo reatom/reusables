@@ -318,7 +318,7 @@ pub fn finish<'a>(f: &Frame, start: f32, command: &'static str) -> Svgr<'a> {
     // All three lines are necessary: `add` fails in a project without `init`.
     let lines: Vec<_> = [
         ("npm install -D jsrepo", LILAC),
-        ("npx jsrepo init https://reatom.github.io/reusables", LILAC),
+        ("npx jsrepo init https://reusables.reatom.dev", LILAC),
         (command, PAPER),
     ]
     .into_iter()
@@ -346,7 +346,7 @@ pub fn finish<'a>(f: &Frame, start: f32, command: &'static str) -> Svgr<'a> {
         </g>
         <g transform={format!("translate({} {}) scale(0.44)", LEFT, 90.)}>{mark(f, title)}</g>
         {fade(show(f, title), bold("Reatom Reusables", LEFT - 6., 440., 128, PAPER))}
-        {fade(box_in, svgr!(<rect x={LEFT} y="516" width="1350" height="238" rx="22" fill="#2f2f4b"/>))}{lines}
-        {fade(show(f, title + 0.75), text("reatom.github.io/reusables", LEFT, 860., 60, LILAC))}
+        {fade(box_in, svgr!(<rect x={LEFT} y="516" width="1200" height="238" rx="22" fill="#2f2f4b"/>))}{lines}
+        {fade(show(f, title + 0.75), text("reusables.reatom.dev", LEFT, 860., 60, LILAC))}
     </g>)
 }

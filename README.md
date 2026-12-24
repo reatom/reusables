@@ -1,6 +1,6 @@
 # Reatom Reusables films
 
-Sources of the films on the [Reatom Reusables site](https://reatom.github.io/reusables/).
+Sources of the films on the [Reatom Reusables site](https://reusables.reatom.dev/).
 This branch has no common history with `main`. Do not merge it into `main`.
 
 Each story film has the same argument. An app has a fault, code fixes it, and
@@ -29,7 +29,7 @@ the same action then works.
 the screensaver of the Reatom site.
 
 The end card shows the setup and `add` commands. They need the registry at
-`https://reatom.github.io/reusables/registry.json`. Before you publish a changed
+`https://reusables.reatom.dev/registry.json`. Before you publish a changed
 film, run the commands that it shows in an empty project.
 
 ## Published files

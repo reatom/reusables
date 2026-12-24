@@ -1,476 +1,242 @@
 ---
-import { marked } from 'marked'
-import { highlighter } from '../lib/highlighter'
 import BaseLayout from '../layouts/BaseLayout.astro'
-import Header from '../components/Header.astro'
-import Footer from '../components/Footer.astro'
-import TypeBadge from '../components/TypeBadge.astro'
 import CopyButton from '../components/CopyButton.astro'
-import Tabs from '../components/Tabs.astro'
-import CollapsibleCode from '../components/CollapsibleCode.astro'
-import Mermaid from '../components/Mermaid.astro'
-import { getAllReusables, getReusableByName } from '../lib/registry'
-import type { Reusable } from '../lib/registry'
+import Icon from '../components/Icon.astro'
+import ItemName from '../components/ItemName.astro'
+import Illustration from '../components/Illustration.astro'
+import Code from '../components/Code.astro'
+import Watch from '../components/Watch.astro'
+import { items, type Item } from '../lib/registry'
+import { directSource, install, registryUrl, setup } from '../lib/install'
+import { documentation, highlight } from '../lib/highlighter'
 
 export function getStaticPaths() {
-  return getAllReusables().map((r) => ({
-    params: { name: r.name },
-  }))
+  return items.map((item) => ({ params: { name: item.name }, props: { item } }))
 }
-
-const { name } = Astro.params
-
-// Validate name parameter to prevent injection attacks
-if (!name || !/^[a-zA-Z0-9_-]+$/.test(name)) {
-  return Astro.redirect(`${import.meta.env.BASE_URL}404`)
+interface Props {
+  item: Item
 }
-
-const reusable = getReusableByName(name)
-if (!reusable) {
-  return Astro.redirect(`${import.meta.env.BASE_URL}404`)
-}
-
-const installCommand = `npx jsrepo add github/reatom/reusables ${reusable.name}`
-
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
-// Configure marked with custom renderer for Shiki syntax highlighting
-const renderer = new marked.Renderer()
-renderer.code = function ({ text, lang }) {
-  // Mermaid fences are rendered into diagrams on the client by <Mermaid />.
-  // The definition ships as escaped text and stays visible if rendering fails.
-  if (lang === 'mermaid') {
-    return `<div class="mermaid-diagram">
-      <div class="mermaid-render"></div>
-      <pre class="mermaid-source">${escapeHtml(text)}</pre>
-    </div>`
-  }
-
-  const language = lang || 'text'
-  let codeHtml: string
-  try {
-    codeHtml = highlighter.codeToHtml(text, {
-      lang: language,
-      theme: 'github-dark',
-    })
-  } catch {
-    // Fallback if language is not supported
-    codeHtml = highlighter.codeToHtml(text, {
-      lang: 'text',
-      theme: 'github-dark',
-    })
-  }
-  return `<div class="collapsible-code">
-    <div class="code-wrapper">
-      ${codeHtml}
-      <div class="fade-overlay"></div>
-      <button class="expand-button">
-        <span class="expand-text">Show more</span>
-        <span class="collapse-text">Show less</span>
-      </button>
-    </div>
-  </div>`
-}
-
-marked.use({ renderer })
-
-// Render markdown doc to HTML with XSS protection
-// Configure marked to strip raw HTML tokens and sanitize URLs
-marked.use({
-  walkTokens(token) {
-    // Remove any raw HTML tokens to prevent XSS
-    if (token.type === 'html') {
-      token.text = ''
-      token.raw = ''
-    }
-    // Sanitize link URLs to prevent javascript: and data: URIs
-    if (token.type === 'link' || token.type === 'image') {
-      const href = token.href
-      if (href && typeof href === 'string') {
-        const lower = href.toLowerCase().trim()
-        if (
-          lower.startsWith('javascript:') ||
-          lower.startsWith('data:') ||
-          lower.startsWith('vbscript:')
-        ) {
-          token.href = ''
-        }
-      }
-    }
+const { item } = Astro.props
+const {
+  name,
+  description,
+  group,
+  level,
+  needs,
+  nextCore,
+  lines,
+  testCount,
+  versions,
+  sources,
+  doc,
+  demo,
+  example,
+  joins,
+  tests,
+} = item
+const command = install(name)
+const walkthrough =
+  name === 'withUndo'
+    ? 'undo'
+    : name === 'withDebounce'
+      ? 'debounce'
+      : undefined
+// Reserve space for each example's controls without running browser APIs at build time.
+const compact = [
+  'withReset',
+  'withLogger',
+  'withInstance',
+  'withDocumentTitle',
+  'hotWrap',
+  'withMCP',
+]
+const tall = [
+  'reatomClipboard',
+  'withFormAutoFocusOnError',
+  'withFormSavedState',
+  'withFormSubmitHandler',
+  'withUndo',
+  'setupHashUrl',
+  'tweakpane',
+]
+const prompt = `Install ${name} in this project. ${description}\nRead ${registryUrl}/${name}.md and follow the local code style.`
+const withJsrepo = `${prompt}\nIf jsrepo is not configured, run ${setup}\nRun ${command}`
+const withoutJsrepo = `${prompt}\nUse the source directly without jsrepo. ${directSource(name)}`
+const sample =
+  example?.text ??
+  (doc.text.split('**Example:**').at(1) ?? doc.text).match(
+    /```(?:ts|typescript|tsx)\n([\s\S]*?)```/,
+  )?.[1] ??
+  ''
+const usage = demo?.usage ?? sample
+const panels = [
+  { label: 'Source', files: sources },
+  {
+    label: 'Example',
+    id: 'Usage', // Keep existing links to the full example.
+    files: example ? [example] : [{ path: doc.path, text: sample }],
   },
-})
-
-let docHtml = ''
-if (reusable.doc) {
-  try {
-    docHtml = await marked.parse(reusable.doc, {
-      async: true,
-      gfm: true,
-      breaks: false,
-    })
-  } catch (error) {
-    console.error(`Failed to parse markdown for ${name}:`, error)
-    docHtml = '<p>Documentation failed to render.</p>'
-  }
-}
-
-const hasMermaid = docHtml.includes('class="mermaid-diagram"')
-
-// Determine language for example code
-function getExampleLang(reusable: Reusable) {
-  if (reusable.examplePath?.endsWith('.tsx')) return 'tsx' as const
-  return 'ts' as const
-}
-
-// Build link for registry dependencies
-function getReusableLink(depName: string): string {
-  return `${import.meta.env.BASE_URL}${depName}/`
-}
+  ...(tests.length ? [{ label: 'Tests', files: tests }] : []),
+]
 ---
 
-<BaseLayout title={reusable.name}>
-  <Header />
-  <main id="main-content" tabindex="-1">
-    <div class="container detail-page">
-      <a href={`${import.meta.env.BASE_URL}`} class="back-link">
-        &larr; All reusables
-      </a>
-
-      <div class="detail-header">
-        <h1 class="detail-title">{reusable.name}</h1>
-        <TypeBadge type={reusable.type} />
+<BaseLayout title={name} description={description} film={walkthrough}>
+  <div class="trail">
+    <a href={import.meta.env.BASE_URL}>
+      <Icon name="back" size={17} /> All reusables
+    </a>
+    <span aria-hidden="true">/</span>
+    <a href={import.meta.env.BASE_URL + '?group=' + encodeURIComponent(group)}>
+      {group}
+    </a>
+  </div>
+  <article class="page">
+    <section class="summary">
+      <div class="item-heading">
+        <Illustration name={name} />
+        <h1 class:list={{ long: name.length > 14 }}>
+          <ItemName name={name} />
+        </h1>
       </div>
-
-      <section class="install-section">
-        <h2 class="section-heading">Installation</h2>
-        <Tabs
-          tabs={[
-            { id: 'install', label: 'CLI' },
-            { id: 'source', label: 'Manual' },
-          ]}
-        >
-          <div class="tab-panel active" data-tab="install">
-            <div class="install-row">
-              <code class="install-command">{installCommand}</code>
-              <CopyButton text={installCommand} />
+      <p>{description}</p>
+      <div class="facts">
+        <span data-level={level}>{level}</span>
+        <span>{lines} lines</span>
+        {tests.length > 0 && (
+          <span>
+            {testCount} {testCount === 1 ? 'test' : 'tests'}
+          </span>
+        )}
+        {versions && <span>core {versions}</span>}
+        {needs && <span>needs {needs}</span>}
+        {nextCore && (
+          <span class="release">
+            The next release of @reatom/core includes <code>{nextCore}</code>.
+          </span>
+        )}
+      </div>
+    </section>
+    <section class="sandbox" id="live">
+      {demo && (
+        <div class="interactive">
+          <div class:list={['sectionbar', { js: !walkthrough }]}>
+            <h2 class="js">Live example</h2>
+            {walkthrough && <Watch film={walkthrough} />}
+            {joins.length > 0 && (
+              <div class="jumps js">
+                <span>Source</span>
+                {joins.map(({ line, target, id }) => (
+                  <a
+                    class="jump"
+                    href={'#line-' + id}
+                    title={target}
+                    aria-label={'Source line ' + line}
+                  >
+                    L{line}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+          <p class="hint js">{demo.hint}</p>
+          <div
+            class:list={[
+              'demo js',
+              { compact: compact.includes(name), tall: tall.includes(name) },
+            ]}
+            data-demo={demo.key}
+          >
+            <div class="loading" role="status">
+              Loading example…
             </div>
-
-            {reusable.devDependencies.length > 0 && (
-              <div class="deps-section">
-                <h3 class="deps-heading">Dependencies</h3>
-                <ul class="deps-list">
-                  {reusable.devDependencies.map((dep) => (
-                    <li class="dep-item">
-                      <code>{dep.name}</code>
-                      <span class="dep-version">{dep.version}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {reusable.registryDependencies.length > 0 && (
-              <div class="deps-section">
-                <h3 class="deps-heading">Registry dependencies</h3>
-                <ul class="deps-list">
-                  {reusable.registryDependencies.map((depName) => (
-                    <li class="dep-item">
-                      <a href={getReusableLink(depName)}>{depName}</a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </div>
-
-          <div class="tab-panel" data-tab="source" hidden>
-            <p class="manual-hint">
-              Copy the source code below and save it to the specified file path
-              in your project.
-            </p>
-            {reusable.sources.length > 0 ? (
-              reusable.sources.map((source) => (
-                <div class="source-file">
-                  <div class="source-filename">{source.path}</div>
-                  <CollapsibleCode code={source.content} lang="ts" />
-                </div>
-              ))
-            ) : (
-              <p class="no-source">No source available</p>
-            )}
-          </div>
-        </Tabs>
+        </div>
+      )}
+      <div class="usage">
+        <div class="sectionbar">
+          <h2>Usage</h2>
+          <CopyButton text={usage} label="Copy usage" />
+        </div>
+        <pre tabindex="0"><code set:html={highlight(usage,'tsx').join('\n')}/></pre>
+      </div>
+    </section>
+    <section class="install">
+      <div class="install-heading">
+        <h2>Install</h2>
+        <a href={import.meta.env.BASE_URL + 'setup/'}>Setup guide</a>
+      </div>
+      <div class="command">
+        <code>
+          {command.split(/(?<=\w\/)/).map((part, index) => (
+            <>
+              {index > 0 && <wbr />}
+              {part}
+            </>
+          ))}
+        </code>
+        <CopyButton text={command} label="Copy install command" />
+      </div>
+      <div class="agent js" role="group" aria-labelledby="agent-label">
+        <h3 id="agent-label">Copy for agent</h3>
+        <CopyButton text={withJsrepo} label="Copy for agent with jsrepo">
+          With jsrepo
+        </CopyButton>
+        <CopyButton text={withoutJsrepo} label="Copy for agent without jsrepo">
+          Without jsrepo
+        </CopyButton>
+      </div>
+    </section>
+    <div class="reading">
+      <div class="tabs">
+        {panels.map(({ label, id = label }) => (
+          <a href={'#' + id} id={'tab-' + id}>
+            {label}
+          </a>
+        ))}
+        <a href="#api" id="tab-api">
+          API
+        </a>
+      </div>
+      <script is:inline>
+        // The browser sets :target only after deferred scripts finish.
+        const fileLinks = document.querySelectorAll('.tabs a')
+        const firstFile =
+          Array.from(fileLinks).find((link) => link.hash === location.hash) ??
+          fileLinks[0]
+        firstFile.setAttribute('aria-current', 'location')
+        // If the module fails, leave plain links to all the sections.
+        document.addEventListener('DOMContentLoaded', () =>
+          firstFile.removeAttribute('aria-current'),
+        )
+      </script>
+      {panels.map(({ label, id = label, files }) => (
+        <section id={id} class="panel" aria-label={label}>
+          <h2 class="static-title">{label}</h2>
+          {files.map((file) => (
+            <div class="file">
+              <CopyButton label={'Copy ' + file.path} />
+              <Code {...file} joins={joins} />
+            </div>
+          ))}
+        </section>
+      ))}
+      <section class="panel api" id="api" aria-label="API">
+        <h2 class="static-title">API</h2>
+        <div set:html={documentation(doc.text)} />
       </section>
-
-      {docHtml && (
-        <section class="doc-section">
-          <h2 class="section-heading">Documentation</h2>
-          <div class="doc-content" set:html={docHtml} />
-        </section>
-      )}
-
-      {reusable.example && (
-        <section class="code-section">
-          <h2 class="section-heading">Example</h2>
-          <CollapsibleCode
-            code={reusable.example}
-            lang={getExampleLang(reusable)}
-          />
-        </section>
-      )}
     </div>
-  </main>
-  <Footer />
-  {hasMermaid && <Mermaid />}
+    {joins.length > 0 && (
+      <svg aria-hidden="true" id="connector">
+        {joins.map(({ target, id }) => (
+          <g data-target={target} data-id={'line-' + id}>
+            <path stroke="currentColor" fill="none" stroke-width="1.5" />
+            <circle r="3" fill="currentColor" />
+          </g>
+        ))}
+      </svg>
+    )}
+  </article>
+  <script>
+    import '../site/files'
+  </script>
 </BaseLayout>
-
-<style>
-  .detail-page {
-    padding-top: var(--space-xl);
-    padding-bottom: var(--space-2xl);
-    max-width: 800px;
-  }
-
-  .back-link {
-    display: inline-block;
-    font-size: 0.875rem;
-    color: var(--color-gray-3);
-    margin-bottom: var(--space-lg);
-  }
-
-  .back-link:hover {
-    color: var(--color-accent-light);
-  }
-
-  .detail-header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-md);
-    margin-bottom: var(--space-xl);
-    flex-wrap: wrap;
-  }
-
-  .detail-title {
-    font-size: 2rem;
-    letter-spacing: -0.02em;
-    overflow-wrap: anywhere;
-  }
-
-  .section-heading {
-    font-size: 1.125rem;
-    font-weight: 600;
-    margin-bottom: var(--space-md);
-    color: var(--color-gray-2);
-  }
-
-  .install-section {
-    margin-bottom: var(--space-xl);
-  }
-
-  .install-row {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-sm);
-    background: var(--color-bg-surface);
-    border: 1px solid var(--color-gray-5);
-    border-radius: var(--radius-md);
-    padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-md);
-    max-width: 100%;
-  }
-
-  .install-command {
-    font-family: var(--font-mono);
-    font-size: 0.875rem;
-    color: var(--color-gray-1);
-    overflow-wrap: anywhere;
-  }
-
-  .deps-section {
-    margin-top: var(--space-lg);
-  }
-
-  .deps-heading {
-    font-size: 0.875rem;
-    font-weight: 600;
-    margin-bottom: var(--space-sm);
-    color: var(--color-gray-3);
-  }
-
-  .deps-list {
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-sm);
-  }
-
-  .dep-item {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-xs);
-    background: var(--color-bg-surface);
-    border: 1px solid var(--color-gray-5);
-    border-radius: var(--radius-sm);
-    padding: 0.25rem 0.625rem;
-    font-size: 0.8125rem;
-  }
-
-  .dep-item code {
-    font-size: 0.8125rem;
-    background: none;
-    padding: 0;
-    color: var(--color-gray-1);
-  }
-
-  .dep-version {
-    color: var(--color-gray-3);
-  }
-
-  .doc-section {
-    margin-bottom: var(--space-xl);
-  }
-
-  .doc-content {
-    line-height: 1.7;
-    color: var(--color-gray-1);
-    overflow-wrap: anywhere;
-  }
-
-  .doc-content :global(h1) {
-    font-size: 1.75rem;
-    margin-top: var(--space-xl);
-    margin-bottom: var(--space-md);
-  }
-
-  .doc-content :global(h2) {
-    font-size: 1.375rem;
-    margin-top: var(--space-xl);
-    margin-bottom: var(--space-sm);
-  }
-
-  .doc-content :global(h3) {
-    font-size: 1.125rem;
-    margin-top: var(--space-lg);
-    margin-bottom: var(--space-sm);
-  }
-
-  .doc-content :global(p) {
-    margin-bottom: var(--space-md);
-  }
-
-  .doc-content :global(ul),
-  .doc-content :global(ol) {
-    margin-bottom: var(--space-md);
-    padding-left: var(--space-lg);
-  }
-
-  .doc-content :global(li) {
-    margin-bottom: var(--space-xs);
-  }
-
-  .doc-content :global(table) {
-    display: block;
-    overflow-x: auto;
-    max-width: 100%;
-    width: 100%;
-    border-collapse: collapse;
-    margin-bottom: var(--space-md);
-    font-size: 0.875rem;
-  }
-
-  .doc-content :global(th) {
-    text-align: left;
-    padding: var(--space-sm) var(--space-md);
-    border-bottom: 2px solid var(--color-gray-5);
-    color: var(--color-gray-2);
-    font-weight: 600;
-  }
-
-  .doc-content :global(td) {
-    padding: var(--space-sm) var(--space-md);
-    border-bottom: 1px solid var(--color-gray-5);
-  }
-
-  .doc-content :global(strong) {
-    color: var(--color-white);
-    font-weight: 600;
-  }
-
-  .doc-content :global(a) {
-    color: var(--color-accent-light);
-  }
-
-  .doc-content :global(a:hover) {
-    color: var(--color-white);
-  }
-
-  .code-section {
-    margin-bottom: var(--space-xl);
-  }
-
-  .source-file {
-    margin-bottom: var(--space-md);
-  }
-
-  .source-file:last-child {
-    margin-bottom: 0;
-  }
-
-  .source-filename {
-    overflow-wrap: anywhere;
-    padding: var(--space-xs) var(--space-sm);
-    background: var(--color-bg-surface);
-    border: 1px solid var(--color-gray-5);
-    border-bottom: none;
-    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-    color: var(--color-gray-3);
-    font-size: 0.75rem;
-    font-family: var(--font-mono);
-  }
-
-  .source-file :global(pre) {
-    border-radius: 0 !important;
-    margin: 0;
-  }
-
-  .source-file :global(.collapsible-code.no-collapse pre) {
-    border-radius: 0 0 var(--radius-sm) var(--radius-sm) !important;
-  }
-
-  .source-file :global(.collapsible-code .expand-button) {
-    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-  }
-
-  .no-source {
-    color: var(--color-gray-3);
-    font-size: 0.875rem;
-  }
-
-  .manual-hint {
-    color: var(--color-gray-3);
-    font-size: 0.875rem;
-    margin-bottom: var(--space-md);
-  }
-
-  @media (max-width: 640px) {
-    .detail-title {
-      font-size: 1.5rem;
-    }
-
-    .install-row {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-
-    .install-command {
-      font-size: 0.75rem;
-      word-break: break-all;
-    }
-  }
-</style>

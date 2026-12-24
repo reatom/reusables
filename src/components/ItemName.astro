@@ -1,0 +1,13 @@
+---
+interface Props {
+  name: string
+}
+const { name } = Astro.props
+---
+
+{name.split(/(?<=[a-z])(?=[A-Z])/).map((part, i) => (
+  <>
+    {i > 0 && <wbr />}
+    {part}
+  </>
+))}

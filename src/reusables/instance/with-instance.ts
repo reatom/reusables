@@ -30,4 +30,10 @@ export const withInstance =
     create: (target: T) => I,
     dispose?: (instance: I) => void,
   ): Ext<T, InstanceExt<I>> =>
-  (target) => ({ instance: reatomInstance(() => create(target), dispose) })
+  (target) => ({
+    instance: reatomInstance(
+      () => create(target),
+      dispose,
+      `${target.name}.instance`,
+    ),
+  })

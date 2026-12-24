@@ -1,4 +1,10 @@
-import { type Mock, test as viTest, vi, beforeAll } from 'vitest'
+import {
+  type Mock,
+  type TestContext,
+  test as viTest,
+  vi,
+  beforeAll,
+} from 'vitest'
 
 import type { Action, AtomLike, Unsubscribe } from '@reatom/core'
 import { clearStack, context, isAction, noop, notify, top } from '@reatom/core'
@@ -42,9 +48,8 @@ export const silentQueuesErrors = () => {
  * Reatom-specific context handling, which prevents "missed context" errors when
  * testing Reatom atoms and actions.
  *
- * > **NOTE**: the test methods (`test.skip`, `test.each` and so on) are not
- * > supported, use `viTest` export for this cases (`viTest.skip`, `viTest.each`
- * > and so on)
+ * `test.each`, `test.only`, `test.skip` and `test.todo` work too. For other
+ * Vitest methods use the `viTest` export.
  *
  * @example
  *   import { test, expect } from 'test'
@@ -60,12 +65,45 @@ export const silentQueuesErrors = () => {
  * @param fn - The test function to execute within Reatom context
  * @returns The result of the Vitest test execution
  */
-// Create the wrapped test function
-const test = ((name: string, fn: () => void | Promise<void>) =>
-  viTest(name, () => {
-    Reflect.defineProperty(fn, 'name', { value: name })
-    return context.start(fn)
-  })) as typeof viTest
+type TestFn<Args extends unknown[] = []> = (
+  ...args: Args
+) => void | Promise<void>
+
+const inContext =
+  <Args extends unknown[]>(name: string, fn: TestFn<Args>) =>
+  (...args: Args) => {
+    const run = () => fn(...args)
+    Reflect.defineProperty(run, 'name', { value: name })
+    return context.start(run)
+  }
+
+type Options = Parameters<typeof viTest>[1]
+
+// Vitest accepts the options, or a timeout, before or after the callback.
+const define =
+  (run: (...args: any[]) => void, hasCases = false) =>
+  (name: string, first: TestFn<any[]> | Options, second?: unknown) => {
+    const isFirst = typeof first === 'function'
+    const handler = (isFirst ? first : second) as TestFn<any[]>
+    const fn = inContext(name, handler)
+    // Vitest passes its test context to a callback with a parameter.
+    const callback = hasCases
+      ? fn
+      : handler?.length
+        ? (ctx: TestContext) => fn(ctx)
+        : () => fn()
+    if (isFirst) run(name, callback, second)
+    else run(name, first, callback)
+  }
+
+const test = Object.assign(define(viTest) as typeof viTest, {
+  only: define(viTest.only) as typeof viTest.only,
+  skip: define(viTest.skip) as typeof viTest.skip,
+  todo: viTest.todo,
+  // An array of cases, or a table in a template.
+  each: ((...cases: Parameters<typeof viTest.each>) =>
+    define(viTest.each(...cases), true)) as typeof viTest.each,
+})
 
 export { test, viTest, notify }
 

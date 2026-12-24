@@ -1,134 +1,105 @@
 ---
+import '../styles/global.css'
+import Icon from '../components/Icon.astro'
+import FilmMeta from '../components/FilmMeta.astro'
+import type { Film } from '../lib/films'
 interface Props {
   title?: string
   description?: string
+  film?: Film
 }
-
-const {
-  title = '@reatom/reusables',
-  description = 'A jsrepo registry of reatom state management extensions',
-} = Astro.props
-
-const pageTitle =
-  title === '@reatom/reusables' ? title : `${title} - @reatom/reusables`
+const { title, description, film } = Astro.props
+const home = import.meta.env.BASE_URL
+const current = Astro.url.pathname.replace(/\/$/, '')
+const SiteTitle = current === home.replace(/\/$/, '') ? 'h1' : 'span'
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content={description} />
-    <title>{pageTitle}</title>
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href={`${import.meta.env.BASE_URL}favicon.svg`}
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ? title+' · Reatom Reusables':'Reusables · Reatom'}</title>
+    <meta
+      name="description"
+      content={description ?? 'TypeScript source for @reatom/core'}
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
-    <style>
-      .page-wrapper {
-        display: flex;
-        flex-direction: column;
-        min-height: 100dvh;
-      }
-      .page-content {
-        flex: 1;
-      }
-    </style>
+    {film && <FilmMeta film={film} />}
+    <link rel="icon" href={home + 'favicon.svg'} />
+    <script is:inline>
+      document.documentElement.classList.add('has-js')
+      // Restore the static page if the client module fails to load.
+      document.addEventListener('DOMContentLoaded', () => {
+        const classes = document.documentElement.classList
+        if (!classes.contains('client-ready')) classes.remove('has-js')
+      })
+      try {
+        document.documentElement.dataset.scheme =
+          localStorage.getItem('scheme') || ''
+      } catch {}
+    </script>
   </head>
   <body>
-    <a class="skip-link" href="#main-content">
+    <a class="skip" href="#main">
       Skip to content
     </a>
-    <div class="page-wrapper">
-      <div class="page-content">
-        <slot />
-      </div>
-    </div>
+    <header>
+      <nav aria-label="Main">
+        <a class="brand" href={home} aria-label="Reatom Reusables index">
+          <img src={home + 'favicon.svg'} width="40" height="40" alt="" />
+          <SiteTitle>
+            <span class="wordmark">Reatom</span> Reusables
+          </SiteTitle>
+        </a>
+        <div class="nav-links">
+          <a
+            class="nav-link"
+            href={home + 'setup/'}
+            aria-current={current === home + 'setup' ? 'page' : undefined}
+          >
+            <Icon name="terminal" size={18} />
+            <span>Setup</span>
+          </a>
+          <a
+            class="nav-link"
+            href={home + 'about/'}
+            aria-current={current === home + 'about' ? 'page' : undefined}
+          >
+            <span>About</span>
+          </a>
+          <a
+            class="nav-link"
+            href="https://reatom.dev/"
+            aria-label="Reatom Docs"
+          >
+            <span>Docs</span>
+            <Icon name="external" size={16} />
+          </a>
+          <a class="nav-link" href="https://github.com/reatom/reusables">
+            <span>Repository</span>
+            <Icon name="external" size={16} />
+          </a>
+        </div>
+        <button id="theme" class="js" aria-label="Dark mode">
+          <Icon name="sun" />
+          <Icon name="moon" />
+        </button>
+      </nav>
+    </header>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <div id="toast" role="status"></div>
+    <dialog aria-label="Copy manually">
+      <form method="dialog">
+        <label>
+          Copy this text<textarea readonly></textarea>
+        </label>
+        <button>Close</button>
+      </form>
+    </dialog>
+    <script>
+      import '../site/client'
+    </script>
   </body>
 </html>
-
-<style is:global>
-  @import '../styles/global.css';
-</style>
-
-<script>
-  function addCopyButtons() {
-    document.querySelectorAll('pre').forEach((pre) => {
-      if (pre.querySelector('.copy-button')) return
-      if (pre.closest('.mermaid-diagram')) return
-
-      const button = document.createElement('button')
-      button.className = 'copy-button'
-      button.textContent = 'Copy'
-      button.setAttribute('aria-label', 'Copy code to clipboard')
-
-      button.addEventListener('click', async () => {
-        const code = pre.querySelector('code')
-        const text = code?.textContent ?? ''
-
-        try {
-          await navigator.clipboard.writeText(text)
-          button.textContent = 'Copied!'
-          button.classList.add('copied')
-
-          setTimeout(() => {
-            button.textContent = 'Copy'
-            button.classList.remove('copied')
-          }, 2000)
-        } catch {
-          button.textContent = 'Error'
-          setTimeout(() => {
-            button.textContent = 'Copy'
-          }, 2000)
-        }
-      })
-
-      pre.appendChild(button)
-    })
-  }
-
-  function initCollapsibleCode() {
-    document
-      .querySelectorAll('.collapsible-code:not([data-initialized])')
-      .forEach((container) => {
-        container.setAttribute('data-initialized', 'true')
-
-        const button = container.querySelector<HTMLElement>('.expand-button')
-        const code = container.querySelector('code')
-        const style = getComputedStyle(container)
-        const thresholdValue = style
-          .getPropertyValue('--collapse-threshold')
-          .trim()
-        const threshold = thresholdValue ? parseInt(thresholdValue) : 16
-
-        const codeText = code?.textContent || ''
-        const lineCount = (codeText.match(/\n/g) || []).length + 1
-
-        if (lineCount < threshold) {
-          container.classList.add('no-collapse')
-        }
-
-        if (button && !button.hasAttribute('data-bound')) {
-          button.setAttribute('data-bound', 'true')
-          button.addEventListener('click', () => {
-            container.classList.toggle('expanded')
-          })
-        }
-      })
-  }
-
-  addCopyButtons()
-  initCollapsibleCode()
-  document.addEventListener('astro:after-swap', () => {
-    addCopyButtons()
-    initCollapsibleCode()
-  })
-  window.addEventListener('tab-change', initCollapsibleCode)
-</script>

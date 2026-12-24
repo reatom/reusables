@@ -1,0 +1,221 @@
+---
+interface Props {
+  name: string
+}
+const { name } = Astro.props
+
+// The first color is the face, the second is the shaded edge.
+const amber = ['#ffda88', '#f39c12']
+const lilac = ['#bca4e0', '#8e8cc7']
+const mint = ['#93e7bb', '#2ecc71']
+const periwinkle = ['#c5c6de', '#6361a1']
+const sky = ['#a7d2ff', '#4a90e2']
+const violet = ['#d4b8f5', '#9b59b6']
+const art: Record<string, [string, string[]]> = {
+  reatomInstance: ['box', periwinkle],
+  reatomTimer: ['timer', lilac],
+  withHistory: ['stack', mint],
+  withInstance: ['blocks', sky],
+  withReset: ['reset', amber],
+  withUndo: ['undo', violet],
+  withDebounce: ['pulse', lilac],
+  withRefetchOn: ['reset', mint],
+  withFormAutoFocusOnError: ['focus', lilac],
+  withFormAutoSubmit: ['send', sky],
+  withFormSavedState: ['save', mint],
+  withFormSubmitHandler: ['cursor', lilac],
+  withFormUnsavedWarning: ['warning', amber],
+  setupHashUrl: ['hash', violet],
+  setupStorybookUrl: ['route', sky],
+  reatomClipboard: ['clipboard', amber],
+  reatomThemePreference: ['theme', lilac],
+  withDocumentTitle: ['title', lilac],
+  withResizeObserver: ['resize', mint],
+  hotWrap: ['pulse', violet],
+  withReact: ['blocks', lilac],
+  tweakpane: ['sliders', amber],
+  withLogger: ['log', mint],
+  withMCP: ['route', periwinkle],
+  fetchAbortProbe: ['stop', violet],
+  storyFrame: ['stack', periwinkle],
+  test: ['check', lilac],
+}
+const [shape, [face, edge]] = art[name] ?? ['box', sky]
+const paper = '#fdfdff'
+const ink = '#151134'
+const symbols: Record<string, string> = {
+  pulse: 'M20 33h7l4-13 6 22 4-13 3 4h6',
+  focus: 'M24 28v-6h6m10 0h6v6m0 7v6h-6m-10 0h-6v-6m11-8v5m0 4v.2',
+  cursor: 'M29 21v21l5-6 4 7 4-2-4-7h8z',
+  hash: 'M32 21l-4 21m13-21-4 21M25 28h20m-21 7h20',
+  route: 'M26 41v-9q0-6 6-6h11m-5-5 5 5-5 5M38 36l6 6m0-6-6 6',
+  title: 'M26 27v-5h18v5m-9-5v19m-5 0h10',
+  resize: 'M25 31V21h10m-10 0 8 8m12 3v10H35m10 0-8-8',
+  sliders:
+    'M24 25h6m5 0h11m-22 7h13m5 0h4m-22 7h4m5 0h13M30 22v6h5v-6zm7 7v6h5v-6zm-9 7v6h5v-6z',
+  log: 'M25 23l8 7-8 7m10 2h10',
+  stop: 'M31 21h8l6 6v9l-6 6h-8l-6-6v-9zM30 31.5h10',
+}
+---
+
+<svg
+  class="art"
+  viewBox="0 0 72 64"
+  aria-hidden="true"
+  fill={face}
+  stroke={ink}
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  {shape === 'box' && (
+    <>
+      <path d="M9 19 36 5l27 14v28L36 61 9 47Z" fill={ink} />
+      <path d="M9 18 36 4l27 14-27 14Z" />
+      <path d="M9 18v27l27 14V32Z" />
+      <path d="M36 32v27l27-14V18Z" fill={edge} />
+      <path d="m19 13 27 14v10l7-4V23L26 9Z" fill={paper} />
+      <path d="m15 36 9 5m-9-1 6 3" />
+    </>
+  )}
+  {shape === 'timer' && (
+    <g transform="rotate(13 36 32)">
+      <path d="M31 16V6h10v10M49 19l6-8 6 5-6 8" fill={edge} />
+      <rect x="28" y="2" width="16" height="6" rx="2" />
+      <circle cx="38" cy="37" r="23" fill={ink} />
+      <circle cx="35" cy="36" r="23" />
+      <circle cx="35" cy="36" r="17" fill={paper} />
+      <path d="M35 19v17l15-8a17 17 0 0 0-15-9Z" fill={edge} />
+      <path d="M22 36h2m22 0h2m-13 11v2M35 36l9-10" />
+      <circle cx="35" cy="36" r="2" fill={ink} />
+    </g>
+  )}
+  {shape === 'stack' && (
+    <g transform="translate(0 1)">
+      {[22, 11, 0].map((y) => (
+        <g transform={`translate(0 ${y})`}>
+          <path d="M7 19v5l29 14 29-14v-5" fill={edge} />
+          <path d="M7 19 36 4l29 15-29 15Z" fill={y === 11 ? paper : face} />
+        </g>
+      ))}
+      <ellipse cx="36" cy="19" rx="10" ry="5" fill={paper} />
+      <path d="m36 16-1 3 5 1" fill="none" />
+    </g>
+  )}
+  {shape === 'blocks' &&
+    [
+      [0, 0],
+      [28, 0],
+      [14, -22],
+    ].map(([x, y]) => (
+      <g transform={`translate(${x} ${y})`}>
+        <path d="m7 34 15-8 15 8-15 8z" fill={paper} />
+        <path d="M7 34v16l15 8V42z" />
+        <path d="M22 42v16l15-8V34z" fill={edge} />
+      </g>
+    ))}
+  {shape === 'reset' && (
+    <g transform="rotate(-16 36 32)">
+      {[4, 0].map((y) => (
+        <path
+          transform={`translate(0 ${y})`}
+          fill={y ? ink : face}
+          d="M14 21V7l7 6A24 24 0 1 1 12 38l11-3a13 13 0 1 0 6-14l7 6H14Z"
+        />
+      ))}
+      <path d="M39 12q14 2 17 16" stroke={paper} fill="none" stroke-width="3" />
+    </g>
+  )}
+  {shape === 'undo' && (
+    <g transform="rotate(-10 36 32)">
+      {[5, 0].map((y) => (
+        <path
+          transform={`translate(0 ${y})`}
+          fill={y ? edge : face}
+          d="M6 26 33 5v13c22 1 30 11 30 35-7-13-15-18-30-17v13Z"
+        />
+      ))}
+      <path d="m14 26 14-11" stroke={paper} stroke-width="3" />
+    </g>
+  )}
+  {shape === 'save' && (
+    <g transform="rotate(9 36 32)">
+      <path d="M12 8h42l9 9v42H12z" fill={edge} />
+      <path d="M10 6h41l9 9v42H10z" />
+      <path d="M20 6h26v17H20z" fill={ink} />
+      <path d="M36 6h7v13h-7zM18 57V31h34v26z" fill={paper} />
+      <path d="M24 39h21m-21 7h15" />
+    </g>
+  )}
+  {shape === 'send' && (
+    <g>
+      <path d="M6 27 66 8 44 59 31 44 21 51l2-16z" fill={ink} />
+      <path d="M5 25 66 6 43 56 30 41 21 49l2-16z" />
+      <path d="M23 33 66 6 30 41l-9 8z" fill={edge} />
+      <path d="M5 25 66 6 23 33z" fill={paper} />
+      <path d="M5 43l9-5M9 55l5-3" />
+    </g>
+  )}
+  {shape === 'warning' && (
+    <g transform="rotate(6 36 32)">
+      {[3, 0].map((y) => (
+        <path
+          transform={`translate(0 ${y})`}
+          d="M31 9q5-8 10 0l24 40q4 7-5 7H12q-9 0-5-7Z"
+          fill={y ? ink : face}
+        />
+      ))}
+      <path d="M33 24h6l-1 14h-4z" fill={ink} />
+      <circle cx="36" cy="46" r="2.5" fill={ink} />
+      <path d="M16 43 31 18" stroke={paper} stroke-width="3" />
+    </g>
+  )}
+  {shape === 'clipboard' && (
+    <g transform="rotate(-10 36 32)">
+      <rect x="17" y="10" width="42" height="49" rx="4" fill={edge} />
+      <rect x="14" y="8" width="42" height="49" rx="4" />
+      <path d="M20 15h30v36H20z" fill={paper} />
+      <path d="M25 9h5a5 5 0 0 1 10 0h5v10H25z" />
+      <path d="M26 27h18m-18 6h18m-18 6h11" />
+    </g>
+  )}
+  {shape === 'theme' && (
+    <g transform="rotate(-12 36 32)">
+      <circle cx="38" cy="34" r="25" fill={edge} />
+      <circle cx="35" cy="31" r="25" />
+      <path d="M35 6a25 25 0 0 1 0 50Z" fill={ink} />
+      <path
+        d="m49 18 2 7 6 2-6 2-2 7-2-7-6-2 6-2Z"
+        fill={paper}
+        stroke={paper}
+      />
+      <path d="M35 21a10 10 0 0 0 0 20z" fill={paper} />
+      <path d="M16 31h4m-1-10 4 3m-4 17 4-3m4-23 2 3m-2 29 2-3" />
+    </g>
+  )}
+  {shape === 'check' && (
+    <g transform="rotate(12 36 32)">
+      <path d="M26 7v19L10 51Q6 59 17 59h38q11 0 7-8L46 26V7Z" fill={edge} />
+      <path d="M24 5v19L8 49Q4 57 15 57h38q11 0 7-8L44 24V5Z" fill={paper} />
+      <path d="M18 33q8-5 17 0t16 0l9 16Q64 57 53 57H15Q4 57 8 49Z" />
+      <rect x="20" y="4" width="28" height="7" rx="3" />
+      <path d="m27 43 5 5 10-10" fill="none" stroke-width="3" />
+      <circle cx="31" cy="20" r="2" />
+      <circle cx="38" cy="26" r="3" />
+    </g>
+  )}
+  {symbols[shape] && (
+    <g transform="rotate(-9 36 32)">
+      <rect x="13" y="10" width="50" height="49" rx="7" fill={edge} />
+      <rect x="10" y="6" width="50" height="49" rx="7" />
+      <path d="M16 12h1m4 0h1m4 0h1" stroke-width="2.5" />
+      <path
+        d={symbols[shape]}
+        fill={
+          ['pulse', 'focus', 'log', 'route'].includes(shape) ? 'none' : paper
+        }
+        stroke-width="2.6"
+      />
+    </g>
+  )}
+</svg>

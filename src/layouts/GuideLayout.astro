@@ -1,0 +1,73 @@
+---
+import BaseLayout from './BaseLayout.astro'
+import Icon from '../components/Icon.astro'
+
+interface Props {
+  title: string
+  description: string
+}
+const { title, description } = Astro.props
+---
+
+<BaseLayout title={title} description={description}>
+  <article class="guide">
+    <a class="back" href={import.meta.env.BASE_URL}>
+      <Icon name="back" size={17} /> All reusables
+    </a>
+    <h1>{title}</h1>
+    <p>{description}</p>
+    <slot />
+  </article>
+</BaseLayout>
+
+<style>
+  .guide {
+    max-width: 780px;
+    margin: auto;
+    padding-top: 24px;
+    overflow-wrap: anywhere;
+  }
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .back:hover {
+    color: var(--accent);
+  }
+  h1 {
+    margin: 20px 0 12px;
+    font-size: clamp(32px, 5vw, 46px);
+    line-height: 1.15;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .guide > p {
+    color: var(--text);
+    font-size: 18px;
+  }
+  .guide :global(section) {
+    border-top: 1px solid var(--hair);
+    margin-top: 28px;
+    padding-top: 24px;
+  }
+  .guide :global(section p) {
+    color: var(--text);
+    margin-top: 10px;
+    line-height: 1.65;
+  }
+  .guide :global(section a) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .guide :global(section a:hover) {
+    color: var(--ink);
+  }
+  .guide :global(p code) {
+    font-size: 0.88em;
+  }
+</style>

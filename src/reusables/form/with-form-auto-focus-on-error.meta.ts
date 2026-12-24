@@ -3,6 +3,13 @@ import type { RegistryItem } from 'jsrepo'
 export const withFormAutoFocusOnError = {
   name: 'withFormAutoFocusOnError',
   type: 'reatom:extension',
+  description:
+    'Moves the focus to the first invalid field after a failed submit.',
+  categories: ['forms'],
+  meta: {
+    level: 'stable',
+    keywords: 'focus error, invalid field, validation, accessibility',
+  },
   files: [
     { path: './with-form-auto-focus-on-error.ts' },
     { path: './with-form-auto-focus-on-error.md', role: 'doc' },

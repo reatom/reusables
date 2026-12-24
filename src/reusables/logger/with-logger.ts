@@ -50,7 +50,8 @@ export const withLogger = (logger: LoggerFn = consoleLogger): GenericExt =>
     logger({
       name: target.name,
       params,
-      result,
+      // An action returns the list of its calls in this tick to a middleware.
+      result: isAction(target) ? result.at(-1).payload : result,
       timestamp: Date.now(),
     })
 

@@ -3,6 +3,12 @@ import type { RegistryItem } from 'jsrepo'
 export const withFormAutoSubmit = {
   name: 'withFormAutoSubmit',
   type: 'reatom:extension',
+  description: 'Submits a form after its values stop changing.',
+  categories: ['forms'],
+  meta: {
+    level: 'stable',
+    keywords: 'autosave, save automatically, debounce, submit without button',
+  },
   files: [
     { path: './with-form-auto-submit.ts' },
     { path: './with-form-auto-submit.md', role: 'doc' },

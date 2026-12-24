@@ -1,4 +1,4 @@
-import { action, type Action, type Form } from '@reatom/core'
+import { action, type Action, type FormAtom } from '@reatom/core'
 
 interface PreventableEvent {
   preventDefault(): void
@@ -33,7 +33,7 @@ interface FormSubmitHandlerExt {
  */
 export const withFormSubmitHandler =
   ({ requireDirty }: FormSubmitHandlerConfig = {}) =>
-  <T extends Form<any>>(form: T): FormSubmitHandlerExt => ({
+  <T extends FormAtom<any, any, any>>(form: T): FormSubmitHandlerExt => ({
     handleSubmit: action((event?: PreventableEvent) => {
       event?.preventDefault()
       if (requireDirty && !form.focus().dirty) {

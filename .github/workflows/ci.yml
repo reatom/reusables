@@ -20,8 +20,11 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The version line of each published file needs the history.
+          fetch-depth: 0
 
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
 
       - name: Lint GitHub configuration
         run: mise run lint
@@ -41,26 +44,14 @@ jobs:
       - name: Run tests
         run: pnpm test
 
+      - name: Test on several core versions
+        run: pnpm test:versions
+
       - name: Build registry and website
         run: pnpm build
 
       - name: Test built website
         run: pnpm test:site
-
-      # registry.json is regenerated, not hand-edited. On PRs it may be stale
-      # (contributors don't commit it) — warn but don't block; a maintainer runs
-      # `/rebuild-registry` before merge. On main it must always be in sync.
-      - name: Verify registry is up to date
-        run: |
-          if git diff --exit-code registry.json; then
-            exit 0
-          fi
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            echo "::warning::registry.json is out of date. A maintainer should comment /rebuild-registry on this PR before merge."
-            exit 0
-          fi
-          echo "::error::registry.json is out of date on $GITHUB_REF_NAME. It must be rebuilt (pnpm jsrepo:build) and committed."
-          exit 1
 
   deploy:
     needs: ci
@@ -78,11 +69,20 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The version line of each published file needs the history.
+          fetch-depth: 0
 
-      - uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Test on several core versions
+        run: pnpm test:versions
 
       - name: Build Astro site
         run: pnpm build

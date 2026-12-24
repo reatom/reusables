@@ -24,10 +24,38 @@ the Remotion project, so one install and one lockfile cover both projects.
 
 ## Adding or changing a reusable
 
-Each item lives under `src/reusables/<group>/` with its implementation, doc,
-tests, example, and `.meta.ts` registration. Use `.browser.test.ts` or
-`.node.test.ts` when a test needs a specific runtime. Other `.test.ts` files
-run in both Node and Chromium.
+```sh
+pnpm new withExample forms
+```
+
+makes a folder in `src/reusables/` with all files of an item:
+
+| File                      | What it is for                                                   |
+| ------------------------- | ---------------------------------------------------------------- |
+| `with-example.ts`         | The source that users copy                                       |
+| `with-example.md`         | The docs on the site and for agents                              |
+| `with-example.test.ts`    | The tests. `.browser.test.ts` and `.node.test.ts` run only there |
+| `with-example.example.ts` | One real use                                                     |
+| `with-example.demo.tsx`   | The live demo on the site, see `src/site/demo.ts`                |
+| `with-example.meta.ts`    | Description, group, level and search words                       |
+
+Groups: `state`, `async`, `forms`, `routing`, `browser`, `react`, `tools`,
+`testing`. The site, the registry, `llms.txt` and the page for agents are made
+from these files.
+
+### Levels
+
+- `experimental`: a new item. Its API can change.
+- `stable`: it has tests in Node and Chromium and a live demo, and two separate
+  projects use it. A maintainer who is not the author agrees.
+- `replaced`: a release of `@reatom/core` has the feature. The page names it.
+  When the feature is in core but not yet released, set `meta.nextCore`.
+
+### Core versions
+
+`pnpm test:versions` runs all tests on each version in
+`.config/core-versions.json` and writes `.var/versions.json`, which the site
+shows. An item may fail on an old version. It must pass on the newest one.
 
 Before opening a PR:
 
@@ -58,17 +86,14 @@ promo. See [the video README](remotion/README.md).
 
 ## Generated registry
 
-`pnpm build` regenerates `registry.json` before building the site, so new
-items appear locally without a separate command. Do not hand-edit or commit
-`registry.json` in a PR. It changes across parallel contributions.
+The registry is built from the `.meta.ts` files and is not in git. `pnpm dev`,
+`pnpm typecheck` and `pnpm build` run `pnpm jsrepo:build` first, which writes:
 
-CI warns when the committed registry is stale on a pull request. Before
-merging, a maintainer comments `/rebuild-registry` to regenerate and commit it
-on the PR branch. Update the branch from `main` first. For forks, contributors
-must run `pnpm jsrepo:build` and commit the result themselves because the
-maintainer workflow cannot push to a fork.
+- `registry.json`, which the site build reads
+- `public/*.json`, which is published with the site and which users install from
 
-On `main`, CI requires the committed registry to match the generated output.
+To try an unpublished item in another project, run `pnpm dev` and use
+`http://localhost:4321/reusables` as the registry address.
 
 ## Dependency updates
 
@@ -89,6 +114,6 @@ The video project uses its own `.config/`. GitHub configuration stays in
 
 Builds, caches, screenshots, and rendered video live in `.var/`. The install
 script links Astro's required `.astro` directory to `.var/astro`. The generated
-`registry.json` stays at the root for jsrepo consumers.
+registry is the exception: see above.
 
 Run `mise run lint` to lint workflows and Dependabot with pinned jactionlint.

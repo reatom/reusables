@@ -1,0 +1,189 @@
+---
+import Icon from './Icon.astro'
+import { films, type Film } from '../lib/films'
+import { registryUrl } from '../lib/install'
+
+interface Props {
+  film: Film
+}
+const { film } = Astro.props
+const { headline } = films[film]
+// Never include search terms, filters or the current source tab in shared links.
+const url = new URL(Astro.url.pathname + '#watch', registryUrl).href
+const post = new URLSearchParams({ text: headline, url })
+const destinations = [
+  ['X', 'https://x.com/intent/tweet?' + post],
+  [
+    'LinkedIn',
+    'https://www.linkedin.com/sharing/share-offsite/?' +
+      new URLSearchParams({ url }),
+  ],
+  ['Telegram', 'https://t.me/share/url?' + post],
+]
+---
+
+<film-share role="group" aria-label="Share video">
+  <div class="destinations">
+    <span>Share on</span>
+    {destinations.map(([name, href]) => (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={'Share on ' + name}
+      >
+        {name}
+      </a>
+    ))}
+  </div>
+  <div class="actions">
+    <button class="copy-link">
+      <Icon name="copy" size={16} />
+      <span aria-live="polite">Copy link</span>
+    </button>
+    <a
+      href={import.meta.env.BASE_URL + 'videos/' + film + '.h264.mp4'}
+      download={'reatom-' + film + '.mp4'}
+    >
+      <Icon name="download" size={16} />
+      Download MP4
+    </a>
+    <button class="native" hidden>
+      <Icon name="share" size={16} />
+      Share video
+    </button>
+  </div>
+  <input readonly hidden value={url} aria-label="Video link" />
+  <span role="status"></span>
+</film-share>
+
+<script>
+  class FilmShare extends HTMLElement {
+    connectedCallback() {
+      const field = this.querySelector('input')!
+      const status = this.querySelector('[role=status]')!
+      const video = this.closest('dialog')!.querySelector('video')!
+      const copy = this.querySelector<HTMLButtonElement>('.copy-link')!
+      const label = copy.querySelector('span')!
+      let timeout: number
+      copy.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(field.value)
+          label.textContent = 'Copied'
+          clearTimeout(timeout)
+          timeout = window.setTimeout(
+            () => (label.textContent = 'Copy link'),
+            1800,
+          )
+        } catch {
+          field.hidden = false
+          field.select()
+        }
+      }
+      for (const link of this.querySelectorAll('a[target]'))
+        link.addEventListener('click', () => video.pause())
+
+      // Web intents can share a player link. Only the device share sheet can
+      // attach the MP4, so fetch it on request and keep it for a second tap.
+      const share = this.querySelector<HTMLButtonElement>('.native')!
+      const download = this.querySelector<HTMLAnchorElement>('a[download]')!
+      const makeFile = (blob: Blob) =>
+        new File([blob], download.download, { type: 'video/mp4' })
+      if (!navigator.canShare?.({ files: [makeFile(new Blob(['0']))] })) return
+      share.hidden = false
+      let file: File | undefined
+      share.onclick = async () => {
+        video.pause()
+        share.disabled = true
+        try {
+          if (!file) {
+            status.textContent = 'Preparing video…'
+            const response = await fetch(download.href)
+            if (!response.ok) throw new Error()
+            file = makeFile(await response.blob())
+          }
+          if (!this.isConnected) return
+          status.textContent = ''
+          await navigator.share({ files: [file] })
+        } catch (error) {
+          if (error instanceof DOMException && error.name === 'AbortError')
+            return
+          status.textContent =
+            file && navigator.userActivation?.isActive === false
+              ? 'Video ready. Tap Share video again.'
+              : 'Could not share the video. Download the MP4 to attach it.'
+        } finally {
+          share.disabled = false
+        }
+      }
+    }
+  }
+  customElements.define('film-share', FilmShare)
+</script>
+
+<style>
+  film-share,
+  .destinations,
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+  film-share {
+    padding: 10px 12px;
+    justify-content: space-between;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .destinations span {
+    margin-inline: 5px;
+  }
+  .copy-link span {
+    min-width: 4.5em;
+  }
+  [role='status']:empty {
+    position: absolute;
+  }
+  a,
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 10px;
+    border-radius: 7px;
+    color: var(--accent);
+    font-weight: 580;
+  }
+  a:hover,
+  button:hover,
+  .native {
+    background: var(--wash);
+  }
+  .native:hover {
+    background: var(--accent);
+    color: var(--paper);
+  }
+  input,
+  [role='status']:not(:empty) {
+    width: 100%;
+    padding: 4px;
+    text-align: center;
+  }
+  @media (max-width: 760px) {
+    film-share,
+    .destinations,
+    .actions {
+      justify-content: center;
+    }
+    film-share {
+      padding: 8px;
+      font-size: 13px;
+    }
+    a,
+    button {
+      padding-inline: 7px;
+    }
+  }
+</style>

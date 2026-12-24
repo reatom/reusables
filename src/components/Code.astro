@@ -1,0 +1,39 @@
+---
+import { highlight } from '../lib/highlighter'
+import type { Item } from '../lib/registry'
+interface Props {
+  text: string
+  path: string
+  joins?: Item['joins']
+}
+const { path, text, joins = [] } = Astro.props
+const lines = highlight(text, path.endsWith('tsx') ? 'tsx' : 'ts')
+const hits = joins.filter((j) => j.path === path)
+const first = Math.min(...hits.map((j) => j.line))
+const declaration = text
+  .split('\n')
+  .slice(0, first)
+  .findLastIndex((line) => /^export (?:const|function|class|let) /.test(line))
+const fold = hits.length ? Math.max(declaration, first - 13, 0) : 0
+const render = (line: string, i: number) => {
+  const n = i + 1
+  const hit = hits.find((j) => j.line === n)
+  return `<div class="line${hit ? ' hit' : ''}"${hit ? ` id="line-${hit.id}" tabindex="-1"` : ''}><span aria-hidden="true">${n}</span><code>${line}</code></div>`
+}
+---
+
+<div class="filename">{path}</div>
+<div class="code">
+  {fold > 0 && (
+    <details>
+      <summary>Lines 1–{fold}</summary>
+      <div set:html={lines.slice(0, fold).map(render).join('')} />
+    </details>
+  )}
+  <div
+    set:html={lines
+      .slice(fold)
+      .map((line, i) => render(line, i + fold))
+      .join('')}
+  />
+</div>

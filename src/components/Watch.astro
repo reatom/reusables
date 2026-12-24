@@ -1,0 +1,234 @@
+---
+import Icon from './Icon.astro'
+import FilmPlayer from './FilmPlayer.astro'
+import FilmShare from './FilmShare.astro'
+import { films, type Film } from '../lib/films'
+
+interface Props {
+  film: Film
+}
+const { film } = Astro.props
+const { title, seconds, description } = films[film]
+const url = import.meta.env.BASE_URL + 'videos/' + film
+---
+
+<a id="watch" class="watch" href={url + '.h264.mp4'} aria-haspopup="dialog">
+  <span class="play">
+    <Icon name="play" size={18} />
+  </span>
+  {film === 'intro' ? (
+    'Watch overview'
+  ) : (
+    <span>
+      Watch <span class="suffix">walkthrough</span>
+    </span>
+  )}
+  <time datetime={'PT' + seconds + 'S'}>0:{Math.round(seconds)}</time>
+</a>
+<template>
+  <dialog class="film" aria-label={title} aria-describedby="film-description">
+    <form method="dialog">
+      <strong>{title}</strong>
+      <button aria-label="Close video">
+        <Icon name="close" />
+      </button>
+    </form>
+    <p id="film-description" class="sr">
+      {description}
+    </p>
+    <FilmPlayer film={film} />
+    <FilmShare film={film} />
+  </dialog>
+</template>
+
+<script>
+  // Keep the poster and both encodes out of the initial page request.
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.watch')) {
+    function openFilm(play: boolean) {
+      if (document.querySelector('.film[open]')) return
+      const template = link.nextElementSibling as HTMLTemplateElement
+      const content = document.importNode(template.content, true)
+      const dialog = content.querySelector('dialog')!
+      const video = dialog.querySelector('video')!
+      document.body.append(dialog)
+      dialog.onclose = () => {
+        video.pause()
+        dialog.remove()
+        if (location.hash === '#watch')
+          history.replaceState(
+            history.state,
+            '',
+            location.pathname + location.search,
+          )
+      }
+      dialog.onclick = (event) => {
+        if (event.target === dialog) dialog.close()
+      }
+      dialog.showModal()
+      // Native controls stay available if the browser blocks playback.
+      if (play) void video.play().catch(() => {})
+    }
+    link.onclick = (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+        return
+      event.preventDefault()
+      openFilm(true)
+    }
+    function openSharedFilm() {
+      if (location.hash !== '#watch') return
+      link.focus({ preventScroll: true })
+      openFilm(false)
+    }
+    openSharedFilm()
+    window.addEventListener('hashchange', openSharedFilm)
+  }
+</script>
+
+<style>
+  .watch {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--wash);
+    color: var(--accent);
+    padding: 0 11px 0 9px;
+    min-height: 38px;
+    border-radius: 8px;
+    font-weight: 580;
+    font-size: 14px;
+    white-space: nowrap;
+    transition:
+      background-color 160ms,
+      color 160ms,
+      transform 120ms;
+  }
+  .watch :global(svg) {
+    background: currentColor;
+    border-radius: 50%;
+    padding: 4px;
+    fill: var(--paper);
+    stroke: var(--paper);
+  }
+  .watch time {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    padding-left: 7px;
+    border-left: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  }
+  .watch:is(:hover, :focus-visible) {
+    background: var(--accent);
+    color: var(--paper);
+  }
+  .watch:is(:hover, :focus-visible) :global(svg) {
+    fill: var(--accent);
+    stroke: var(--accent);
+    animation: pulse 420ms ease-out;
+  }
+  @keyframes pulse {
+    40% {
+      transform: scale(1.16);
+      box-shadow: 0 0 0 3px #ffffff38;
+    }
+    100% {
+      transform: scale(1);
+      box-shadow: 0 0 0 7px transparent;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .watch {
+      --badge-pop-dur: 500ms;
+      --badge-pop-ease: cubic-bezier(0.34, 1.36, 0.64, 1);
+      --shimmer-dur: 1000ms;
+      --shimmer-band: 400%;
+      --shimmer-ease: linear;
+      background-image: linear-gradient(
+        110deg,
+        transparent 43%,
+        light-dark(#fff, #ffffff24) 50%,
+        transparent 57%
+      );
+      background-size: var(--shimmer-band) 100%;
+      background-repeat: no-repeat;
+      animation: t-shimmer var(--shimmer-dur) var(--shimmer-ease) 150ms;
+    }
+    .watch .play {
+      animation: play-in var(--badge-pop-dur) var(--badge-pop-ease) 150ms
+        backwards;
+    }
+    @keyframes play-in {
+      from {
+        transform: scale(0.55);
+      }
+      to {
+        transform: scale(1);
+      }
+    }
+    @keyframes t-shimmer {
+      0% {
+        background-position: 100% 0;
+      }
+      100% {
+        background-position: 0% 0;
+      }
+    }
+    .watch:active {
+      transform: scale(0.97);
+    }
+  }
+  :global(html:has(.film[open])) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+  .film {
+    width: min(94%, 960px);
+    max-height: 96dvh;
+    padding: 0;
+    background: var(--paper);
+    border: 1px solid var(--hair);
+    border-radius: 14px;
+    box-shadow: 0 16px 70px #08082255;
+  }
+  .film::backdrop {
+    background: #12112cc9;
+  }
+  .film form {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 10px 6px 16px;
+  }
+  .film form button {
+    width: 40px;
+    min-height: 40px;
+    border-radius: 7px;
+  }
+  .film form button:hover {
+    background: var(--wash);
+  }
+  .film :global(video) {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: max(140px, 96dvh - 116px);
+    background: #101121;
+  }
+  @container (max-width: 430px) {
+    .suffix {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+  }
+  @media (max-width: 600px) {
+    .watch {
+      gap: 5px;
+      padding-inline: 6px;
+      font-size: 13px;
+    }
+    .watch time {
+      padding-left: 4px;
+    }
+  }
+</style>

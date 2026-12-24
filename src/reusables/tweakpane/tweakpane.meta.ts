@@ -3,6 +3,12 @@ import type { RegistryItem } from 'jsrepo'
 export const tweakpane = {
   name: 'tweakpane',
   type: 'reatom:integration',
+  description: 'Shows atoms and actions in a Tweakpane panel.',
+  categories: ['tools'],
+  meta: {
+    level: 'stable',
+    keywords: 'gui, controls, debug panel, sliders, tune',
+  },
   files: [
     {
       path: '.',

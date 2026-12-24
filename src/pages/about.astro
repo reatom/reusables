@@ -1,0 +1,116 @@
+---
+import SubmitLink from '../components/SubmitLink.astro'
+import GuideLayout from '../layouts/GuideLayout.astro'
+const home = import.meta.env.BASE_URL
+---
+
+<GuideLayout
+  title="About Reatom Reusables"
+  description="Reatom Reusables is a collection of TypeScript files you can copy into a Reatom project and edit alongside your own code."
+>
+  <section>
+    <h2>Try an example</h2>
+    <p>
+      Open <a href={home + 'withHistory/'}>withHistory</a> and change the
+      counter. Watch the list of previous values grow. Select the line number to
+      see which code records each change.
+    </p>
+    <p>
+      For a browser example, try{' '}
+      <a href={home + 'reatomClipboard/'}>reatomClipboard</a>. It tracks whether
+      a copy succeeded or failed.
+    </p>
+  </section>
+  <section>
+    <h2>Learn more</h2>
+    <p>
+      Start with the <a href="https://reatom.dev/">Reatom documentation</a> for
+      atoms and actions. The <a href={home + 'llms.txt'}>agent index</a> links
+      to each item’s documentation and source in Markdown.
+    </p>
+  </section>
+  <section id="faq" aria-labelledby="faq-heading">
+    <h2 id="faq-heading">Frequently asked questions</h2>
+    <details open>
+      <summary>How does this work?</summary>
+      <p>
+        Follow the <a href={home + 'setup/'}>setup guide</a> to connect jsrepo
+        to the registry. It copies the TypeScript files and their dependencies
+        into your project. You can edit the files and review updates before you
+        apply them. The first line of each file records its original version.
+      </p>
+    </details>
+    <details>
+      <summary>Do I have to use jsrepo?</summary>
+      <p>
+        No. Open a reusable and copy the files from the Source tab. The{' '}
+        <a href={home + 'setup/#without-jsrepo'}>manual setup instructions</a>{' '}
+        explain how to check dependencies and adjust imports.
+      </p>
+    </details>
+    <details>
+      <summary>Can I include tests and examples?</summary>
+      <p>
+        Yes. Add <code>--with test</code>, <code>--with example</code> or{' '}
+        <code>--with doc</code> to the add command. For example,{' '}
+        <code>npx jsrepo add withHistory --with test</code> includes the tests
+        for <a href={home + 'withHistory/'}>withHistory</a>.
+      </p>
+    </details>
+    <details>
+      <summary>What makes a good reusable?</summary>
+      <p>
+        Pick one task that comes up in several projects. Keep the source small
+        enough to read and adapt. Include tests and an example that shows when
+        to use it.
+      </p>
+    </details>
+    <details>
+      <summary>Can I contribute?</summary>
+      <p>
+        Yes. Open a pull request with your source, tests, documentation, example
+        and live demo. The contribution guide lists the files and checks.
+      </p>
+    </details>
+    <SubmitLink />
+  </section>
+</GuideLayout>
+
+<style>
+  #faq {
+    scroll-margin-top: 20px;
+  }
+  details {
+    border-bottom: 1px solid var(--hair);
+  }
+  summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+    cursor: pointer;
+    font-weight: 550;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::after {
+    content: '+';
+    color: var(--accent);
+    font: 20px/1 var(--mono);
+  }
+  details[open] summary::after {
+    content: '−';
+  }
+  summary:hover {
+    color: var(--accent);
+  }
+  #faq p {
+    margin: 0 0 18px;
+  }
+  #faq :global(> a) {
+    margin-top: 12px;
+  }
+</style>

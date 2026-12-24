@@ -5,6 +5,7 @@ import { defineConfig } from 'astro/config'
 export default defineConfig({
   site: 'https://reatom.github.io',
   base: '/reusables/',
+  devToolbar: { enabled: false },
   outDir: './.var/site',
   cacheDir: './.var/astro-cache',
   vite: { cacheDir: '.var/vite' },

@@ -1,20 +1,24 @@
-import { defineConfig, type RegistryItem } from 'jsrepo'
-import { repository } from 'jsrepo/outputs'
+import { defineConfig, type Output, type RegistryItem } from 'jsrepo'
+import { distributed, repository } from 'jsrepo/outputs'
+import { execFileSync } from 'node:child_process'
 import { readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const homepage = 'https://reatom.github.io/reusables'
 const items = await loadRegistryItems(path.join(rootDir, 'src', 'reusables'))
 
 export default defineConfig({
   registry: {
     name: '@reatom/reusables',
-    homepage: 'https://v1000.reatom.dev',
+    homepage: 'https://reatom.dev',
     bugs: 'https://github.com/reatom/reusables/issues',
     items,
-    outputs: [repository()],
-    excludeDeps: ['@reatom/core', '@reatom/react'],
+    // `registry.json` feeds the site build. `public/*.json` is published with the
+    // site and is what users install from. Both are generated and gitignored.
+    outputs: [repository(), published('./public')],
+    excludeDeps: ['@reatom/core'],
     defaultPaths: {
       'reatom:utility': 'src/reatom',
       'reatom:factory': 'src/reatom',
@@ -23,6 +27,66 @@ export default defineConfig({
     },
   },
 })
+
+/**
+ * The `distributed` output with a first line in each source file. It names the
+ * item and the commit of its last change, so a copy in a project tells which
+ * version it is.
+ */
+function published(dir: string): Output {
+  const output = distributed({ dir })
+  return {
+    ...output,
+    output: (result, options) =>
+      output.output(
+        {
+          ...result,
+          items: result.items.map((item) => ({
+            ...item,
+            files: item.files.map((file) =>
+              file.role === 'file'
+                ? { ...file, content: `${versionLine(item)}\n${file.content}` }
+                : file,
+            ),
+          })),
+        },
+        options,
+      ),
+  }
+}
+
+function versionLine(item: { name: string; basePath?: string }): string {
+  const source = items.find(({ name }) => name === item.name)!
+  const paths = source.files.map((file) => file.path)
+  const commit = execFileSync(
+    'git',
+    [
+      'log',
+      '-1',
+      '--format=%h',
+      '--abbrev=9',
+      '--',
+      ...paths,
+      ':!*.meta.ts',
+      ':!*.demo.tsx',
+    ],
+    { cwd: rootDir, encoding: 'utf8' },
+  ).trim()
+  return `// ${homepage}/${item.name} ${commit || 'local'}`
+}
+
+function assertFacts(item: RegistryItem): void {
+  const missing = [
+    !item.description && 'description',
+    !item.categories?.length && 'categories',
+    !item.meta?.keywords && 'meta.keywords',
+    !['experimental', 'stable', 'replaced'].includes(item.meta?.level ?? '') &&
+      'meta.level (experimental, stable or replaced)',
+    JSON.stringify(item).includes('TODO') && 'text in place of TODO',
+  ].filter(Boolean)
+  if (missing.length)
+    throw new Error(`${item.name} needs ${missing.join(', ')}`)
+}
 
 async function loadRegistryItems(baseDir: string): Promise<RegistryItem[]> {
   const metaFiles = (await findMetaFiles(baseDir)).sort()
@@ -40,6 +104,7 @@ async function loadRegistryItems(baseDir: string): Promise<RegistryItem[]> {
 
     for (const value of Object.values(module)) {
       if (isRegistryItem(value)) {
+        if (process.env.CI) assertFacts(value)
         items.push(resolveRegistryItemPaths(value, metaDir))
       }
     }

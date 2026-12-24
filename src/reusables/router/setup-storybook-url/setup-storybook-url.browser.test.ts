@@ -1,5 +1,5 @@
-import { atom, urlAtom } from '@reatom/core'
-import { describe, test, beforeEach, expect } from 'test'
+import { atom, notify, urlAtom } from '@reatom/core'
+import { describe, test, beforeEach, expect, vi } from 'test'
 
 import { setupStorybookUrl } from './setup-storybook-url'
 
@@ -74,5 +74,55 @@ describe('setupStorybookUrl', () => {
     frame.run(() => {
       expect(marker()).toBe('from-setup')
     })
+  })
+
+  test('accepts a path with a slash at the start', () => {
+    const frame = setupStorybookUrl('/dashboard')
+
+    frame.run(() => {
+      expect(urlAtom().origin).toBe(window.location.origin)
+      expect(urlAtom().pathname).toBe('/dashboard')
+    })
+  })
+
+  test('restores the frame URL once for each change, also after many stories', () => {
+    setupStorybookUrl()
+    const frame = setupStorybookUrl()
+    frame.run(notify)
+    const replaceState = vi.spyOn(window.history, 'replaceState')
+
+    frame.run(() => {
+      urlAtom.go('/third')
+      notify()
+    })
+
+    expect(replaceState).toHaveBeenCalledTimes(1)
+    replaceState.mockRestore()
+  })
+
+  test('keeps an address inside a query parameter', () => {
+    const frame = setupStorybookUrl('login?next=https://example.com/path')
+
+    expect(frame.run(() => urlAtom().searchParams.get('next'))).toBe(
+      'https://example.com/path',
+    )
+  })
+
+  test('a removed story does not follow links', async () => {
+    const link = document.createElement('a')
+    link.href = '/users'
+    link.addEventListener('click', (event) => event.preventDefault())
+    document.body.append(link)
+    const path = () => frame.run(() => urlAtom().pathname)
+
+    const frame = setupStorybookUrl('login')
+    link.click()
+    expect(path()).toBe('/users')
+
+    frame.run(() => urlAtom.go('/login'))
+    frame.run(() => urlAtom.init.abort())
+    link.click()
+    expect(path()).toBe('/login')
+    link.remove()
   })
 })

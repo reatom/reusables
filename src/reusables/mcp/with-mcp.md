@@ -1,6 +1,6 @@
 # withMCP
 
-Extend Reatom atoms and actions with [WebMCP](https://github.com/webmachinelearning/webmcp) tool registration so browser AI agents can invoke application behavior through typed tools.
+Extend Reatom atoms and actions with [WebMCP](https://webmachinelearning.github.io/webmcp/) tool registration so browser AI agents can invoke application behavior through typed tools.
 
 ## Overview
 
@@ -9,9 +9,9 @@ flowchart TD
     A["Reatom atom / action"] -->|".extend(withMCP(...))"| B{"isAction?"}
     B -- yes --> C["adds registerMCP method"]
     B -- no --> D["wraps with withInitHook"]
-    C -->|"registerMCP called"| E["modelContext.registerTool"]
+    C -->|"registerMCP called"| E["toolManager.registerTool"]
     D -->|"first init"| E
-    E --> F["navigator.modelContext / provided ctx"]
+    E --> F["window.toolManager / provided toolManager"]
     F --> G["AI agent calls tool"]
     G -->|"execute"| H["Reatom reactive context via wrap"]
 ```
@@ -70,7 +70,7 @@ const goodsAtom = atom(
   withMCP({
     name: 'list-goods',
     description: 'List currently available goods in the marketplace.',
-    annotations: { readOnlyHint: true },
+    annotations: { effectHint: 'none' },
   }),
 )
 
@@ -103,33 +103,37 @@ const translate = action(
 
 Returns a `.extend()` compatible extension function.
 
-| Option         | Type                              | Default                                      | Description                                             |
-| -------------- | --------------------------------- | -------------------------------------------- | ------------------------------------------------------- |
-| `name`         | `string`                          | `target.name`                                | Tool name exposed to agents.                            |
-| `description`  | `string`                          | `'Use this tool to interact with "<name>".'` | Natural language description for agent planning.        |
-| `inputSchema`  | `object`                          | —                                            | JSON Schema for the input object.                       |
-| `annotations`  | `MCPToolAnnotations`              | —                                            | Hints such as `readOnlyHint`.                           |
-| `modelContext` | `MCPModelContext`                 | `navigator.modelContext`                     | Static context override.                                |
-| `autoRegister` | `boolean`                         | `false`                                      | Register immediately during extension (actions only).   |
-| `params`       | `(input, client, target) => args` | forward `input` as first arg                 | Maps tool input to action arguments. Ignored for atoms. |
+| Option         | Type                                  | Default                                           | Description                                                                                                                       |
+| -------------- | ------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `name`         | `string`                              | `target.name`                                     | Tool name exposed to agents: 1 to 128 ASCII letters, digits, `_`, `-` or `.`. In the default name, `_` replaces other characters. |
+| `title`        | `string`                              | —                                                 | Label for the browser UI.                                                                                                         |
+| `description`  | `string`                              | `'Use this tool to interact with "<name>".'`      | Natural language description for agent planning.                                                                                  |
+| `inputSchema`  | `object`                              | any object for actions, an empty object for atoms | JSON Schema for the input object.                                                                                                 |
+| `outputSchema` | `object`                              | `{}` (any result)                                 | JSON Schema for the result. Agents may reject a result that does not match.                                                       |
+| `annotations`  | `MCPToolAnnotations`                  | —                                                 | `effectHint`, `outputTrustHint` and `audienceHint`.                                                                               |
+| `toolManager`  | `MCPToolManager`                      | `getMCPToolManager()`                             | Static override.                                                                                                                  |
+| `autoRegister` | `boolean`                             | `false`                                           | Register immediately during extension (actions only).                                                                             |
+| `params`       | `(input, { signal }, target) => args` | forward `input` as first arg                      | Maps tool input to action arguments. `signal` aborts when the call is cancelled. Ignored for atoms.                               |
 
-### `getMCPModelContext()`
+### `getMCPToolManager()`
 
-Reads `navigator.modelContext` and validates it against the `MCPModelContext` interface. Returns `undefined` when not available (e.g. Node.js, non-WebMCP browsers).
+Returns `window.toolManager`. In a browser that has only the previous API, `document.modelContext`, it returns an adapter that converts the tool to the previous shape. Returns `undefined` when neither exists (e.g. Node.js).
 
 ### `MCPExt` (actions only)
 
 ```ts
 interface MCPExt {
-  registerMCP(options?: { modelContext?: MCPModelContext }): Unsubscribe
+  registerMCP(options?: { toolManager?: MCPToolManager }): Unsubscribe
 }
 ```
 
-The `modelContext` passed to `registerMCP` takes precedence over the one provided to `withMCP`.
+The `toolManager` passed to `registerMCP` takes precedence over the one provided to `withMCP`.
 
 ## Notes
 
-- **Duplicate registration** is the caller's responsibility. Calling `registerMCP()` twice without an intermediate cleanup will throw because the underlying `modelContext.registerTool` does not allow duplicate names.
+- **Registration is asynchronous.** The browser rejects a duplicate name, an invalid name or an empty description. `withMCP` reports the rejection with `console.error`.
+- **Cleanup does not cancel running calls.** It only removes the tool. To stop work when an agent cancels a call, pass `signal` from `params` to the action.
+- **Browser support**: WebMCP is a draft and its API still changes. Without it, `registerMCP()` does nothing.
 - **Reactive context**: tool `execute` callbacks are wrapped with Reatom's `wrap`, so they run inside the reactive context captured at registration time.
 - **Atoms do not expose `registerMCP`** — TypeScript will report an error if you attempt to call it on an atom target.
 - **Atom registration is page-level** — atom tools are registered on first initialization via `withInitHook`, which provides no cleanup callback. The tool stays registered for the lifetime of the page. For sub-tree or test isolation, prefer action-based tools where `registerMCP()` returns an explicit `Unsubscribe`.

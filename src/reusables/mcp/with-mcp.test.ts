@@ -1,52 +1,47 @@
 import { action, atom } from '@reatom/core'
 import type { Unsubscribe } from '@reatom/core'
-import { describe, expect, expectTypeOf, test, vi } from 'test'
-import type {
-  MCPModelContext,
-  MCPModelContextClient,
-  MCPModelContextTool,
-} from './with-mcp'
-import { getMCPModelContext, withMCP } from './with-mcp'
+import { afterEach, describe, expect, expectTypeOf, test, vi } from 'test'
+import type { MCPTool, MCPToolExecuteOptions, MCPToolManager } from './with-mcp'
+import { getMCPToolManager, withMCP } from './with-mcp'
 
-const client: MCPModelContextClient = {
-  requestUserInteraction: async (callback) => callback(),
+const callOptions: MCPToolExecuteOptions = {
+  signal: new AbortController().signal,
 }
 
 // The fake stores heterogeneous tools, like the browser's schema-driven registry.
 // A method signature lets it retain each tool's specific input contract.
-interface StoredTool extends Omit<MCPModelContextTool, 'execute'> {
-  execute(input: object, client: MCPModelContextClient): unknown
+interface StoredTool extends Omit<MCPTool, 'execute'> {
+  execute(input: object, options: MCPToolExecuteOptions): unknown
 }
 
-const createModelContext = () => {
+// Follows the `registerTool()` steps of the WebMCP draft.
+const createToolManager = () => {
   const tools = new Map<string, StoredTool>()
-  const modelContext: MCPModelContext = {
-    provideContext(options = {}) {
-      tools.clear()
-      for (const tool of options.tools ?? []) tools.set(tool.name, tool)
-    },
-    registerTool(tool) {
-      if (tools.has(tool.name)) {
-        throw new Error(`Tool "${tool.name}" is already registered`)
+  const toolManager: MCPToolManager = {
+    registerTool(tool, { signal } = {}) {
+      if (tools.has(tool.name) || !/^[\w.-]{1,128}$/.test(tool.name)) {
+        return Promise.reject(new Error('InvalidStateError'))
       }
-      tools.set(tool.name, tool)
-    },
-    unregisterTool(name) {
-      tools.delete(name)
+      return new Promise((resolve, reject) => {
+        signal?.addEventListener('abort', () => {
+          tools.delete(tool.name)
+          reject(signal.reason)
+        })
+        tools.set(tool.name, tool)
+        setTimeout(resolve)
+      })
     },
   }
   return {
-    modelContext,
+    toolManager,
     tools,
-    registerToolSpy: vi.spyOn(modelContext, 'registerTool'),
-    unregisterToolSpy: vi.spyOn(modelContext, 'unregisterTool'),
+    registerToolSpy: vi.spyOn(toolManager, 'registerTool'),
   }
 }
 
 describe('withMCP - actions', () => {
   test('registers tool and bridges execution to action', async () => {
-    const { modelContext, tools, registerToolSpy, unregisterToolSpy } =
-      createModelContext()
+    const { toolManager, tools, registerToolSpy } = createToolManager()
 
     const add = action(
       (left: number, right: number) => left + right,
@@ -59,7 +54,7 @@ describe('withMCP - actions', () => {
           properties: { left: { type: 'number' }, right: { type: 'number' } },
           required: ['left', 'right'],
         },
-        modelContext,
+        toolManager,
         params: ({ left, right }: { left: number; right: number }) => [
           left,
           right,
@@ -69,146 +64,192 @@ describe('withMCP - actions', () => {
 
     const unregister = add.registerMCP()
     expect(registerToolSpy).toHaveBeenCalledTimes(1)
-    expect(await tools.get('add')!.execute({ left: 2, right: 3 }, client)).toBe(
-      5,
-    )
+    expect(
+      await tools.get('add')!.execute({ left: 2, right: 3 }, callOptions),
+    ).toBe(5)
     unregister()
-    expect(unregisterToolSpy).toHaveBeenCalledTimes(1)
-    expect(unregisterToolSpy).toHaveBeenCalledWith('add')
+    expect(tools.has('add')).toBe(false)
   })
 
-  test('duplicate registration is caller responsibility', () => {
-    const { modelContext, registerToolSpy, unregisterToolSpy } =
-      createModelContext()
-    const ping = action(() => 'pong', 'ping').extend(withMCP({ modelContext }))
+  test('reports a rejected registration and keeps the first tool', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { toolManager, tools } = createToolManager()
+    const ping = action(() => 'pong', 'ping').extend(withMCP({ toolManager }))
     const unregister = ping.registerMCP()
-    expect(registerToolSpy).toHaveBeenCalledTimes(1)
-    expect(() => ping.registerMCP()).toThrow('already registered')
+    const unregisterDuplicate = ping.registerMCP()
+    await vi.waitFor(() =>
+      expect(consoleError).toHaveBeenCalledWith(
+        'withMCP: tool "ping" is not registered',
+        expect.any(Error),
+      ),
+    )
+    unregisterDuplicate()
+    expect(tools.has('ping')).toBe(true)
     unregister()
-    expect(unregisterToolSpy).toHaveBeenCalledTimes(1)
-    expect(unregisterToolSpy).toHaveBeenCalledWith('ping')
+    expect(tools.has('ping')).toBe(false)
+    consoleError.mockRestore()
+  })
+
+  test('cleanup before the browser confirms the tool is silent', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { toolManager, tools } = createToolManager()
+    const ping = action(() => 'pong', 'ping').extend(withMCP({ toolManager }))
+    ping.registerMCP()()
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(tools.size).toBe(0)
+    expect(consoleError).not.toHaveBeenCalled()
+    consoleError.mockRestore()
+  })
+
+  test('default name has only allowed characters', () => {
+    const { toolManager, tools } = createToolManager()
+    const ping = action(() => 'pong', 'list#1.ping it').extend(
+      withMCP({ toolManager }),
+    )
+    const unregister = ping.registerMCP()
+    expect([...tools.keys()]).toEqual(['list_1.ping_it'])
+    unregister()
+  })
+
+  test('always passes the schemas that the browser requires', () => {
+    const { toolManager, tools } = createToolManager()
+    const ping = action(() => 'pong', 'ping').extend(withMCP({ toolManager }))
+    const unregister = ping.registerMCP()
+    expect(tools.get('ping')!.naturalLanguageProperties).toMatchObject({
+      inputSchema: { type: 'object' },
+      outputSchema: {},
+    })
+    unregister()
   })
 
   test('autoRegister registers immediately on extend', () => {
-    const { modelContext, registerToolSpy } = createModelContext()
+    const { toolManager, registerToolSpy } = createToolManager()
     action(() => 'pong', 'ping').extend(
-      withMCP({ autoRegister: true, modelContext }),
+      withMCP({ autoRegister: true, toolManager }),
     )
     expect(registerToolSpy).toHaveBeenCalledTimes(1)
   })
 
-  test('returns noop unsubscribe when no modelContext available', () => {
+  test('returns noop unsubscribe when no toolManager available', () => {
     const ping = action(() => 'pong', 'ping').extend(withMCP({}))
     expect(() => ping.registerMCP()()).not.toThrow()
   })
 
   test('default params forward input as first argument', async () => {
-    const { modelContext, tools } = createModelContext()
+    const { toolManager, tools } = createToolManager()
     const echo = action((input: { text: string }) => input.text, 'echo').extend(
-      withMCP({ modelContext }),
+      withMCP({ toolManager }),
     )
     const unregister = echo.registerMCP()
-    expect(await tools.get('echo')!.execute({ text: 'hello' }, client)).toBe(
-      'hello',
-    )
+    expect(
+      await tools.get('echo')!.execute({ text: 'hello' }, callOptions),
+    ).toBe('hello')
     unregister()
   })
 
-  test('register-time modelContext overrides extension-time one', async () => {
-    const { modelContext, tools } = createModelContext()
+  test('register-time toolManager overrides extension-time one', async () => {
+    const { toolManager, tools } = createToolManager()
     const ping = action(() => 'pong', 'ping').extend(withMCP({}))
-    const unregister = ping.registerMCP({ modelContext })
-    expect(await tools.get('ping')!.execute({}, client)).toBe('pong')
+    const unregister = ping.registerMCP({ toolManager })
+    expect(await tools.get('ping')!.execute({}, callOptions)).toBe('pong')
     unregister()
   })
 
   test('generates meaningful default description', () => {
-    const { modelContext, tools } = createModelContext()
-    const doSome = action(() => 'ok', 'doSome').extend(
-      withMCP({ modelContext }),
-    )
+    const { toolManager, tools } = createToolManager()
+    const doSome = action(() => 'ok', 'doSome').extend(withMCP({ toolManager }))
     const unregister = doSome.registerMCP()
-    expect(tools.get('doSome')?.description).toBe(
+    expect(tools.get('doSome')?.naturalLanguageProperties.description).toBe(
       'Use this tool to interact with "doSome".',
     )
     unregister()
   })
 
   test('annotations are forwarded to registerTool', () => {
-    const { modelContext, registerToolSpy } = createModelContext()
+    const { toolManager, registerToolSpy } = createToolManager()
     const ping = action(() => 'pong', 'ping').extend(
-      withMCP({ modelContext, annotations: { readOnlyHint: true } }),
+      withMCP({ toolManager, annotations: { effectHint: 'none' } }),
     )
     const unregister = ping.registerMCP()
     expect(registerToolSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ annotations: { readOnlyHint: true } }),
+      expect.objectContaining({
+        naturalLanguageProperties: expect.objectContaining({
+          annotations: { effectHint: 'none' },
+        }),
+      }),
+      { signal: expect.any(AbortSignal) },
     )
     unregister()
   })
 
-  test('client is passed through to params mapper', async () => {
-    const { modelContext, tools } = createModelContext()
-    let capturedClient: MCPModelContextClient | undefined
+  test('the signal of a call is passed to the params mapper', async () => {
+    const { toolManager, tools } = createToolManager()
+    let capturedSignal: AbortSignal | undefined
     const ping = action(() => 'pong', 'ping').extend(
       withMCP({
-        modelContext,
+        toolManager,
         params: (
           _input: Record<string, unknown>,
-          receivedClient: MCPModelContextClient,
+          { signal }: MCPToolExecuteOptions,
         ) => {
-          capturedClient = receivedClient
+          capturedSignal = signal
           return []
         },
       }),
     )
     const unregister = ping.registerMCP()
-    await tools.get('ping')!.execute({}, client)
-    expect(capturedClient).toBe(client)
+    await tools.get('ping')!.execute({}, callOptions)
+    expect(capturedSignal).toBe(callOptions.signal)
     unregister()
   })
 })
 
 describe('withMCP - atoms', () => {
   test('registers tool on first initialization and reads current state', async () => {
-    const { modelContext, tools, registerToolSpy } = createModelContext()
+    const { toolManager, tools, registerToolSpy } = createToolManager()
     const user = atom({ id: 'u1', role: 'admin' }, 'user').extend(
-      withMCP({ modelContext, annotations: { readOnlyHint: true } }),
+      withMCP({ toolManager, annotations: { effectHint: 'none' } }),
     )
     // withInitHook fires asynchronously after the first atom access
     user()
     await Promise.resolve()
     expect(registerToolSpy).toHaveBeenCalledTimes(1)
-    expect(await tools.get('user')!.execute({}, client)).toEqual({
+    expect(await tools.get('user')!.execute({}, callOptions)).toEqual({
       id: 'u1',
       role: 'admin',
     })
   })
 
   test('generates meaningful default description', async () => {
-    const { modelContext, tools } = createModelContext()
+    const { toolManager, tools } = createToolManager()
     const stateAtom = atom({ ok: true }, 'stateAtom').extend(
-      withMCP({ modelContext }),
+      withMCP({ toolManager }),
     )
     stateAtom()
     await Promise.resolve()
-    expect(tools.get('stateAtom')?.description).toBe(
+    expect(tools.get('stateAtom')?.naturalLanguageProperties.description).toBe(
       'Use this tool to interact with "stateAtom".',
     )
   })
 
   test('annotations are forwarded to registerTool', async () => {
-    const { modelContext, registerToolSpy } = createModelContext()
+    const { toolManager, registerToolSpy } = createToolManager()
     const flagAtom = atom(true, 'flagAtom').extend(
-      withMCP({ modelContext, annotations: { readOnlyHint: true } }),
+      withMCP({ toolManager, annotations: { effectHint: 'none' } }),
     )
     flagAtom()
     await Promise.resolve()
     expect(registerToolSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ annotations: { readOnlyHint: true } }),
+      expect.objectContaining({
+        naturalLanguageProperties: expect.objectContaining({
+          annotations: { effectHint: 'none' },
+        }),
+      }),
+      { signal: expect.any(AbortSignal) },
     )
   })
 
-  test('skips registration silently when no modelContext available', async () => {
+  test('skips registration silently when no toolManager available', async () => {
     const noop = atom(0, 'noop').extend(withMCP({}))
     expect(() => {
       noop()
@@ -217,10 +258,10 @@ describe('withMCP - atoms', () => {
   })
 
   test('params is ignored - always reads state via target()', async () => {
-    const { modelContext, tools } = createModelContext()
+    const { toolManager, tools } = createToolManager()
     const counter = atom(42, 'counter').extend(
       withMCP({
-        modelContext,
+        toolManager,
         // params provided but must be ignored for atoms
         params: () => {
           throw new Error('Atom params must not run')
@@ -229,45 +270,76 @@ describe('withMCP - atoms', () => {
     )
     counter()
     await Promise.resolve()
-    expect(await tools.get('counter')!.execute({}, client)).toBe(42)
+    expect(await tools.get('counter')!.execute({}, callOptions)).toBe(42)
   })
 })
 
-describe('withMCP - getMCPModelContext', () => {
-  test('returns undefined in Node.js where navigator is not defined', () => {
-    expect(getMCPModelContext()).toBeUndefined()
-  })
-
-  test('returns undefined when navigator.modelContext is missing', () => {
-    const nav = { modelContext: undefined }
-    vi.stubGlobal('navigator', nav)
-    expect(getMCPModelContext()).toBeUndefined()
-    vi.unstubAllGlobals()
-  })
-
-  test('returns undefined when modelContext has missing methods', () => {
-    vi.stubGlobal('navigator', {
-      modelContext: { provideContext: () => {}, registerTool: () => {} },
-    })
-    expect(getMCPModelContext()).toBeUndefined()
-    vi.unstubAllGlobals()
-  })
-
-  test('returns undefined when modelContext is a non-object', () => {
-    vi.stubGlobal('navigator', { modelContext: 42 })
-    expect(getMCPModelContext()).toBeUndefined()
-    vi.unstubAllGlobals()
-  })
-
-  test('returns context when all three methods are present', () => {
-    const ctx = {
-      provideContext: () => {},
-      registerTool: () => {},
-      unregisterTool: () => {},
+describe('withMCP - getMCPToolManager', () => {
+  // A browser does not allow a stub of `document` itself.
+  const stubModelContext = (modelContext: unknown) => {
+    if (typeof document === 'undefined') {
+      vi.stubGlobal('document', { modelContext })
+    } else {
+      Object.defineProperty(document, 'modelContext', {
+        configurable: true,
+        value: modelContext,
+      })
     }
-    vi.stubGlobal('navigator', { modelContext: ctx })
-    expect(getMCPModelContext()).toBe(ctx)
+  }
+
+  afterEach(() => {
+    if (typeof document !== 'undefined') {
+      Reflect.deleteProperty(document, 'modelContext')
+    }
     vi.unstubAllGlobals()
+  })
+
+  test('returns undefined without WebMCP', () => {
+    vi.stubGlobal('toolManager', undefined)
+    stubModelContext(undefined)
+    expect(getMCPToolManager()).toBeUndefined()
+  })
+
+  test('prefers window.toolManager', () => {
+    const { toolManager } = createToolManager()
+    vi.stubGlobal('toolManager', toolManager)
+    stubModelContext({ registerTool: vi.fn() })
+    expect(getMCPToolManager()).toBe(toolManager)
+  })
+
+  test('converts the tool for document.modelContext', () => {
+    const registerTool = vi.fn(async () => {})
+    vi.stubGlobal('toolManager', undefined)
+    stubModelContext({ registerTool })
+    const pay = action(() => 'paid', 'pay').extend(
+      withMCP({
+        title: 'Pay',
+        description: 'Pay for the cart.',
+        annotations: {
+          effectHint: 'consequential',
+          outputTrustHint: 'untrusted',
+        },
+      }),
+    )
+    const unregister = pay.registerMCP()
+    expect(registerTool).toHaveBeenCalledWith(
+      {
+        name: 'pay',
+        title: 'Pay',
+        description: 'Pay for the cart.',
+        inputSchema: { type: 'object' },
+        outputSchema: {},
+        execute: expect.any(Function),
+        annotations: {
+          readOnlyHint: false,
+          consequentialHint: true,
+          untrustedContentHint: true,
+          debugging: false,
+        },
+      },
+      { signal: expect.any(AbortSignal) },
+    )
+    unregister()
   })
 })
 

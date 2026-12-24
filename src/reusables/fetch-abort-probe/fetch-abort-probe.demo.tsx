@@ -161,7 +161,7 @@ probe.restore()`,
       trace: [page, request, result],
       source: [
         {
-          text: "else signal.addEventListener('abort', aborted.resolve, { once: true })",
+          text: "signal.addEventListener('abort', aborted.resolve, {",
           target: request,
         },
       ],

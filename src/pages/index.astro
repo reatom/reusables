@@ -33,9 +33,9 @@ import { install } from '../lib/install'
     </label>
   </section>
   <div class="catalog">
-    <div class="tools js">
-      <h2>Categories</h2>
-      <div class="groups" aria-label="Filter by group" role="group">
+    <div class="tools">
+      <h2 class="js">Categories</h2>
+      <div class="groups js" aria-label="Filter by group" role="group">
         {['all', ...groups].map((group) => (
           <button
             data-filter={group}
@@ -103,7 +103,7 @@ import { install } from '../lib/install'
             <h2>
               <a class="name" href={import.meta.env.BASE_URL + name + '/'}>
                 <ItemName name={name} />
-                <Icon name="external" size={18} />
+                <Icon name="forward" size={18} />
               </a>
             </h2>
             <p class="purpose">{description}</p>

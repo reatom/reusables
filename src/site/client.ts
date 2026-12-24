@@ -56,15 +56,21 @@ const observer = new IntersectionObserver(
     for (const entry of entries) {
       if (!entry.isIntersecting) continue
       observer.unobserve(entry.target)
-      void import('./mount').then(({ mount }) =>
-        mount(
-          entry.target.querySelector<HTMLElement>('[data-demo]') ??
-            (entry.target as HTMLElement),
-        ),
-      )
+      const demo =
+        entry.target.querySelector<HTMLElement>('[data-demo]') ??
+        (entry.target as HTMLElement)
+      void import('./mount')
+        .then(({ mount }) => mount(demo))
+        .catch((error) => {
+          // Keep the static, copyable example if the demo chunk is unavailable.
+          const interactive = demo.closest<HTMLElement>('.interactive')
+          if (interactive) interactive.hidden = true
+          console.error('Could not load the live example', error)
+        })
     }
   },
   { rootMargin: '240px' },
 )
 for (const demo of document.querySelectorAll('[data-demo]'))
   observer.observe(demo.closest('#live') ?? demo)
+document.documentElement.classList.add('client-ready')

@@ -95,36 +95,49 @@ try {
     )
   }
   // Hold back the modules to compare the first layout with the interactive one.
-  async function checkCatalogLoad() {
+  async function checkLoad(url = base) {
+    const catalog = url === base
+    const elements = page.locator(
+      catalog
+        ? '.tools, .toolbar, [data-reusable]'
+        : '#live, .install, .reading, .file-nav, .api',
+    )
     const scripts = Promise.withResolvers()
     const hold = async (route) => {
       await scripts.promise
       await route.continue()
     }
     const bounds = () =>
-      page
-        .locator('.tools, .toolbar, [data-reusable]')
-        .evaluateAll((elements) =>
-          elements.map((el) => el.getBoundingClientRect().toJSON()),
-        )
+      elements.evaluateAll((elements) =>
+        elements.map((el) => el.getBoundingClientRect().toJSON()),
+      )
     await page.route('**/*.js', hold)
     let before
     try {
-      await page.goto(base, { waitUntil: 'commit' })
-      await page.locator('[data-reusable]').last().waitFor()
+      await page.goto(url, { waitUntil: 'commit' })
+      await elements.last().waitFor()
+      if (!catalog) {
+        assert.ok(await page.locator('.interactive').isVisible())
+        assert.ok(!(await page.locator('.fallback').isVisible()))
+        assert.equal(
+          await page.locator('.panel:visible').getAttribute('id'),
+          'Source',
+        )
+      }
       before = await bounds()
     } finally {
       scripts.resolve()
     }
     await page.waitForLoadState('load')
     await page.unroute('**/*.js', hold)
+    if (!catalog) await page.locator('#live .view').waitFor()
     assert.deepEqual(
       await bounds(),
       before,
-      'Catalog shifted while scripts loaded',
+      `${url} shifted while scripts loaded`,
     )
   }
-  await checkCatalogLoad()
+  await checkLoad()
   await checkSkipLink()
   await page.locator('.tools').waitFor({ state: 'visible' })
   const cards = page.locator('[data-reusable]')
@@ -159,7 +172,7 @@ try {
       )
     }
   }
-  async function checkLayout() {
+  async function checkLayout(currentPage) {
     for (const width of [1440, 768, 390, 320]) {
       await page.setViewportSize({ width, height: 844 })
       assert.equal(
@@ -169,6 +182,29 @@ try {
         true,
         `Overflow on ${page.url()} at ${width}px`,
       )
+      if (currentPage) {
+        const nav = page.getByRole('navigation', { name: 'Main' })
+        assert.equal(
+          await nav.locator('[aria-current=page]').innerText(),
+          currentPage,
+        )
+        const positions = await nav.locator('.nav-link').evaluateAll((links) =>
+          links.map((link) => {
+            const box = link.getBoundingClientRect()
+            const label = link.querySelector('span').getBoundingClientRect()
+            return [box.top, box.height, label.height ? label.top : null]
+          }),
+        )
+        assert.equal(positions.length, 3)
+        const [top, height, labelTop] = positions[0]
+        assert.ok(height >= 40)
+        for (const [y, h, label] of positions) {
+          assert.equal(y, top)
+          assert.equal(h, height)
+          if (label !== null)
+            assert.equal(label, labelTop, `Header labels at ${width}px`)
+        }
+      }
     }
     await page.setViewportSize({ width: 1440, height: 1000 })
   }
@@ -210,9 +246,9 @@ try {
   const list = page.getByRole('button', { name: 'List view' })
   await list.click()
   assert.equal(await columns(), 1)
-  await checkCatalogLoad()
+  await checkLoad()
   await page.setViewportSize({ width: 390, height: 844 })
-  await checkCatalogLoad()
+  await checkLoad()
   await page.setViewportSize({ width: 1440, height: 1000 })
   await pictures('list')
   await checkLayout()
@@ -228,12 +264,23 @@ try {
   const search = page.getByRole('searchbox', { name: 'Search reusables' })
   await page.keyboard.press('/')
   assert.ok(await search.evaluate((el) => el.matches(':focus-visible')))
+  await search.press('Enter')
+  assert.equal(new URL(page.url()).pathname, '/reusables/')
+  await search.fill('with')
+  await search.press('Enter')
+  assert.equal(new URL(page.url()).pathname, '/reusables/')
   await search.fill('previous value')
   assert.equal(await page.locator('[data-reusable]:visible').count(), 1)
   assert.equal(
     await page.locator('[data-reusable]:visible').getAttribute('data-reusable'),
     'withHistory',
   )
+  await search.dispatchEvent('keydown', { key: 'Enter', isComposing: true })
+  assert.equal(new URL(page.url()).pathname, '/reusables/')
+  await search.press('Enter')
+  await page.waitForURL(base + 'withHistory/')
+  await page.goBack()
+  await search.waitFor()
   await page.locator('[data-filter=state]').click()
   const url = new URL(page.url())
   assert.equal(url.searchParams.get('q'), 'previous value')
@@ -265,7 +312,7 @@ try {
   assert.ok((await columns()) > 1)
   await page.getByRole('link', { name: 'Setup', exact: true }).click()
   assert.equal(page.url(), base + 'setup/')
-  await checkLayout()
+  await checkLayout('Setup')
   await pictures('setup')
   await page.getByRole('button', { name: 'Copy setup command' }).click()
   await page.locator('#toast').waitFor()
@@ -276,7 +323,7 @@ try {
 
   await page.getByRole('link', { name: 'About', exact: true }).click()
   assert.equal(page.url(), base + 'about/')
-  await checkLayout()
+  await checkLayout('About')
   await pictures('about')
   assert.match(
     await page
@@ -401,8 +448,25 @@ try {
       'light',
     )
   }
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    await checkLoad(base + 'withHistory/')
+    assert.equal(
+      await page
+        .locator('.sandbox')
+        .evaluate((el) => getComputedStyle(el).position),
+      width === 1440 ? 'sticky' : 'static',
+    )
+  }
   await page.goto(base + 'withHistory/#Tests')
   assert.equal(await page.getByRole('tabpanel').getAttribute('id'), 'Tests')
+  await page.getByRole('link', { name: 'API', exact: true }).click()
+  assert.equal(new URL(page.url()).hash, '#api')
+  const api = await page.locator('#api').boundingBox()
+  const bar = await page.locator('.file-nav').boundingBox()
+  assert.ok(bar.y >= 0 && api.y >= bar.y + bar.height && api.y < 844)
+  const sidebar = await page.locator('.sandbox').boundingBox()
+  assert.ok(sidebar.y >= 0 && sidebar.y + sidebar.height <= 844)
   await page.getByRole('tab', { name: 'Usage' }).click()
   assert.equal(new URL(page.url()).hash, '#Usage')
   await page.reload()
@@ -416,11 +480,22 @@ try {
   )
   const staticPage = await browser.newPage({
     javaScriptEnabled: false,
+    colorScheme: 'dark',
     viewport: { width: 320, height: 844 },
   })
   await staticPage.goto(base)
   assert.equal(await staticPage.locator('[data-reusable]').count(), count)
-  assert.equal(await staticPage.locator('.tools').isVisible(), false)
+  assert.equal(await staticPage.locator('.groups').isVisible(), false)
+  assert.ok(
+    await staticPage
+      .getByRole('link', { name: 'Submit your reusable' })
+      .isVisible(),
+  )
+  const background = () =>
+    staticPage.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  const dark = await background()
+  await staticPage.emulateMedia({ colorScheme: 'light' })
+  assert.notEqual(await background(), dark)
   await staticPage.goto(base + 'withHistory/')
   for (const selector of [
     '.fallback pre',

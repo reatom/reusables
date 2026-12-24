@@ -23,6 +23,11 @@ const current = Astro.url.pathname.replace(/\/$/, '')
     <link rel="icon" href={home + 'favicon.svg'} />
     <script is:inline>
       document.documentElement.classList.add('has-js')
+      // Restore the static page if the client module fails to load.
+      document.addEventListener('DOMContentLoaded', () => {
+        const classes = document.documentElement.classList
+        if (!classes.contains('client-ready')) classes.remove('has-js')
+      })
       try {
         document.documentElement.dataset.scheme =
           localStorage.getItem('scheme') || ''
@@ -40,25 +45,29 @@ const current = Astro.url.pathname.replace(/\/$/, '')
           Reatom
         </a>
         <a
-          class="setup-link"
+          class="nav-link"
           href={home + 'setup/'}
           aria-current={current === home + 'setup' ? 'page' : undefined}
         >
-          <Icon name="terminal" size={17} /> Setup
+          <Icon name="terminal" size={18} />
+          <span>Setup</span>
         </a>
         <a
+          class="nav-link"
           href={home + 'about/'}
           aria-current={current === home + 'about' ? 'page' : undefined}
         >
-          About
+          <span>About</span>
         </a>
         <a
-          class="repo"
+          class="nav-link repo"
           href="https://github.com/reatom/reusables"
           aria-label="Repository"
           title="Repository"
         >
-          <span>Repository</span> <Icon name="external" size={15} />
+          <span>Repository</span>
+          <Icon name="external" size={16} />
+          <Icon name="code" />
         </a>
         <button id="theme" class="js" aria-label="Dark mode">
           <Icon name="sun" />

@@ -103,11 +103,6 @@ export async function mount(host: HTMLElement) {
       Component: makeView(instance),
     }
   })
-  const live = host.closest('#live')
-  if (live) {
-    live.querySelector<HTMLElement>('.fallback')!.hidden = true
-    live.querySelector<HTMLElement>('.interactive')!.hidden = false
-  }
   createRoot(host).render(
     <reatomContext.Provider value={frame}>
       <Component />

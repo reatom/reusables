@@ -85,13 +85,15 @@ context.start(() => {
 
   input.oninput = wrap(() => search.set(input.value))
   input.onkeydown = (e) => {
-    const link = container.querySelector<HTMLAnchorElement>(
+    if (e.isComposing || (e.key !== 'Enter' && e.key !== 'ArrowDown')) return
+    const links = container.querySelectorAll<HTMLAnchorElement>(
       '.row:not([hidden]) a',
     )
-    if (e.key === 'Enter') link?.click()
-    if (e.key === 'ArrowDown') {
+    if (e.key === 'Enter') {
+      if (input.value.trim() && links.length === 1) links[0].click()
+    } else {
       e.preventDefault()
-      link?.focus()
+      links[0]?.focus()
     }
   }
   document.addEventListener('keydown', (e) => {

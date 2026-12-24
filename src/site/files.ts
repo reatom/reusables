@@ -1,26 +1,35 @@
 import { atom, context, effect, wrap } from '@reatom/core'
 
 context.start(() => {
-  const tabs = Array.from(
-    document.querySelectorAll<HTMLButtonElement>('[role=tab]'),
-  )
-  const selected = atom(0, 'files.selected')
+  const bar = document.querySelector('.tabs')!
+  const tabs = Array.from(bar.querySelectorAll('a'))
+  bar.setAttribute('role', 'tablist')
+  bar.setAttribute('aria-label', 'Files')
+  const initial = tabs.findIndex((tab) => tab.hash === location.hash)
+  const selected = atom(Math.max(0, initial), 'files.selected')
   const select = wrap((i: number) => selected.set(i))
-  function openTab(
-    index: number,
-    fragment = tabs[index].getAttribute('aria-controls')!,
-  ) {
+  function openTab(index: number, fragment = tabs[index].hash.slice(1)) {
     select(index)
     history.replaceState(null, '', '#' + fragment)
+    const reading = tabs[index].closest('.reading')!
+    if (reading.getBoundingClientRect().top < 0) reading.scrollIntoView()
   }
   tabs.forEach((tab, i) => {
-    const panel = document.getElementById(tab.getAttribute('aria-controls')!)!
+    const panel = document.getElementById(tab.hash.slice(1))!
+    tab.setAttribute('role', 'tab')
+    tab.setAttribute('aria-controls', panel.id)
     panel.setAttribute('role', 'tabpanel')
     panel.setAttribute('aria-labelledby', tab.id)
     panel.tabIndex = 0
-    tab.onclick = () => openTab(i)
+    tab.onclick = (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+        return
+      event.preventDefault()
+      openTab(i)
+    }
     tab.onkeydown = (e) => {
       const keys: Record<string, number> = {
+        ' ': i,
         Home: 0,
         End: tabs.length - 1,
         ArrowLeft: (i + tabs.length - 1) % tabs.length,
@@ -52,25 +61,32 @@ context.start(() => {
   revealFragment()
   window.addEventListener('hashchange', revealFragment)
 
+  const sidebar = document.querySelector<HTMLElement>('.sandbox')!
+  new ResizeObserver(([entry]) => {
+    sidebar.style.setProperty(
+      '--sidebar-height',
+      entry.borderBoxSize[0].blockSize + 'px',
+    )
+  }).observe(sidebar)
+
   const svg = document.querySelector<SVGSVGElement>('#connector')
   if (!svg) return
   const live = document.querySelector<HTMLElement>('#live')!
   const links = Array.from(svg.querySelectorAll('g'))
-  for (const group of links) {
-    const jump = document.createElement('button')
-    jump.className = 'jump'
-    jump.textContent = 'Line ' + group.dataset.line
-    jump.title = group.dataset.target!
-    jump.onclick = () => {
-      openTab(0, group.dataset.id!)
-      const line = document.getElementById(group.dataset.id!)!
+  for (const jump of live.querySelectorAll<HTMLAnchorElement>('.jump')) {
+    jump.onclick = (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+        return
+      event.preventDefault()
+      const line = document.getElementById(jump.hash.slice(1))!
+      openTab(0, line.id)
       line.focus({ preventScroll: true })
       line.scrollIntoView({ block: 'center' })
     }
-    live.querySelector('.interactive .sectionbar')!.append(jump)
   }
   function draw() {
     const bounds = svg!.getBoundingClientRect()
+    if (!bounds.width) return
     for (const group of links) {
       const line = document.getElementById(group.dataset.id!)!
       const view = live.querySelector<HTMLElement>('.view')
@@ -87,7 +103,7 @@ context.start(() => {
         view?.querySelector('.demo-state, .demo-list, output') ??
         view
       group.style.display = 'none'
-      if (!anchor || !line.offsetWidth || !bounds.width) continue
+      if (!anchor || !line.offsetWidth) continue
       const a = line.getBoundingClientRect(),
         b = anchor.getBoundingClientRect()
       const x = a.left - bounds.left,
@@ -98,7 +114,8 @@ context.start(() => {
             : view!.getBoundingClientRect().right + 7) - bounds.left,
         height = b.top + b.height / 2 - bounds.top
       // A line in a far part of a long file has only its button.
-      if (Math.abs(height - y) > 600) continue
+      if (a.bottom < 0 || a.top > innerHeight || Math.abs(height - y) > 600)
+        continue
       const gap = end - x
       group
         .querySelector('path')!
@@ -113,6 +130,7 @@ context.start(() => {
     }
   }
   const resize = new ResizeObserver(draw)
+  window.addEventListener('scroll', draw, { passive: true })
   for (const el of document.querySelectorAll('.page, .reading, #live, .hit'))
     resize.observe(el)
   new MutationObserver(draw).observe(live, {

@@ -34,6 +34,24 @@ const {
   tests,
 } = item
 const command = install(name)
+// Reserve space for each example's controls without running browser APIs at build time.
+const compact = [
+  'withReset',
+  'withLogger',
+  'withInstance',
+  'withDocumentTitle',
+  'hotWrap',
+  'withMCP',
+]
+const tall = [
+  'reatomClipboard',
+  'withFormAutoFocusOnError',
+  'withFormSavedState',
+  'withFormSubmitHandler',
+  'withUndo',
+  'setupHashUrl',
+  'tweakpane',
+]
 const prompt = `Install ${name} in this project. ${description}\nRead ${registryUrl}/${name}.md and follow the local code style.`
 const withJsrepo = `${prompt}\nIf jsrepo is not configured, run ${setup}\nRun ${command}`
 const withoutJsrepo = `${prompt}\nUse the source directly without jsrepo. ${directSource(name)}`
@@ -96,12 +114,27 @@ const panels = [
     <div class="sandbox">
       <section id="live">
         {demo && (
-          <div class="interactive" hidden>
+          <div class="interactive js">
             <div class="sectionbar">
               <h2>Live example</h2>
+              {joins.map(({ line, target, id }) => (
+                <a class="jump" href={'#line-' + id} title={target}>
+                  Source line {line}
+                </a>
+              ))}
             </div>
             <p class="hint">{demo.hint}</p>
-            <div class="demo" data-demo={demo.key}></div>
+            <div
+              class:list={[
+                'demo',
+                { compact: compact.includes(name), tall: tall.includes(name) },
+              ]}
+              data-demo={demo.key}
+            >
+              <div class="loading" role="status">
+                Loading example…
+              </div>
+            </div>
           </div>
         )}
         <div class="fallback">
@@ -118,7 +151,11 @@ const panels = [
           <a href={import.meta.env.BASE_URL + 'setup/'}>Setup guide</a>
         </div>
         <div class="command">
-          <code>{command}</code>
+          <code>
+            {command.slice(0, -name.length)}
+            <wbr />
+            {name}
+          </code>
           <CopyButton text={command} label="Copy install command" />
         </div>
         <div class="agent js" role="group" aria-labelledby="agent-label">
@@ -136,37 +173,52 @@ const panels = [
       </section>
     </div>
     <div class="reading">
-      <div class="sectionbar tabs js" role="tablist" aria-label="Files">
-        {panels.map(({ label }) => (
-          <button role="tab" id={'tab-' + label} aria-controls={label}>
-            {label}
-          </button>
-        ))}
+      <div class="file-nav">
+        <div class="tabs">
+          {panels.map(({ label }) => (
+            <a href={'#' + label} id={'tab-' + label}>
+              {label}
+            </a>
+          ))}
+        </div>
+        <a class="api-link" href="#api">
+          API <Icon name="down" size={16} />
+        </a>
       </div>
+      <script is:inline>
+        // The browser sets :target only after deferred scripts finish.
+        const fileLinks = document.querySelectorAll('.tabs a')
+        const firstFile =
+          Array.from(fileLinks).find((link) => link.hash === location.hash) ??
+          fileLinks[0]
+        firstFile.setAttribute('aria-current', 'location')
+        // If the module fails, leave plain links to all the sections.
+        document.addEventListener('DOMContentLoaded', () =>
+          firstFile.removeAttribute('aria-current'),
+        )
+      </script>
       {panels.map(({ label, files }) => (
-        <>
-          <section id={label} class="panel" aria-label={label}>
-            <h2 class="static-title">{label}</h2>
-            {files.map((file) => (
-              <div class="file">
-                <CopyButton label={'Copy ' + file.path} />
-                <Code {...file} joins={joins} />
-              </div>
-            ))}
-          </section>
-          {label === 'Usage' && (
-            <section class="api">
-              <h2>API</h2>
-              <div set:html={documentation(doc.text)} />
-            </section>
-          )}
-        </>
+        <section id={label} class="panel" aria-label={label}>
+          <h2 class="static-title">{label}</h2>
+          {files.map((file) => (
+            <div class="file">
+              <CopyButton label={'Copy ' + file.path} />
+              <Code {...file} joins={joins} />
+            </div>
+          ))}
+        </section>
       ))}
+      <section class="api">
+        <h2 id="api" tabindex="-1">
+          API
+        </h2>
+        <div set:html={documentation(doc.text)} />
+      </section>
     </div>
     {joins.length > 0 && (
       <svg aria-hidden="true" id="connector">
-        {joins.map(({ line, target, id }) => (
-          <g data-target={target} data-line={line} data-id={'line-' + id}>
+        {joins.map(({ target, id }) => (
+          <g data-target={target} data-id={'line-' + id}>
             <path stroke="currentColor" fill="none" stroke-width="1.5" />
             <circle r="3" fill="currentColor" />
           </g>

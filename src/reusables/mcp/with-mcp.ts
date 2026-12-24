@@ -5,6 +5,8 @@ import type {
   Unsubscribe,
 } from '@reatom/core'
 import {
+  abortVar,
+  isAbort,
   isAction,
   isObject,
   noop,
@@ -338,11 +340,11 @@ export function withMCP<
       const controller = new AbortController()
 
       const execute = wrap((input: Input, options: MCPToolExecuteOptions) => {
-        if (isAction(target)) {
-          if (params) return target(...params(input, options, target))
-          return target(input)
-        }
-        return target()
+        if (!isAction(target)) return target()
+        // `spawn`: a cleanup removes the tool but does not stop a running call.
+        return abortVar.spawn(() =>
+          params ? target(...params(input, options, target)) : target(input),
+        )
       })
 
       manager
@@ -362,7 +364,7 @@ export function withMCP<
         )
         .catch((error: unknown) => {
           // Cleanup before the browser confirms the tool also rejects.
-          if (controller.signal.aborted) return
+          if (controller.signal.aborted && isAbort(error)) return
           console.error(`withMCP: tool "${name}" is not registered`, error)
         })
 
@@ -383,10 +385,14 @@ export function withMCP<
       return { registerMCP }
     }
 
+    let unregister: Unsubscribe = noop
     return target.extend(
       withInitHook(() => {
+        // Another context, for example after `context.reset()`: the tool must
+        // not read the state of the old one.
+        unregister()
         const manager = toolManager ?? getMCPToolManager()
-        if (manager) registerTool(manager)
+        unregister = manager ? registerTool(manager) : noop
       }),
     )
   }

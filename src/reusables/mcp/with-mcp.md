@@ -133,8 +133,9 @@ The `toolManager` passed to `registerMCP` takes precedence over the one provided
 
 - **Registration is asynchronous.** The browser rejects a duplicate name, an invalid name or an empty description. `withMCP` reports the rejection with `console.error`.
 - **Cleanup does not cancel running calls.** It only removes the tool. To stop work when an agent cancels a call, pass `signal` from `params` to the action.
+- **Input is not checked.** `inputSchema` only describes the input to the agent, and TypeScript does not compare it with the parameters of the action. Check the input in `params` before you use it, and return the arguments in the order of the action.
 - **Browser support**: WebMCP is a draft and its API still changes. Without it, `registerMCP()` does nothing.
 - **Reactive context**: tool `execute` callbacks are wrapped with Reatom's `wrap`, so they run inside the reactive context captured at registration time.
 - **Atoms do not expose `registerMCP`** — TypeScript will report an error if you attempt to call it on an atom target.
-- **Atom registration is page-level** — atom tools are registered on first initialization via `withInitHook`, which provides no cleanup callback. The tool stays registered for the lifetime of the page. For sub-tree or test isolation, prefer action-based tools where `registerMCP()` returns an explicit `Unsubscribe`.
+- **Atom registration is page-level** — atom tools are registered on first initialization via `withInitHook`, which provides no cleanup callback. The tool stays registered for the lifetime of the page. When another context initializes the atom, for example after `context.reset()`, the tool reads that context. For sub-tree or test isolation, prefer action-based tools where `registerMCP()` returns an explicit `Unsubscribe`.
 - **`params` applies to actions only** — for atoms the `execute` callback always calls `target()` to read the current state, regardless of whether `params` is provided.

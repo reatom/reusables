@@ -1,6 +1,21 @@
-import { action, atom } from '@reatom/core'
+import {
+  action,
+  atom,
+  context,
+  sleep,
+  withConnectHook,
+  wrap,
+} from '@reatom/core'
 import type { Unsubscribe } from '@reatom/core'
-import { afterEach, describe, expect, expectTypeOf, test, vi } from 'test'
+import {
+  afterEach,
+  describe,
+  expect,
+  expectTypeOf,
+  notify,
+  test,
+  vi,
+} from 'test'
 import type { MCPTool, MCPToolExecuteOptions, MCPToolManager } from './with-mcp'
 import { getMCPToolManager, withMCP } from './with-mcp'
 
@@ -99,6 +114,37 @@ describe('withMCP - actions', () => {
     expect(tools.size).toBe(0)
     expect(consoleError).not.toHaveBeenCalled()
     consoleError.mockRestore()
+  })
+
+  test('cleanup does not hide a duplicate name', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { toolManager } = createToolManager()
+    const ping = action(() => 'pong', 'ping').extend(withMCP({ toolManager }))
+    const unregister = ping.registerMCP()
+    ping.registerMCP()()
+    await vi.waitFor(() => expect(consoleError).toHaveBeenCalledTimes(1))
+    unregister()
+    consoleError.mockRestore()
+  })
+
+  test('a running call survives the end of the owner', async () => {
+    const { toolManager, tools } = createToolManager()
+    const slow = action(async () => {
+      await wrap(sleep(20))
+      return 'done'
+    }, 'slow').extend(withMCP({ toolManager }))
+    const route = atom(0, 'route').extend(
+      withConnectHook(() => slow.registerMCP()),
+    )
+    const unsubscribe = route.subscribe()
+    notify()
+    const call = tools.get('slow')!.execute({}, callOptions)
+
+    unsubscribe()
+    notify()
+
+    expect(tools.size).toBe(0)
+    expect(await wrap(call)).toBe('done')
   })
 
   test('default name has only allowed characters', () => {
@@ -218,6 +264,21 @@ describe('withMCP - atoms', () => {
       id: 'u1',
       role: 'admin',
     })
+  })
+
+  test('reads the context that initialized the atom last', async () => {
+    const { toolManager, tools } = createToolManager()
+    const counter = atom(0, 'counter').extend(withMCP({ toolManager }))
+    context.start(() => {
+      counter.set(1)
+      notify()
+    })
+    context.start(() => {
+      counter.set(2)
+      notify()
+    })
+
+    expect(tools.get('counter')!.execute({}, callOptions)).toBe(2)
   })
 
   test('generates meaningful default description', async () => {

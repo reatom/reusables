@@ -1,7 +1,15 @@
-import { abortVar, context, reatomForm, sleep, wrap } from '@reatom/core'
+import {
+  abortVar,
+  context,
+  reatomField,
+  reatomForm,
+  sleep,
+  wrap,
+} from '@reatom/core'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'test'
 
 import { withFormAutoSubmit } from './with-form-auto-submit'
+import { withFormSavedState } from './with-form-saved-state'
 
 const reatomSavedForm = ({ saveMs = 0, resetOnSubmit = false } = {}) => {
   const sent: string[] = []
@@ -188,7 +196,8 @@ describe('withFormAutoSubmit', () => {
       form.submit().then(fulfilled, () => {})
       await wrap(vi.advanceTimersByTimeAsync(1000))
 
-      expect(new Set(sent)).toEqual(new Set(['A']))
+      // At 100 ms the first request already runs.
+      expect(sent).toEqual(submitAt === 20 ? ['A'] : ['A', 'A'])
       expect(fulfilled).toHaveBeenCalledTimes(1)
       expect(form.focus().dirty).toBe(false)
     })
@@ -339,6 +348,59 @@ describe('withFormAutoSubmit', () => {
     await wrap(vi.advanceTimersByTimeAsync(1000))
 
     expect(sent).toEqual(['A', ''])
+  })
+
+  test('saves the value that was sent after an async field check', async () => {
+    const sent: string[] = []
+    const name = reatomField('', {
+      validate: async () => {
+        await wrap(sleep(100))
+      },
+    })
+    const form = reatomForm(
+      { name },
+      { onSubmit: async (state) => void sent.push(state.name) },
+    ).extend(withFormAutoSubmit({ debounceMs: 50 }))
+    form.waitAutoSubmit()
+
+    name.change('A')
+    await wrap(vi.advanceTimersByTimeAsync(100))
+    name.change('B')
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+
+    expect(sent).toEqual(['B'])
+    form.reset()
+    expect(name()).toBe('B')
+  })
+
+  test('keeps an equal initial value set during a submit, in any order of extensions', async () => {
+    const save = withFormSavedState()
+    const auto = withFormAutoSubmit({ debounceMs: 50 })
+    const create = () =>
+      reatomForm({ name: '' }, { onSubmit: () => wrap(sleep(200)) })
+    for (const form of [
+      create().extend(auto),
+      create().extend(save).extend(auto),
+      create().extend(auto).extend(save),
+    ]) {
+      form.waitAutoSubmit()
+      form.fields.name.change('A')
+      await wrap(vi.advanceTimersByTimeAsync(100))
+      form.init({ name: '' })
+      await wrap(vi.advanceTimersByTimeAsync(1000))
+
+      expect(form.fields.name.initState()).toBe('')
+      expect(form.focus().dirty).toBe(true)
+    }
+  })
+
+  test('rejects a form with a required submit parameter', () => {
+    const form = reatomForm(
+      { name: '' },
+      { onSubmit: async (_state, id: string) => void id },
+    )
+    // @ts-expect-error An automatic submit has no `id`.
+    expect(form.extend(withFormAutoSubmit()).waitAutoSubmit).toBeDefined()
   })
 
   test('stops after abort', async () => {

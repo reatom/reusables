@@ -69,4 +69,4 @@ const save = action(async () => {
   dirty.
 - After a failed or replaced submit nobody knows what the server has. `dirty`
   then compares with the last save that succeeded.
-- `withFormAutoSubmit` does the same for its own submits. You can use both.
+- `withFormAutoSubmit` includes this extension. You can use both.

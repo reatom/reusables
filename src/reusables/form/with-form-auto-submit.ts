@@ -5,7 +5,6 @@ import {
   atom,
   computed,
   isAbort,
-  isCausedBy,
   sleep,
   take,
   withMemo,
@@ -14,6 +13,8 @@ import {
   type FormAtom,
   type FormInitState,
 } from '@reatom/core'
+
+import { saveSentValues } from './with-form-saved-state'
 
 interface FormAutoSubmitOptions {
   debounceMs?: number
@@ -39,7 +40,11 @@ interface FormAutoSubmitExt {
  */
 export const withFormAutoSubmit =
   ({ debounceMs = 300 }: FormAutoSubmitOptions = {}) =>
-  <T extends FormInitState>(form: FormAtom<T, any, any>): FormAutoSubmitExt => {
+  <T extends FormInitState>(
+    form: FormAtom<T, any, any, []>,
+  ): FormAutoSubmitExt => {
+    const sent = saveSentValues(form)
+
     const waitAutoSubmit: FormAutoSubmitExt['waitAutoSubmit'] = action(
       async () => {
         const changes = computed(
@@ -61,25 +66,22 @@ export const withFormAutoSubmit =
           }),
         )
 
-        // True while the server can have other values than the initial ones: after
-        // a failure, a submit by hand, or a change during a submit. Then a form
-        // that is not dirty must be sent too.
+        // True while the server can have other values than the form: during a
+        // submit, after a failure, or after a change during a submit. Then a
+        // form that is not dirty must be sent too.
         const unsure = atom(
           form.submit.pending() > 0,
           `${form.name}.waitAutoSubmit._unsure`,
         )
-        const resets = atom(0, `${form.name}.waitAutoSubmit._resets`)
+        abortVar.subscribe(addCallHook(form.submit, () => unsure.set(true)))
         abortVar.subscribe(
-          addCallHook(form.submit, () => {
-            if (!isCausedBy(waitAutoSubmit)) unsure.set(true)
+          addCallHook(form.submit.onFulfill, () => {
+            unsure.set(
+              sent().some(({ field, value }) => !Object.is(field(), value)),
+            )
           }),
         )
-        abortVar.subscribe(
-          addCallHook(form.reset, () => {
-            unsure.set(false)
-            resets.set((count) => count + 1)
-          }),
-        )
+        abortVar.subscribe(addCallHook(form.reset, () => unsure.set(false)))
 
         try {
           while (true) {
@@ -100,38 +102,20 @@ export const withFormAutoSubmit =
             // A new submit would abort the one that runs.
             if (form.submit.pending() > 0) {
               await wrap(take(form.submit.pending))
+              // Let the result reach `unsure` before the next check.
+              await wrap(sleep())
               continue
             }
 
             handledVersion = version
-            const resetsBefore = resets()
-            unsure.set(true)
-            const sent = form.fieldsList().map((field) => ({
-              field,
-              value: field(),
-              init: field.initState(),
-            }))
-            const result = await wrap(
-              form.submit().then(
-                () => 'saved' as const,
-                (error) => (isAbort(error) ? 'aborted' : 'failed'),
-              ),
+            const isAborted = await wrap(
+              form.submit().then(() => false, isAbort),
             )
-
-            if (result === 'saved' && resets() === resetsBefore) {
-              for (const { field, value, init } of sent) {
-                // A new initial value set during the submit wins.
-                if (Object.is(field.initState(), init)) {
-                  field.initState.set(value)
-                }
-              }
-              if (version === handledVersion) unsure.set(false)
-              // Let `changes` see the new initial values before the next check.
-              await wrap(sleep())
-            }
+            // Let `changes` see the new initial values before the next check.
+            await wrap(sleep())
 
             // A submit by hand replaced this one, and its result is not known here.
-            if (result === 'aborted' && form.submit.pending() > 0) {
+            if (isAborted && form.submit.pending() > 0) {
               handledVersion = 0
             }
           }

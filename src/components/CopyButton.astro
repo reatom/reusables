@@ -8,5 +8,6 @@ const { text, label } = Astro.props
 ---
 
 <button class="copy js" data-copy={text ?? ''} title={label} aria-label={label}>
-  <Icon name="copy" size={18} />
+  <Icon name="copy" size={17} />
+  <slot />
 </button>

@@ -1,6 +1,9 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro'
 import CopyButton from '../components/CopyButton.astro'
+import Icon from '../components/Icon.astro'
+import ItemName from '../components/ItemName.astro'
+import Illustration from '../components/Illustration.astro'
 import Code from '../components/Code.astro'
 import { items, install, registryUrl, type Item } from '../lib/registry'
 import { documentation, highlight } from '../lib/highlighter'
@@ -52,71 +55,73 @@ const panels = [
 ---
 
 <BaseLayout title={name} description={description}>
+  <div class="trail">
+    <a href={import.meta.env.BASE_URL}>
+      <Icon name="back" size={17} /> All reusables
+    </a>
+    <span aria-hidden="true">/</span>
+    <a href={import.meta.env.BASE_URL + '?group=' + encodeURIComponent(group)}>
+      {group}
+    </a>
+  </div>
   <article class="page">
     <section class="summary">
-      <h1 class:list={{ long: name.length > 14 }}>
-        {name.split(/(?<=[a-z])(?=[A-Z])/).map((part, i) => (
-          <>
-            {i > 0 && <wbr />}
-            {part}
-          </>
-        ))}
-      </h1>
-      <p>{description}</p>
-      <div class="facts">
-        <span>{group}</span>
-        <span>{level}</span>
-        <span>{lines} lines</span>
-        {tests.length > 0 && (
-          <span>
-            {testCount} {testCount === 1 ? 'test' : 'tests'}
-          </span>
-        )}
-        {versions && <span>core {versions}</span>}
-        {needs && <span>needs {needs}</span>}
-      </div>
-      {nextCore && (
-        <div class="release">
-          The next release of @reatom/core has <code>{nextCore}</code>.
+      <Illustration name={name} />
+      <div>
+        <h1 class:list={{ long: name.length > 14 }}>
+          <ItemName name={name} />
+        </h1>
+        <p>{description}</p>
+        <div class="facts">
+          <span data-level={level}>{level}</span>
+          <span>{lines} lines</span>
+          {tests.length > 0 && (
+            <span>
+              {testCount} {testCount === 1 ? 'test' : 'tests'}
+            </span>
+          )}
+          {versions && <span>core {versions}</span>}
+          {needs && <span>needs {needs}</span>}
         </div>
-      )}
-    </section>
-    <section id="live">
-      {demo && (
-        <div class="interactive" hidden>
-          <div class="sectionbar">
-            <h2>Live example</h2>
+        {nextCore && (
+          <div class="release">
+            The next release of @reatom/core has <code>{nextCore}</code>.
           </div>
-          <p class="hint">{demo.hint}</p>
-          <div class="demo" data-demo={demo.key}></div>
-        </div>
-      )}
-      <div class="fallback">
-        <div class="sectionbar">
-          <h2>Example</h2>
-          <CopyButton text={sample} label="Copy example" />
-        </div>
-        <pre tabindex="0"><code set:html={highlight(sample,'tsx').join('\n')}/></pre>
+        )}
       </div>
     </section>
-    <section class="install">
-      <div class="install-heading">
-        <h2>Install</h2>
-        <button class="agent js" data-copy={prompt}>
-          Copy for agent
-        </button>
-      </div>
-      <div class="command">
-        <code>
-          npx jsrepo add https://reatom.github.io/
-          <wbr />
-          reusables/
-          <wbr />
-          {name}
-        </code>
-        <CopyButton text={command} label="Copy install command" />
-      </div>
-    </section>
+    <div class="sandbox">
+      <section id="live">
+        {demo && (
+          <div class="interactive" hidden>
+            <div class="sectionbar">
+              <h2>Live example</h2>
+            </div>
+            <p class="hint">{demo.hint}</p>
+            <div class="demo" data-demo={demo.key}></div>
+          </div>
+        )}
+        <div class="fallback">
+          <div class="sectionbar">
+            <h2>Example</h2>
+            <CopyButton text={sample} label="Copy example" />
+          </div>
+          <pre tabindex="0"><code set:html={highlight(sample,'tsx').join('\n')}/></pre>
+        </div>
+      </section>
+      <section class="install">
+        <div class="install-heading">
+          <h2>Install</h2>
+          <button class="agent js" data-copy={prompt}>
+            Copy for agent
+          </button>
+        </div>
+        <div class="command">
+          <code>{command}</code>
+          <CopyButton text={command} label="Copy install command" />
+        </div>
+      </section>
+    </div>
     <div class="reading">
       <div class="sectionbar tabs js" role="tablist" aria-label="Files">
         {panels.map(({ label }) => (

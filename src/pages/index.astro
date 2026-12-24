@@ -1,7 +1,11 @@
 ---
+import '../styles/catalog.css'
 import BaseLayout from '../layouts/BaseLayout.astro'
 import CopyButton from '../components/CopyButton.astro'
+import type { ComponentProps } from 'astro/types'
 import Icon from '../components/Icon.astro'
+import ItemName from '../components/ItemName.astro'
+import Illustration from '../components/Illustration.astro'
 import { groups, items, install, registryUrl } from '../lib/registry'
 const start = 'npm install -D jsrepo && npx jsrepo init ' + registryUrl
 ---
@@ -9,46 +13,14 @@ const start = 'npm install -D jsrepo && npx jsrepo init ' + registryUrl
 <BaseLayout>
   <section class="intro">
     <div>
-      <h1>
-        Reusables<sup id="count">{items.length}</sup>
-      </h1>
+      <h1>Reusables</h1>
       <p>
-        TypeScript source for <code>@reatom/core</code>
+        TypeScript utilities for <code>@reatom/core</code>. Copy them into your
+        project.
       </p>
     </div>
-    <svg
-      class="orbits"
-      aria-hidden="true"
-      viewBox="0 0 460 190"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.6"
-    >
-      {items.map(({ name }, i) => {
-        const t = i / Math.max(1, items.length - 1)
-        const cx = 78 + 304 * t,
-          cy = 95 + 20 * Math.sin(2 * Math.PI * t)
-        const angle = -44 + 90 * t,
-          rx = 47 + 9 * Math.sin(t * Math.PI),
-          ry = 85 - 22 * Math.sin(t * Math.PI)
-        const a = 1.25 * Math.PI * t + 2.82
-        return (
-          <g data-orbit={name} transform={`rotate(${angle} ${cx} ${cy})`}>
-            <ellipse cx={cx} cy={cy} rx={rx} ry={ry} />
-            <circle
-              cx={cx + rx * Math.cos(a)}
-              cy={cy + ry * Math.sin(a)}
-              r="4"
-              fill="currentColor"
-            />
-          </g>
-        )
-      })}
-    </svg>
-  </section>
-  <div class="tools js">
-    <label class="search">
-      <Icon name="search" size={22} />
+    <label class="search js">
+      <Icon name="search" size={21} />
       <input
         type="search"
         placeholder="Search by name or task"
@@ -58,62 +30,93 @@ const start = 'npm install -D jsrepo && npx jsrepo init ' + registryUrl
       />
       <kbd>/</kbd>
     </label>
-    <div class="groups" aria-label="Filter by group" role="group">
-      {['all', ...groups].map((group) => (
-        <button data-filter={group}>{group}</button>
-      ))}
-    </div>
-  </div>
-  <div class="listing heads js">
-    <button data-sort="name">
-      Name <Icon name="sort" size={14} />
-    </button>
-    <span>Purpose</span>
-    <span class="group">Group</span>
-    <button data-sort="lines">
-      Lines <Icon name="sort" size={14} />
-    </button>
-    <span>Install</span>
-  </div>
-  <div class="sr" id="matches" role="status"></div>
-  <div id="rows">
-    {items.map(({ name, group, keywords, lines, description }) => (
-      <div
-        class="listing row"
-        data-reusable={name}
-        data-group={group}
-        data-lines={lines}
-        data-search={[name, description, group, keywords]
-          .join(' ')
-          .toLowerCase()}
-      >
-        <a class="name" href={import.meta.env.BASE_URL + name + '/'}>
-          {name}
-        </a>
-        <div class="purpose">{description}</div>
-        <div class="group">{group}</div>
-        <div class="lines">
-          <span>{group} · </span>
-          {lines}
-          <span> lines</span>
-        </div>
-        <CopyButton
-          text={install(name)}
-          label={'Copy install command for ' + name}
-        />
-      </div>
-    ))}
-  </div>
-  <div class="empty" hidden>
-    No matches. <button>Clear filters</button>
-  </div>
-  <section class="start">
-    <h2>Set up jsrepo</h2>
-    <div class="command">
-      <code>{start}</code>
-      <CopyButton text={start} label={'Copy ' + start} />
-    </div>
   </section>
+  <div class="catalog">
+    <div class="tools js">
+      <h2>Categories</h2>
+      <div class="groups" aria-label="Filter by group" role="group">
+        {['all', ...groups].map((group) => (
+          <button data-filter={group}>
+            <Icon
+              name={group as ComponentProps<typeof Icon>['name']}
+              size={18}
+            />
+            {group === 'all' ? 'All items' : group}
+            <span>
+              {group === 'all'
+                ? items.length
+                : items.filter((item) => item.group === group).length}
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+    <div class="results">
+      <div class="toolbar js">
+        <span id="matches" role="status">
+          {items.length} items
+        </span>
+        <div class="sorts" role="group" aria-label="Sort by">
+          <span>Sort by</span>
+          <button data-sort="name" aria-pressed="false">
+            Name <Icon name="sort" size={14} />
+          </button>
+          <button data-sort="lines" aria-pressed="false">
+            Lines <Icon name="sort" size={14} />
+          </button>
+        </div>
+        <div class="views" role="group" aria-label="Layout">
+          <button data-view="grid" aria-label="Grid view" title="Grid view">
+            <Icon name="grid" size={17} />
+          </button>
+          <button data-view="list" aria-label="List view" title="List view">
+            <Icon name="list" size={18} />
+          </button>
+        </div>
+      </div>
+      <div id="rows">
+        {items.map(({ name, group, keywords, lines, description }) => (
+          <article
+            class="row"
+            data-reusable={name}
+            data-group={group}
+            data-lines={lines}
+            data-search={[name, description, group, keywords]
+              .join(' ')
+              .toLowerCase()}
+          >
+            <Illustration name={name} />
+            <h2>
+              <a class="name" href={import.meta.env.BASE_URL + name + '/'}>
+                <ItemName name={name} />
+                <Icon name="external" size={18} />
+              </a>
+            </h2>
+            <p class="purpose">{description}</p>
+            <div class="meta">
+              <span>{group}</span> · {lines} lines
+            </div>
+            <CopyButton
+              text={install(name)}
+              label={'Copy install command for ' + name}
+            >
+              Install
+            </CopyButton>
+          </article>
+        ))}
+      </div>
+      <div class="empty" hidden>
+        No matches. <button>Clear filters</button>
+      </div>
+      <section class="start" id="setup">
+        <h2>Set up jsrepo</h2>
+        <div class="command">
+          <code>{start}</code>
+          <CopyButton text={start} label="Copy setup command" />
+        </div>
+      </section>
+    </div>
+  </div>
   <script>
     import '../site/catalog'
   </script>

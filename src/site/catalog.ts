@@ -51,16 +51,10 @@ context.start(() => {
   }, 'catalog.sync')
   effect(() => {
     const results = matches()
-    document.querySelector('#count')!.textContent = String(results.length)
     document.querySelector('#matches')!.textContent =
-      results.length + ' results'
+      results.length + (results.length === 1 ? ' item' : ' items')
     empty.hidden = results.length !== 0
-    for (const row of rows) {
-      row.hidden = !results.includes(row)
-      document
-        .querySelector(`[data-orbit="${row.dataset.reusable}"]`)!
-        .classList.toggle('inactive', row.hidden)
-    }
+    for (const row of rows) row.hidden = !results.includes(row)
   }, 'catalog.show')
   effect(() => {
     const { key, direction } = sort()
@@ -69,6 +63,11 @@ context.start(() => {
       const selected = key === button.dataset.sort
       button.setAttribute('aria-pressed', String(selected))
       button.dataset.order = selected ? (direction === 1 ? '↑' : '↓') : ''
+      const order = direction === 1 ? 'ascending' : 'descending'
+      button.setAttribute(
+        'aria-label',
+        button.textContent!.trim() + (selected ? ', ' + order : ''),
+      )
     }
     const ordered = rows.toSorted(
       (a, b) =>
@@ -104,20 +103,35 @@ context.start(() => {
     }
   })
   for (const button of buttons)
-    button.onclick = wrap(() => group.set(button.dataset.filter!))
+    button.onclick = wrap(() => {
+      group.set(button.dataset.filter!)
+      const results = container.parentElement!
+      if (results.getBoundingClientRect().top < 0) results.scrollIntoView()
+    })
   for (const button of sorts)
     button.onclick = wrap(() => {
       const key = button.dataset.sort!
       sort.set({ key, direction: key === sort().key ? -sort().direction : 1 })
     })
   empty.querySelector('button')!.onclick = wrap(() => clear())
-  for (const row of rows) {
-    const orbit = document.querySelector(
-      `[data-orbit="${row.dataset.reusable}"]`,
-    )!
-    for (const event of ['mouseenter', 'focusin'])
-      row.addEventListener(event, () => orbit.classList.add('picked'))
-    for (const event of ['mouseleave', 'focusout'])
-      row.addEventListener(event, () => orbit.classList.remove('picked'))
+
+  const views = document.querySelectorAll<HTMLButtonElement>('[data-view]')
+  function setView(view: string) {
+    container.setAttribute('data-layout', view)
+    for (const button of views)
+      button.setAttribute('aria-pressed', String(button.dataset.view === view))
   }
+  let layout = 'grid'
+  try {
+    if (localStorage.getItem('catalog.layout') === 'list') layout = 'list'
+  } catch {}
+  setView(layout)
+  for (const button of views)
+    button.onclick = () => {
+      const view = button.dataset.view!
+      setView(view)
+      try {
+        localStorage.setItem('catalog.layout', view)
+      } catch {}
+    }
 })

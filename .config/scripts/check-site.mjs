@@ -169,6 +169,25 @@ try {
   }
   await pictures('index')
   await checkLayout()
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+  const columns = () =>
+    cards.evaluateAll(
+      (items) => new Set(items.map((item) => item.offsetLeft)).size,
+    )
+  const list = page.getByRole('button', { name: 'List view' })
+  await list.click()
+  assert.equal(await columns(), 1)
+  await pictures('list')
+  await checkLayout()
+  await page.locator('[data-sort=lines]').click()
+  const lines = () =>
+    cards.evaluateAll((items) =>
+      items.map((item) => Number(item.dataset.lines)),
+    )
+  const ascending = (await lines()).toSorted((a, b) => a - b)
+  assert.deepEqual(await lines(), ascending)
+  await page.locator('[data-sort=lines]').click()
+  assert.deepEqual(await lines(), ascending.toReversed())
   const search = page.getByRole('searchbox', { name: 'Search reusables' })
   await page.keyboard.press('/')
   assert.ok(await search.evaluate((el) => el.matches(':focus-visible')))
@@ -183,7 +202,16 @@ try {
   assert.equal(url.searchParams.get('q'), 'previous value')
   assert.equal(url.searchParams.get('group'), 'state')
   await page.reload()
+  assert.equal(await list.getAttribute('aria-pressed'), 'true')
   assert.equal(await search.inputValue(), 'previous value')
+  await page
+    .getByRole('button', { name: 'Copy install command for withHistory' })
+    .click()
+  await page.locator('#toast').waitFor()
+  assert.equal(
+    await clipboard(),
+    'npx jsrepo add https://reatom.github.io/reusables/withHistory',
+  )
   await page.locator('[data-filter=forms]').click()
   await page.getByRole('button', { name: 'Clear filters' }).click()
   assert.equal(await page.locator('[data-reusable]:visible').count(), count)
@@ -199,7 +227,10 @@ try {
     ['state'],
   )
   await page.locator('[data-filter=all]').click()
-  const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+  await page.getByRole('button', { name: 'Grid view' }).click()
+  assert.ok((await columns()) > 1)
+  await page.getByRole('link', { name: 'Setup', exact: true }).click()
+  assert.equal(new URL(page.url()).hash, '#setup')
   await page.locator('.start .copy').click()
   await page.locator('#toast').waitFor()
   assert.equal(
@@ -289,6 +320,18 @@ try {
       'light',
     )
   }
+  await page.goto(base + 'withHistory/#Tests')
+  assert.equal(await page.getByRole('tabpanel').getAttribute('id'), 'Tests')
+  await page.getByRole('tab', { name: 'Usage' }).click()
+  assert.equal(new URL(page.url()).hash, '#Usage')
+  await page.reload()
+  assert.equal(await page.getByRole('tabpanel').getAttribute('id'), 'Usage')
+  await page.getByRole('link', { name: /^state$/i }).click()
+  assert.equal(new URL(page.url()).searchParams.get('group'), 'state')
+  assert.equal(
+    await page.locator('[data-filter=state]').getAttribute('aria-pressed'),
+    'true',
+  )
   const staticPage = await browser.newPage({
     javaScriptEnabled: false,
     viewport: { width: 320, height: 844 },

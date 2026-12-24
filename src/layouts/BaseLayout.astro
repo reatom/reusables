@@ -36,35 +36,25 @@ const home = import.meta.env.BASE_URL
         <a class="brand" href={home} aria-label="Reatom Reusables index">
           <svg
             viewBox="0 0 40 36"
-            width="40"
-            height="36"
+            width="38"
+            height="34"
             aria-hidden="true"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.6"
+            fill="currentColor"
           >
-            {[11, 20, 29].map((x) => (
-              <ellipse
-                cx={x}
-                cy="18"
-                rx="8"
-                ry="15"
-                transform={`rotate(21 ${x} 18)`}
+            {[0, 10, 20].map((x) => (
+              <path
+                transform={`translate(${x} 0)`}
+                d="M1 26 10 5q1-2 3-2h6L9 28q-1 2-3 2H.5z"
               />
             ))}
           </svg>
           Reatom
         </a>
-        {title && (
-          <>
-            <span class="slash">/</span>
-            <a class="back" href={home}>
-              Reusables
-            </a>
-          </>
-        )}
+        <a class="setup-link" href={title ? home + '#setup' : '#setup'}>
+          <Icon name="terminal" size={17} /> Setup
+        </a>
         <a class="repo" href="https://github.com/reatom/reusables">
-          GitHub <Icon name="external" size={15} />
+          Repository <Icon name="external" size={15} />
         </a>
         <button id="theme" class="js" aria-label="Dark mode">
           <Icon name="sun" />

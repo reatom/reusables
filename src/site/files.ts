@@ -6,12 +6,19 @@ context.start(() => {
   )
   const selected = atom(0, 'files.selected')
   const select = wrap((i: number) => selected.set(i))
+  function openTab(
+    index: number,
+    fragment = tabs[index].getAttribute('aria-controls')!,
+  ) {
+    select(index)
+    history.replaceState(null, '', '#' + fragment)
+  }
   tabs.forEach((tab, i) => {
     const panel = document.getElementById(tab.getAttribute('aria-controls')!)!
     panel.setAttribute('role', 'tabpanel')
     panel.setAttribute('aria-labelledby', tab.id)
     panel.tabIndex = 0
-    tab.onclick = () => select(i)
+    tab.onclick = () => openTab(i)
     tab.onkeydown = (e) => {
       const keys: Record<string, number> = {
         Home: 0,
@@ -21,7 +28,7 @@ context.start(() => {
       }
       if (!Object.hasOwn(keys, e.key)) return
       e.preventDefault()
-      select(keys[e.key])
+      openTab(keys[e.key])
       tabs[keys[e.key]].focus()
     }
     effect(() => {
@@ -30,6 +37,21 @@ context.start(() => {
       tab.setAttribute('aria-selected', String(!panel.hidden))
     }, 'files.' + panel.id)
   })
+  function revealFragment() {
+    const target = document.getElementById(location.hash.slice(1))
+    const panel = target?.closest('.panel')
+    if (!panel) return
+    const index = tabs.findIndex(
+      (tab) => tab.getAttribute('aria-controls') === panel.id,
+    )
+    if (index >= 0) {
+      select(index)
+      target?.scrollIntoView()
+    }
+  }
+  revealFragment()
+  window.addEventListener('hashchange', revealFragment)
+
   const svg = document.querySelector<SVGSVGElement>('#connector')
   if (!svg) return
   const live = document.querySelector<HTMLElement>('#live')!
@@ -40,7 +62,7 @@ context.start(() => {
     jump.textContent = 'Line ' + group.dataset.line
     jump.title = group.dataset.target!
     jump.onclick = () => {
-      select(0)
+      openTab(0, group.dataset.id!)
       const line = document.getElementById(group.dataset.id!)!
       line.focus({ preventScroll: true })
       line.scrollIntoView({ block: 'center' })
@@ -60,7 +82,7 @@ context.start(() => {
         row?.nextElementSibling?.querySelector(
           '.demo-chain [data-current] b',
         ) ??
-        label?.closest('dt') ??
+        label?.closest('dt')?.nextElementSibling ??
         row ??
         view?.querySelector('.demo-state, .demo-list, output') ??
         view
@@ -68,9 +90,12 @@ context.start(() => {
       if (!anchor || !line.offsetWidth || !bounds.width) continue
       const a = line.getBoundingClientRect(),
         b = anchor.getBoundingClientRect()
-      const x = a.right - bounds.left,
+      const x = a.left - bounds.left,
         y = a.top + a.height / 2 - bounds.top
-      const end = b.left - bounds.left - (anchor.tagName === 'B' ? 0 : 7),
+      const end =
+          (anchor.tagName === 'B'
+            ? b.right
+            : view!.getBoundingClientRect().right + 7) - bounds.left,
         height = b.top + b.height / 2 - bounds.top
       // A line in a far part of a long file has only its button.
       if (Math.abs(height - y) > 600) continue

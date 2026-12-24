@@ -1,0 +1,73 @@
+# Reatom Reusables films
+
+Sources of the films on the [Reatom Reusables site](https://reatom.github.io/reusables/).
+This branch has no common history with `main`. Do not merge it into `main`.
+
+Each story film has the same argument. An app has a fault, code fixes it, and
+the same action then works.
+
+| Film selector | Length | Story |
+| --- | --- | --- |
+| [intro](src/intro.rs) | 35 s | A trip planner has three faults. Three copied files fix them. |
+| [undo](src/undo.rs) | 18 s | A drawing is cleared by mistake. `withUndo` brings it back. |
+| [debounce](src/debounce.rs) | 19.5 s | An old save lands after a newer one. `withDebounce` sends one save. |
+| [clipboard](src/clipboard.rs) | 16 s | Earlier style: a paper copy and a button. |
+| [history](src/lib.rs) | 20 s | Earlier style: a temperature dial. |
+
+[ui.rs](src/ui.rs) has the windows, code, captions and keys of the story films.
+[cues.rs](src/cues.rs) has the event times. The pictures and the score use them.
+[tunnel.sksl](src/tunnel.sksl) draws the end of the story films. It is a port of
+the screensaver of the Reatom site.
+
+The end card shows the setup and `add` commands. They need the registry at
+`https://reatom.github.io/reusables/registry.json`. Before you publish a changed
+film, run the commands that it shows in an empty project.
+
+## Published files
+
+The site uses `intro`, `undo` and `debounce`. The `clipboard` and `history` films
+are not published. For each published film, `main` has these files in `public/videos`:
+
+| File | Format |
+| --- | --- |
+| `<film>.av1.mp4` | AV1, 10-bit, with Opus audio |
+| `<film>.h264.mp4` | H.264 Main profile, 8-bit, CRF 26, with AAC audio |
+| `<film>.jpg` | Poster, 1920 × 1080 |
+
+They are smaller versions of the exports below. If the length of a film changes,
+also change it in `src/lib/films.ts` and `.config/scripts/check-site.mjs` on `main`.
+
+## Preview and export
+
+Use Rust and a Mac with Metal. Run these commands in this directory.
+Replace `intro` with any selector above. The default is `intro`.
+
+```sh
+cargo run --release -- preview 0s --film intro
+cargo run --release -- strip --film intro
+cargo run --release -- inspect --all-frames --film intro
+cargo run --release -- inspect --pops --film intro
+cargo run --release -- audio analyze --film intro
+cargo run --release -- render --film intro -o intro.mp4
+```
+
+Local exports are 1920 × 1080 at 30 fps. The files in [src](src) define
+the shots. The history mark follows the Reatom favicon.
+The media folder contains Inter, Space Grotesk Bold and JetBrains Mono Medium.
+See the OFL files for font licenses.
+
+[score.rs](score.rs) synthesizes all five cues. The WAV files are included.
+After changing the music, run the following after the first build.
+
+```sh
+rustc --edition 2024 -O score.rs -o target/score
+target/score
+```
+
+## Motion references
+
+The official [examples](https://github.com/dmtrKovalenko/fframes/tree/main/examples)
+show how to combine different techniques. See [Made of Motion](https://fframes.studio/made-of-motion.mp4)
+for transitions, [Shader Mode](https://fframes.studio/shader-mode.mp4) for GPU
+effects, [Ripple](https://fframes.studio/ripple.mp4) for short interaction loops
+and [Arm](https://fframes.studio/arm.mp4) for mechanical motion.

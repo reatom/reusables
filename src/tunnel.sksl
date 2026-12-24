@@ -1,0 +1,70 @@
+// The logo tunnel of the Reatom site, ported from its WebGL screensaver
+// (docs/src/components/Screensaver.astro in reatom/reatom, MIT).
+// The site draws six planes with instancing. Here a ray meets each plane.
+uniform float3 iResolution;
+uniform float uClock;   // seconds
+uniform float uMorph;   // 0 ripples, 1 the circles of the logo
+uniform float2 uCenter; // vanishing point in pixels
+uniform float3 uFar;    // plane depths, far to near
+uniform float3 uNear;
+
+const float PI = 3.14159;
+
+float circle(float2 uv, float3 world, float fog, float2 c, float r) {
+    float dist = distance(uv, c);
+    float2 d = c - uv;
+    float rad = atan(d.y, d.x);
+    float ripple = sin(rad) + sin(world.x * 5.0) + sin(world.y * 5.0) + sin(world.z * 0.05) + 0.01;
+    float inner = mix(ripple, r, uMorph);
+    float outer = inner + 0.03;
+    float blur = max(fog * 0.02, 0.0015);
+    return 2.0 * (smoothstep(inner - blur, inner, dist) - smoothstep(outer, outer + blur, dist));
+}
+
+float three(float2 uv, float3 world, float fog, float2 c, float d, float rad) {
+    float a = rad + PI * 1.3 * d;
+    float b = rad + PI * 1.54 * d;
+    float e = rad + PI * 1.73 * d;
+    return circle(uv, world, fog, c + 0.33 * float2(cos(a), sin(a)), 0.07)
+        + circle(uv, world, fog, c + 0.35 * float2(cos(b), sin(b)), 0.045)
+        + circle(uv, world, fog, c + 0.37 * float2(cos(e), sin(e)), 0.025);
+}
+
+float4 plane(float4 under, float3 eye, float3 ray, float z) {
+    float t = (z - eye.z) / ray.z;
+    if (t <= 0.01) { return under; }
+    float3 world = eye + ray * t;
+    float2 local = world.xy - 0.15 * float2(cos(z * 0.7 + uClock), sin(z * 0.7 + uClock));
+    if (max(abs(local.x), abs(local.y)) > 3.0) { return under; }
+    float2 uv = 0.5 * (local + 1.0);
+    float fog = smoothstep(-8.0, 2.5, z);
+    float rad = sin(z - 3.0);
+    float2 c = float2(0.5);
+    float2 turn = float2(cos(rad), sin(rad));
+    float lines = circle(uv, world, fog, c, 0.4)
+        + circle(uv, world, fog, c + turn * 0.075, 0.25)
+        + circle(uv, world, fog, c - turn * 0.31, 0.087)
+        + three(uv, world, fog, c, 1.0, rad)
+        + three(uv, world, fog, c, -1.0, rad);
+    float a = clamp(lines, 0.0, 1.0);
+    float3 color = float3(0.369 + z * 0.1, 0.184, 0.557 - z * 0.1);
+    color = clamp(mix(float3(0.082, 0.067, 0.204), color, fog) * lines, 0.0, 1.0);
+    return float4(color * a, a) + under * (1.0 - a);
+}
+
+half4 main(float2 coord) {
+    float2 p = (coord - uCenter) / (0.5 * iResolution.y) * float2(1.0, -1.0) * 0.41421;
+    float3 eye = float3(sin(uClock * 0.03) * 0.15, cos(uClock * 0.02) * 0.1, 3.0);
+    float3 front = normalize(-eye);
+    float3 side = normalize(cross(front, float3(0.0, 1.0, 0.0)));
+    float3 up = cross(side, front);
+    float3 ray = front + side * p.x + up * p.y;
+    float4 o = float4(0.0);
+    o = plane(o, eye, ray, uFar.x);
+    o = plane(o, eye, ray, uFar.y);
+    o = plane(o, eye, ray, uFar.z);
+    o = plane(o, eye, ray, uNear.x);
+    o = plane(o, eye, ray, uNear.y);
+    o = plane(o, eye, ray, uNear.z);
+    return half4(o);
+}

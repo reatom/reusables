@@ -570,14 +570,25 @@ try {
       'light',
     )
   }
-  for (const width of [320, 390, 1000, 1440]) {
-    await page.setViewportSize({ width, height: 844 })
+  for (const [width, height] of [
+    [320, 844],
+    [390, 844],
+    [1000, 720],
+    [1066, 844],
+    [1440, 800],
+    [1440, 1000],
+  ]) {
+    await page.setViewportSize({ width, height })
     await checkLoad(base + 'withHistory/')
+    const summary = await page.locator('.summary').boundingBox()
     const live = await page.locator('#live').boundingBox()
     const install = await page.locator('.install').boundingBox()
     const reading = await page.locator('.reading').boundingBox()
     if (width >= 1000) {
-      assert.equal(install.x, reading.x)
+      assert.ok(summary.x + summary.width <= install.x)
+      assert.ok(summary.y + summary.height <= live.y)
+      assert.ok(install.x > reading.x)
+      assert.equal(install.x + install.width, reading.x + reading.width)
       assert.ok(install.y + install.height <= reading.y)
       assert.equal(live.y, reading.y)
     } else {

@@ -81,47 +81,41 @@ const panels = [
 ---
 
 <BaseLayout title={name} description={description} film={walkthrough}>
+  <div class="trail">
+    <a href={import.meta.env.BASE_URL}>
+      <Icon name="back" size={17} /> All reusables
+    </a>
+    <span aria-hidden="true">/</span>
+    <a href={import.meta.env.BASE_URL + '?group=' + encodeURIComponent(group)}>
+      {group}
+    </a>
+  </div>
   <article class="page">
-    <div>
-      <div class="trail">
-        <a href={import.meta.env.BASE_URL}>
-          <Icon name="back" size={17} /> All reusables
-        </a>
-        <span aria-hidden="true">/</span>
-        <a
-          href={
-            import.meta.env.BASE_URL + '?group=' + encodeURIComponent(group)
-          }
-        >
-          {group}
-        </a>
-      </div>
-      <section class="summary">
+    <section class="summary">
+      <div class="item-heading">
         <Illustration name={name} />
-        <div>
-          <h1 class:list={{ long: name.length > 14 }}>
-            <ItemName name={name} />
-          </h1>
-          <p>{description}</p>
-          <div class="facts">
-            <span data-level={level}>{level}</span>
-            <span>{lines} lines</span>
-            {tests.length > 0 && (
-              <span>
-                {testCount} {testCount === 1 ? 'test' : 'tests'}
-              </span>
-            )}
-            {versions && <span>core {versions}</span>}
-            {needs && <span>needs {needs}</span>}
-          </div>
-          {nextCore && (
-            <div class="release">
-              The next release of @reatom/core has <code>{nextCore}</code>.
-            </div>
-          )}
-        </div>
-      </section>
-    </div>
+        <h1 class:list={{ long: name.length > 14 }}>
+          <ItemName name={name} />
+        </h1>
+      </div>
+      <p>{description}</p>
+      <div class="facts">
+        <span data-level={level}>{level}</span>
+        <span>{lines} lines</span>
+        {tests.length > 0 && (
+          <span>
+            {testCount} {testCount === 1 ? 'test' : 'tests'}
+          </span>
+        )}
+        {versions && <span>core {versions}</span>}
+        {needs && <span>needs {needs}</span>}
+        {nextCore && (
+          <span class="release">
+            The next release of @reatom/core includes <code>{nextCore}</code>.
+          </span>
+        )}
+      </div>
+    </section>
     <section class="sandbox" id="live">
       {demo && (
         <div class="interactive">
@@ -130,9 +124,15 @@ const panels = [
             {walkthrough && <Watch film={walkthrough} />}
             {joins.length > 0 && (
               <div class="jumps js">
+                <span>Source</span>
                 {joins.map(({ line, target, id }) => (
-                  <a class="jump" href={'#line-' + id} title={target}>
-                    Source line {line}
+                  <a
+                    class="jump"
+                    href={'#line-' + id}
+                    title={target}
+                    aria-label={'Source line ' + line}
+                  >
+                    L{line}
                   </a>
                 ))}
               </div>
@@ -167,9 +167,12 @@ const panels = [
       </div>
       <div class="command">
         <code>
-          {command.slice(0, -name.length)}
-          <wbr />
-          {name}
+          {command.split(/(?<=\w\/)/).map((part, index) => (
+            <>
+              {index > 0 && <wbr />}
+              {part}
+            </>
+          ))}
         </code>
         <CopyButton text={command} label="Copy install command" />
       </div>

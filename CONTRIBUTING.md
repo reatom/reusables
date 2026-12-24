@@ -57,7 +57,14 @@ from these files.
 `.config/core-versions.json` and writes `.var/versions.json`, which the site
 shows. An item may fail on an old version. It must pass on the newest one.
 
-Before opening a PR:
+### Browser and language features
+
+The source of an item can use each JavaScript and browser feature that is
+[Baseline Widely available](https://web.dev/baseline). Do not write longer code
+for older browsers or an older TypeScript `lib`. Any other feature needs
+feature detection, and the docs of the item must name it.
+
+### Before a PR
 
 ```sh
 pnpm format

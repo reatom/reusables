@@ -38,12 +38,6 @@ const url = import.meta.env.BASE_URL + 'videos/' + film
     </p>
     <FilmPlayer film={film} />
     <FilmShare film={film} />
-    {process.env.PUBLIC_REGISTRY_URL && (
-      <p class="notice">
-        For this preview, use the registry in the{' '}
-        <a href={import.meta.env.BASE_URL + 'setup/'}>setup guide</a>.
-      </p>
-    )}
   </dialog>
 </template>
 
@@ -217,13 +211,6 @@ const url = import.meta.env.BASE_URL + 'videos/' + film
     height: auto;
     max-height: max(140px, 96dvh - 116px);
     background: #101121;
-  }
-  .notice {
-    padding: 10px 16px;
-    font-size: 14px;
-  }
-  .notice a {
-    text-decoration: underline;
   }
   @container (max-width: 430px) {
     .suffix {

@@ -1,4 +1,10 @@
-import { type Mock, test as viTest, vi, beforeAll } from 'vitest'
+import {
+  type Mock,
+  type TestContext,
+  test as viTest,
+  vi,
+  beforeAll,
+} from 'vitest'
 
 import type { Action, AtomLike, Unsubscribe } from '@reatom/core'
 import { clearStack, context, isAction, noop, notify, top } from '@reatom/core'
@@ -78,9 +84,14 @@ const define =
   (run: (...args: any[]) => void, hasCases = false) =>
   (name: string, first: TestFn<any[]> | Options, second?: unknown) => {
     const isFirst = typeof first === 'function'
-    const fn = inContext(name, (isFirst ? first : second) as TestFn<any[]>)
+    const handler = (isFirst ? first : second) as TestFn<any[]>
+    const fn = inContext(name, handler)
     // Vitest passes its test context to a callback with a parameter.
-    const callback = hasCases ? fn : () => fn()
+    const callback = hasCases
+      ? fn
+      : handler?.length
+        ? (ctx: TestContext) => fn(ctx)
+        : () => fn()
     if (isFirst) run(name, callback, second)
     else run(name, first, callback)
   }

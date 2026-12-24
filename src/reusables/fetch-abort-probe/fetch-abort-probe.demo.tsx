@@ -5,6 +5,7 @@ import {
   computed,
   noop,
   reatomEnum,
+  withAsync,
   withAsyncData,
   withDisconnectHook,
   wrap,
@@ -93,12 +94,17 @@ probe.restore()`,
         result.set({ error: (error as Error).message })
       }
       restore()
-    }, 'leavePage')
+    }, 'leavePage').extend(withAsync())
 
     const Navigation = reatomComponent(() => {
       orders()
       return page() === 'home' ? (
-        <button type="button" data-primary onClick={wrap(() => openPage())}>
+        <button
+          type="button"
+          data-primary
+          disabled={leavePage.pending() > 0}
+          onClick={wrap(() => openPage())}
+        >
           Open the page
         </button>
       ) : (

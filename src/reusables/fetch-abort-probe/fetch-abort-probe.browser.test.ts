@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, test, vi } from 'test'
 
-import { createFetchAbortProbe } from './fetch-abort-probe'
+import {
+  createFetchAbortProbe,
+  expectFetchAbortOnNavigation,
+} from './fetch-abort-probe'
 
 const nativeFetch = window.fetch
 
@@ -83,7 +86,7 @@ describe('createFetchAbortProbe', () => {
     expect(window.fetch).toBe(originalFetch)
   })
 
-  test('observes a signal that was already aborted', async () => {
+  test('observes an early abort but does not attribute it to navigation', async () => {
     window.fetch = vi.fn(pendingFetch) as typeof window.fetch
     const probe = createFetchAbortProbe('/api/users')
     const controller = new AbortController()
@@ -95,6 +98,11 @@ describe('createFetchAbortProbe', () => {
     })
 
     await probe.waitForAbort()
+    const navigate = vi.fn(async () => {})
+    await expect(expectFetchAbortOnNavigation(probe, navigate)).rejects.toThrow(
+      'aborted before navigation',
+    )
+    expect(navigate).not.toHaveBeenCalled()
     probe.restore()
   })
 })

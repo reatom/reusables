@@ -221,7 +221,7 @@ test('storyFrame: each story starts with its own state', async () => {
 })
 
 test('fetchAbortProbe: passes with the signal and fails without it', async () => {
-  const { press, text, toggle } = show(fetchAbortProbe)
+  const { press, text, toggle, view } = show(fetchAbortProbe)
 
   await press('Open the page')
   await text().toContain('pending')
@@ -231,6 +231,9 @@ test('fetchAbortProbe: passes with the signal and fails without it', async () =>
   await toggle()
   await press('Open the page')
   await press('Leave the page')
+  await expect
+    .element(view.getByRole('button', { name: 'Open the page' }))
+    .toBeDisabled()
   await text().toContain('orders request signal was not aborted')
   await text().toContain('pending Test failed')
 

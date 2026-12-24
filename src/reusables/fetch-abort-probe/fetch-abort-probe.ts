@@ -1,16 +1,12 @@
 type FetchInput = Parameters<typeof window.fetch>[0]
 type FetchSignal = RequestInit['signal']
 
-type Deferred = {
-  promise: Promise<void>
-  resolve: () => void
-}
-
 export type FetchAbortProbe = {
   install: () => void
   restore: () => void
   waitForStart: () => Promise<void>
   waitForAbort: () => Promise<void>
+  readonly aborted: boolean
   label: string
 }
 
@@ -19,12 +15,22 @@ export type FetchAbortOptions = {
   timeoutMs?: number
 }
 
-const createDeferred = (): Deferred => {
+const createDeferred = () => {
+  let settled = false
   let resolve: () => void = () => undefined
   const promise = new Promise<void>((done) => {
     resolve = done
   })
-  return { promise, resolve }
+  return {
+    promise,
+    get settled() {
+      return settled
+    },
+    resolve() {
+      settled = true
+      resolve()
+    },
+  }
 }
 
 const rejectAfter = (ms: number, message: string) => {
@@ -115,6 +121,9 @@ export const createFetchAbortProbe = (
     restore: () => restoreFetch(),
     waitForStart: () => started.promise,
     waitForAbort: () => aborted.promise,
+    get aborted() {
+      return aborted.settled
+    },
   }
 }
 
@@ -141,6 +150,8 @@ export async function expectFetchAbortOnNavigation(
     `${probe.label} request did not start before navigation`,
   )
   await options.assertLoading?.()
+  if (probe.aborted)
+    throw new Error(`${probe.label} request aborted before navigation`)
   await navigateAway()
   await withTimeout(
     probe.waitForAbort(),

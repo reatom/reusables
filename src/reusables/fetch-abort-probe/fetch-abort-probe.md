@@ -23,6 +23,7 @@ Creates a probe that observes fetch requests whose URL matches a substring or pr
 | `restore`      | `() => void`          | Restores the wrapped fetch. Safe to call more than once.                                  |
 | `waitForStart` | `() => Promise<void>` | Resolves when a matching request starts.                                                  |
 | `waitForAbort` | `() => Promise<void>` | Resolves when the matching request signal aborts.                                         |
+| `aborted`      | `boolean`             | True if a matching request has aborted since the last install.                            |
 | `label`        | `string`              | The label used in assertion errors.                                                       |
 
 ### Example
@@ -74,7 +75,7 @@ Returns a callback suitable for a cleanup-aware lifecycle hook such as Storybook
 
 ## `expectFetchAbortOnNavigation(probe, navigateAway, options?)`
 
-Waits for the matching request, optionally verifies its loading UI, navigates away, then asserts that the request signal was aborted.
+Waits for the matching request and optionally verifies its loading UI. If the request has already aborted, the check fails before navigation. Otherwise it navigates away and checks that the signal aborts.
 
 ### Parameters
 

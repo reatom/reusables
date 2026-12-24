@@ -18,7 +18,7 @@ Extension that adds:
 | Computed | `useReact` | `() => [State, undefined]`            |
 | Action   | `useReact` | `() => (...params: Params) => Result` |
 
-`useReact` returns the same tuple as `useAtom`.
+For atoms and computeds, `useReact` returns the first two entries of the `useAtom` tuple.
 
 ### Example
 
@@ -47,32 +47,30 @@ This gives you a zustand-like experience where each atom acts like a store with
 a built-in hook, while keeping Reatom's perfect logging, composable atoms, and
 the rest of the ecosystem.
 
-Do this in `setup.ts` as described in https://reatom.dev/start/tooling/
+Import `setup.ts` before the modules that create your atoms and actions.
+See the [setup guide](https://reatom.dev/start/tooling/).
 
 ```ts
 import { addGlobalExtension } from '@reatom/core'
 import { withReact } from '#reatom/extension/with-react'
 
-addGlobalExtension(withReact())
+addGlobalExtension((target) => target.extend(withReact()))
 ```
 
-To make TypeScript aware of the global extension, add module augmentation:
+In the same file, add module augmentation for TypeScript:
 
 ```ts
 declare module '@reatom/core' {
-  interface Atom<State> {
-    useReact: () => [
-      State,
-      (update: State | ((state: State) => State)) => State,
-    ]
+  interface Atom<State, Params extends any[]> {
+    useReact: () => [State, (...params: Params) => void]
   }
 
   interface Computed<State> {
     useReact: () => [State, undefined]
   }
 
-  interface Action<Params extends unknown[], Result> {
-    useReact: () => (...params: Params) => Result
+  interface Action<Params extends any[], Payload> {
+    useReact: () => (...params: Params) => Payload
   }
 }
 ```

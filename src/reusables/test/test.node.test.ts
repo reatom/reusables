@@ -31,7 +31,11 @@ describe('test', () => {
     expect(context()).toBeDefined()
   })
 
-  test('accepts options before the callback', { timeout: 300 }, () => {
-    expect(counter()).toBe(0)
-  })
+  test(
+    'passes the test context after options',
+    { timeout: 300 },
+    ({ expect }) => {
+      expect(counter()).toBe(0)
+    },
+  )
 })

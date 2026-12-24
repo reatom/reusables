@@ -1,4 +1,12 @@
-import { action, atom, context, isAbort, withAbort } from '@reatom/core'
+import {
+  action,
+  atom,
+  context,
+  isAbort,
+  sleep,
+  withAbort,
+  wrap,
+} from '@reatom/core'
 import { afterEach, assert, beforeEach, expect, test, vi } from 'vitest'
 
 import { waitForState } from './wait-for-state'
@@ -123,4 +131,36 @@ test('in a Reatom frame, stops retrying once that frame aborts', async () => {
   expect(isAbort(await settled)).toBe(true)
   expect(attempts).toBe(1)
   expect(vi.getTimerCount()).toBe(0)
+})
+
+test('a zero budget still checks the current state once', async () => {
+  const check = vi.fn(() => false)
+  await expect(waitForState('ready', check, { timeoutMs: 0 })).resolves.toBe(
+    false,
+  )
+  expect(check).toHaveBeenCalledTimes(1)
+})
+
+test('retries a superseded request while the caller remains active', async () => {
+  const frame = context.start()
+  const query = action(async () => {
+    await wrap(sleep(2))
+    return 'ready'
+  }, 'query').extend(withAbort())
+  let attempts = 0
+  const waiting = frame.run(() =>
+    waitForState(
+      'a fresh result',
+      () => {
+        attempts++
+        return query()
+      },
+      { intervalMs: 10, timeoutMs: 100 },
+    ),
+  )
+  const newer = frame.run(() => query())
+  await vi.advanceTimersByTimeAsync(20)
+  await expect(newer).resolves.toBe('ready')
+  await expect(waiting).resolves.toBe('ready')
+  expect(attempts).toBe(2)
 })

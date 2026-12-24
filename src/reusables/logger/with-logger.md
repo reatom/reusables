@@ -96,6 +96,9 @@ form.set({ name: 'John', email: 'john@example.com' }) // Logged
 form.reset() // Also logged
 ```
 
+A call that throws is not logged. An async action is logged at the call, with its
+promise as the result.
+
 ### Change for older copies
 
 For an action, `result` is now the returned value. Copies from before December

@@ -46,16 +46,18 @@ const form = reatomForm(
 
 ### Framework integration
 
+Use `wrap` for an event handler: the event comes outside of the Reatom context.
+
 **React**
 
 ```tsx
-<form onSubmit={form.handleSubmit}>{/* fields */}</form>
+<form onSubmit={wrap(form.handleSubmit)}>{/* fields */}</form>
 ```
 
 **Svelte**
 
 ```svelte
-<form on:submit={form.handleSubmit}>
+<form onsubmit={wrap(form.handleSubmit)}>
   <!-- fields -->
 </form>
 ```
@@ -63,7 +65,9 @@ const form = reatomForm(
 **Vanilla DOM**
 
 ```ts
-document.querySelector('form')!.addEventListener('submit', form.handleSubmit)
+document
+  .querySelector('form')!
+  .addEventListener('submit', wrap(form.handleSubmit))
 ```
 
 See also ["Reatom extensibility saves the day"](https://dev.to/guria/reatom-extensibility-saves-the-day-595e) for more on the extension pattern.

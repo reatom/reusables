@@ -57,9 +57,8 @@ effect(() => {
   console.log(`Current: ${current}°C, Average: ${avg.toFixed(1)}°C`)
 })
 
-temperature.set(22)
-temperature.set(19)
-temperature.set(23)
+// Each update must be in its own tick: three `set` calls in a row record only 23.
+sensor.onreading = wrap(() => temperature.set(sensor.value))
 ```
 
 ### Notes

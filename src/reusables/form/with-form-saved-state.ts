@@ -18,14 +18,20 @@ export interface FieldValue {
   value: unknown
 }
 
+export interface SentValues {
+  /** The form state, before a schema. */
+  state: object
+  fields: FieldValue[]
+}
+
 /**
  * Makes the sent values the initial values after a successful submit. Returns
- * the field values that the last submit sent, or `null` when it sent nothing:
- * its validation runs or failed, or a reset came after it.
+ * the values that the last submit sent, or `null` when it sent nothing: its
+ * validation runs or failed, or a reset came after it.
  */
 export const saveSentValues = (
   form: FormAtom<any, any, any, any>,
-): Atom<null | FieldValue[]> => {
+): Atom<null | SentValues> => {
   // The fields whose initial value was set since the submit began. A set of an
   // equal value counts too, so comparing the values is not enough.
   const initialized = atom<FieldAtom[]>(
@@ -93,7 +99,7 @@ export const saveSentValues = (
     }),
   )
 
-  const sent = atom<null | FieldValue[]>(null, `${form.name}._savedState.sent`)
+  const sent = atom<null | SentValues>(null, `${form.name}._savedState.sent`)
   // A newer submit aborts this one, also between two steps.
   const ignoreAbort = (error: unknown) => {
     if (!isAbort(error)) throw error
@@ -119,8 +125,9 @@ export const saveSentValues = (
 
       validated
         .then(
-          wrap((state: object) => {
-            sent.set(valuesOf.get(schemaInput() ?? state)!)
+          wrap((validState: object) => {
+            const state = schemaInput() ?? validState
+            sent.set({ state, fields: valuesOf.get(state)! })
           }),
           noop,
         )
@@ -129,7 +136,7 @@ export const saveSentValues = (
         .then(
           wrap(() => {
             const newer = initialized()
-            for (const { field, value } of sent() ?? []) {
+            for (const { field, value } of sent()?.fields ?? []) {
               if (!newer.includes(field)) field.initState.set(value)
             }
           }),

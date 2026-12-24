@@ -6,6 +6,7 @@ import {
   computed,
   context,
   isAbort,
+  isDeepEqual,
   sleep,
   take,
   withMemo,
@@ -79,14 +80,16 @@ export const withFormAutoSubmit =
         // A submit can send a newer version than the one at its start, because
         // an async validation comes first. A submit by hand counts too.
         const isSent = () => {
-          const values = sent()
+          const last = sent()
           const fields = form.fieldsList()
           const same =
-            values?.length === fields.length &&
-            values.every(
+            last?.fields.length === fields.length &&
+            last.fields.every(
               ({ field, value }, index) =>
                 field === fields[index] && Object.is(field(), value),
-            )
+            ) &&
+            // An empty list or group has no fields.
+            isDeepEqual(form(), last.state)
           if (same) handledVersion = version
           return same
         }
@@ -98,13 +101,21 @@ export const withFormAutoSubmit =
               if (context() === frame) listener()
             }),
           )
-        onCall(form.submit, () => unsure.set(true))
+        let submitted: unknown
+        onCall(form.submit, () => {
+          submitted = form()
+          unsure.set(true)
+        })
         // After a reset there are no sent values, and nothing to send.
         onCall(form.submit.onFulfill, () =>
           unsure.set(!isSent() && sent() !== null),
         )
         // The server can have the values also after a failure, so `unsure` stays.
-        onCall(form.submit.onReject, isSent)
+        onCall(form.submit.onReject, () => {
+          // The validation failed. The same values would fail again.
+          if (!sent() && form() === submitted) handledVersion = version
+          else isSent()
+        })
         onCall(form.reset, () => unsure.set(false))
 
         try {

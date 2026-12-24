@@ -35,7 +35,10 @@ export const setupStorybookUrl = (
 }
 
 /** The stories on the page. A story can be inside another one. */
-const stories = new WeakMap<EventTarget, RootFrame>()
+const stories = new Set<{ container: EventTarget }>()
+
+const isStory = (node: EventTarget) =>
+  [...stories].some(({ container }) => container === node)
 
 /**
  * Makes the links inside a story change its `urlAtom` and not the page.
@@ -58,7 +61,7 @@ export const catchStoryLinks = (
       !(link instanceof HTMLAnchorElement) ||
       href == null ||
       event.defaultPrevented ||
-      event.composedPath().find((node) => stories.has(node)) !== container ||
+      event.composedPath().find(isStory) !== container ||
       event.button !== 0 ||
       event.altKey ||
       event.ctrlKey ||
@@ -80,11 +83,12 @@ export const catchStoryLinks = (
     event.preventDefault()
     frame.run(() => urlAtom.set(url))
   }
-  stories.set(container, frame)
+  const story = { container }
+  stories.add(story)
   // On the document, so the handlers of the story can prevent the click first.
   ownerDocument.addEventListener('click', onClick)
   return () => {
-    if (stories.get(container) === frame) stories.delete(container)
+    stories.delete(story)
     ownerDocument.removeEventListener('click', onClick)
   }
 }

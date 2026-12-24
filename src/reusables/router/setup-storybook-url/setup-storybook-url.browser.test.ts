@@ -188,6 +188,12 @@ describe('setupStorybookUrl', () => {
       '/outer',
       '/next',
     ])
+
+    // One of two listeners of a container can go, and the other one works.
+    catchStoryLinks(frames[1]!, inner!)()
+    inner!.innerHTML = '<a href="/last">Last</a>'
+    inner!.querySelector('a')!.click()
+    expect(frames[1]!.run(() => urlAtom().pathname)).toBe('/last')
     for (const stop of stops) stop()
     outer!.remove()
   })

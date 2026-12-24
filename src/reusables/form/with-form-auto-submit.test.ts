@@ -498,6 +498,52 @@ describe('withFormAutoSubmit', () => {
     expect(sent).toEqual(['A', 'B'])
   })
 
+  test('does not repeat a failed validation of a submit by hand', async () => {
+    const checks: string[] = []
+    const form = reatomForm(
+      { name: '' },
+      {
+        validateBeforeSubmit: async ({ name }): Promise<void> => {
+          checks.push(name)
+          await wrap(sleep(100))
+          if (checks.length === 1) throw new Error('offline')
+        },
+        onSubmit: async () => {},
+      },
+    ).extend(withFormAutoSubmit({ debounceMs: 50 }))
+    form.waitAutoSubmit()
+
+    form.fields.name.change('A')
+    form.submit().catch(() => {})
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+    expect(checks).toEqual(['A'])
+
+    form.fields.name.change('B')
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+    expect(checks).toEqual(['A', 'B'])
+  })
+
+  test('sends a new group without fields after a failure', async () => {
+    const sent: number[] = []
+    const form = reatomForm(
+      { name: '', groups: [{ tags: ['A'] }] },
+      {
+        onSubmit: async ({ groups }): Promise<void> => {
+          sent.push(groups.length)
+          await wrap(sleep(100))
+          throw new Error('offline')
+        },
+      },
+    ).extend(withFormAutoSubmit({ debounceMs: 50 }))
+    form.waitAutoSubmit()
+
+    form.fields.name.change('A')
+    await wrap(vi.advanceTimersByTimeAsync(100))
+    form.fields.groups.create({ tags: [] })
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+    expect(sent).toEqual([1, 2])
+  })
+
   test('a save in one context leaves the edit of another one', async () => {
     const { form, sent } = reatomSavedForm()
     const [first, second] = [context.start(), context.start()]

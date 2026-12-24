@@ -1,0 +1,224 @@
+---
+import Icon from './Icon.astro'
+
+const films = {
+  intro: {
+    title: 'Reatom Reusables',
+    seconds: 35,
+    description:
+      'A trip planner uses withUndo to restore a deleted task, withDebounce to send one search request, and withFormUnsavedWarning to protect an unsent message.',
+  },
+  undo: {
+    title: 'withUndo',
+    seconds: 18,
+    description:
+      'A drawing app uses withUndo to restore a cleared drawing. It groups changes during a drag into one undo step.',
+  },
+  debounce: {
+    title: 'withDebounce',
+    seconds: 19.5,
+    description:
+      'An older save overwrites a newer edit. The app uses withDebounce to wait until typing stops and send one save.',
+  },
+}
+interface Props {
+  film: keyof typeof films
+}
+const { film } = Astro.props
+const { title, seconds, description } = films[film]
+const url = import.meta.env.BASE_URL + 'videos/' + film
+---
+
+<a class="watch" href={url + '.h264.mp4'} aria-haspopup="dialog">
+  <Icon name="play" size={18} />
+  {film === 'intro' ? (
+    'Watch overview'
+  ) : (
+    <span>
+      Watch <span class="suffix">walkthrough</span>
+    </span>
+  )}
+  <time datetime={'PT' + seconds + 'S'}>0:{Math.round(seconds)}</time>
+</a>
+<template>
+  <dialog class="film" aria-label={title} aria-describedby="film-description">
+    <form method="dialog">
+      <strong>{title}</strong>
+      <button aria-label="Close video">
+        <Icon name="close" />
+      </button>
+    </form>
+    <p id="film-description" class="sr">
+      {description}
+    </p>
+    <video
+      controls
+      playsinline
+      width="960"
+      height="540"
+      poster={url + '.jpg'}
+      aria-label={title}
+    >
+      <source
+        src={url + '.av1.mp4'}
+        type='video/mp4; codecs="av01.0.08M.10, opus"'
+      />
+      <source
+        src={url + '.h264.mp4'}
+        type='video/mp4; codecs="avc1.4D4033, mp4a.40.2"'
+      />
+    </video>
+    {process.env.PUBLIC_REGISTRY_URL && (
+      <p class="notice">
+        For this preview, use the registry in the{' '}
+        <a href={import.meta.env.BASE_URL + 'setup/'}>setup guide</a>.
+      </p>
+    )}
+  </dialog>
+</template>
+
+<script>
+  // Keep the poster and both encodes out of the initial page request.
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.watch')) {
+    link.onclick = (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+        return
+      event.preventDefault()
+      const template = link.nextElementSibling as HTMLTemplateElement
+      const content = document.importNode(template.content, true)
+      const dialog = content.querySelector('dialog')!
+      const video = dialog.querySelector('video')!
+      document.body.append(dialog)
+      dialog.onclose = () => {
+        video.pause()
+        dialog.remove()
+      }
+      dialog.onclick = (event) => {
+        if (event.target === dialog) dialog.close()
+      }
+      dialog.showModal()
+      // Native controls stay available if the browser blocks playback.
+      void video.play().catch(() => {})
+    }
+  }
+</script>
+
+<style>
+  .watch {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--wash);
+    color: var(--accent);
+    padding: 0 11px 0 9px;
+    min-height: 38px;
+    border-radius: 8px;
+    font-weight: 580;
+    font-size: 14px;
+    white-space: nowrap;
+    transition:
+      background-color 160ms,
+      color 160ms,
+      transform 120ms;
+  }
+  .watch :global(svg) {
+    background: currentColor;
+    border-radius: 50%;
+    padding: 4px;
+    fill: var(--paper);
+    stroke: var(--paper);
+  }
+  .watch time {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    padding-left: 7px;
+    border-left: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  }
+  .watch:is(:hover, :focus-visible) {
+    background: var(--accent);
+    color: var(--paper);
+  }
+  .watch:is(:hover, :focus-visible) :global(svg) {
+    fill: var(--accent);
+    stroke: var(--accent);
+    animation: pulse 420ms ease-out;
+  }
+  @keyframes pulse {
+    40% {
+      transform: scale(1.16);
+      box-shadow: 0 0 0 3px #ffffff38;
+    }
+    100% {
+      transform: scale(1);
+      box-shadow: 0 0 0 7px transparent;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .watch:active {
+      transform: scale(0.97);
+    }
+  }
+  :global(html:has(.film[open])) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+  .film {
+    width: min(94%, 960px);
+    max-height: 96dvh;
+    padding: 0;
+    background: var(--paper);
+    border: 1px solid var(--hair);
+    border-radius: 14px;
+    box-shadow: 0 16px 70px #08082255;
+  }
+  .film::backdrop {
+    background: #12112cc9;
+  }
+  .film form {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 10px 6px 16px;
+  }
+  .film button {
+    width: 40px;
+    min-height: 40px;
+    border-radius: 7px;
+  }
+  .film button:hover {
+    background: var(--wash);
+  }
+  .film video {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: calc(96dvh - 56px);
+    background: #101121;
+  }
+  .notice {
+    padding: 10px 16px;
+    font-size: 14px;
+  }
+  .notice a {
+    text-decoration: underline;
+  }
+  @container (max-width: 430px) {
+    .suffix {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+  }
+  @media (max-width: 600px) {
+    .watch {
+      gap: 5px;
+      padding-inline: 6px;
+      font-size: 13px;
+    }
+    .watch time {
+      padding-left: 4px;
+    }
+  }
+</style>

@@ -60,10 +60,13 @@ try {
   const page = await context.newPage()
   page.setDefaultTimeout(5000)
   const errors = []
+  const mediaRequests = []
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text())
   })
   page.on('request', (request) => {
+    if (request.url().startsWith(base + 'videos/'))
+      mediaRequests.push(request.url())
     if (
       !request
         .url()
@@ -145,15 +148,42 @@ try {
       `${url} shifted while scripts loaded`,
     )
   }
+  async function checkFilm(name, seconds) {
+    const url = base + 'videos/' + name
+    const link = page.getByRole('link', {
+      name: name === 'intro' ? /Watch overview/ : /Watch walkthrough/,
+    })
+    assert.equal(await link.evaluate((el) => el.href), url + '.h264.mp4')
+    assert.ok(!mediaRequests.some((request) => request.startsWith(url + '.')))
+    await link.focus()
+    await page.keyboard.press('Enter')
+    const dialog = page.getByRole('dialog')
+    const video = dialog.locator('video')
+    assert.equal(await video.evaluate((el) => el.poster), url + '.jpg')
+    assert.deepEqual(
+      await video
+        .locator('source')
+        .evaluateAll((sources) => sources.map((s) => s.src)),
+      [url + '.av1.mp4', url + '.h264.mp4'],
+    )
+    await page.waitForFunction(
+      () => document.querySelector('video')?.currentTime > 0,
+    )
+    assert.equal(await video.evaluate((el) => el.duration), seconds)
+    if (name === 'intro') await page.keyboard.press('Escape')
+    else await dialog.getByRole('button', { name: 'Close video' }).click()
+    await video.waitFor({ state: 'detached' })
+    assert.ok(await link.evaluate((el) => document.activeElement === el))
+  }
   await checkLoad()
   assert.equal(await page.locator('nav h1').innerText(), 'Reatom Reusables')
-  for (const [label, path] of [
-    ['History demo', 'withHistory/#live'],
-    ['Setup guide', 'setup/'],
-  ]) {
-    const link = page.getByRole('link', { name: label })
-    assert.equal(await link.evaluate((el) => el.href), base + path)
-  }
+  await checkFilm('intro', 35)
+  assert.equal(
+    await page
+      .getByRole('link', { name: 'Setup guide' })
+      .evaluate((el) => el.href),
+    base + 'setup/',
+  )
   assert.equal(
     await page.getByRole('link', { name: 'Reatom Docs' }).getAttribute('href'),
     'https://reatom.dev/',
@@ -487,6 +517,13 @@ try {
       assert.match(direct, /role "file".*registryDependencies/s)
       assert.doesNotMatch(direct, /npx jsrepo/)
     }
+    if (name === 'withUndo') {
+      const note = demo.getByRole('textbox')
+      await note.fill('Keep this edit')
+      await checkFilm('undo', 18)
+      assert.equal(await note.inputValue(), 'Keep this edit')
+    }
+    if (name === 'withDebounce') await checkFilm('debounce', 19.5)
     await page.locator('#theme').focus()
     await page.keyboard.press('Space')
     assert.equal(await page.locator('html').getAttribute('data-scheme'), 'dark')
@@ -558,6 +595,12 @@ try {
     viewport: { width: 320, height: 844 },
   })
   await staticPage.goto(base)
+  assert.equal(
+    await staticPage
+      .getByRole('link', { name: /Watch overview/ })
+      .evaluate((el) => el.href),
+    base + 'videos/intro.h264.mp4',
+  )
   assert.equal(await staticPage.locator('[data-reusable]').count(), count)
   assert.equal(await staticPage.locator('.groups').isVisible(), false)
   assert.ok(
@@ -570,6 +613,13 @@ try {
   const dark = await background()
   await staticPage.emulateMedia({ colorScheme: 'light' })
   assert.notEqual(await background(), dark)
+  await staticPage.goto(base + 'withUndo/')
+  assert.equal(
+    await staticPage
+      .getByRole('link', { name: /Watch walkthrough/ })
+      .evaluate((el) => el.href),
+    base + 'videos/undo.h264.mp4',
+  )
   await staticPage.goto(base + 'withHistory/')
   for (const selector of [
     '#live .usage pre',

@@ -8,6 +8,7 @@ import Icon from '../components/Icon.astro'
 import ItemName from '../components/ItemName.astro'
 import Illustration from '../components/Illustration.astro'
 import SubmitLink from '../components/SubmitLink.astro'
+import Watch from '../components/Watch.astro'
 import { groups, items } from '../lib/registry'
 import { install } from '../lib/install'
 ---
@@ -21,10 +22,8 @@ import { install } from '../lib/install'
       </h2>
       <p>Copy the TypeScript source and adapt it to your project.</p>
       <div class="intro-links">
-        <a href={import.meta.env.BASE_URL + 'withHistory/#live'}>
-          <Icon name="play" size={16} /> History demo
-        </a>
-        <a href={import.meta.env.BASE_URL + 'setup/'}>
+        <Watch film="intro" />
+        <a class="guide" href={import.meta.env.BASE_URL + 'setup/'}>
           <Icon name="book" size={17} /> Setup guide
         </a>
       </div>

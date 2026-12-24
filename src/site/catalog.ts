@@ -99,6 +99,7 @@ context.start(() => {
   document.addEventListener('keydown', (e) => {
     if (
       e.key === '/' &&
+      !document.querySelector('dialog[open]') &&
       !e.metaKey &&
       !e.ctrlKey &&
       !e.altKey &&

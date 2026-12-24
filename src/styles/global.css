@@ -336,6 +336,11 @@ main > .summary {
   padding-top: 20px;
   border-top: 1px solid var(--hair);
 }
+.jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
 .jump {
   display: inline-flex;
   align-items: center;
@@ -1134,6 +1139,12 @@ dl.demo-state {
   .interactive h2 {
     font-size: 18px;
     gap: 8px;
+  }
+  .interactive .sectionbar:has(.watch) {
+    column-gap: 4px;
+  }
+  .interactive .sectionbar:has(.watch) h2 {
+    font-size: 16px;
   }
   .jump {
     font-size: 12px;

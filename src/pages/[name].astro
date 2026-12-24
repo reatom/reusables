@@ -5,6 +5,7 @@ import Icon from '../components/Icon.astro'
 import ItemName from '../components/ItemName.astro'
 import Illustration from '../components/Illustration.astro'
 import Code from '../components/Code.astro'
+import Watch from '../components/Watch.astro'
 import { items, type Item } from '../lib/registry'
 import { directSource, install, registryUrl, setup } from '../lib/install'
 import { documentation, highlight } from '../lib/highlighter'
@@ -34,6 +35,12 @@ const {
   tests,
 } = item
 const command = install(name)
+const walkthrough =
+  name === 'withUndo'
+    ? 'undo'
+    : name === 'withDebounce'
+      ? 'debounce'
+      : undefined
 // Reserve space for each example's controls without running browser APIs at build time.
 const compact = [
   'withReset',
@@ -117,19 +124,24 @@ const panels = [
     </div>
     <section class="sandbox" id="live">
       {demo && (
-        <div class="interactive js">
-          <div class="sectionbar">
-            <h2>Live example</h2>
-            {joins.map(({ line, target, id }) => (
-              <a class="jump" href={'#line-' + id} title={target}>
-                Source line {line}
-              </a>
-            ))}
+        <div class="interactive">
+          <div class:list={['sectionbar', { js: !walkthrough }]}>
+            <h2 class="js">Live example</h2>
+            {walkthrough && <Watch film={walkthrough} />}
+            {joins.length > 0 && (
+              <div class="jumps js">
+                {joins.map(({ line, target, id }) => (
+                  <a class="jump" href={'#line-' + id} title={target}>
+                    Source line {line}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
-          <p class="hint">{demo.hint}</p>
+          <p class="hint js">{demo.hint}</p>
           <div
             class:list={[
-              'demo',
+              'demo js',
               { compact: compact.includes(name), tall: tall.includes(name) },
             ]}
             data-demo={demo.key}

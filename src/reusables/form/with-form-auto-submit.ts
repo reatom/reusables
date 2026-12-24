@@ -40,10 +40,12 @@ interface FormAutoSubmitExt {
  */
 export const withFormAutoSubmit =
   ({ debounceMs = 300 }: FormAutoSubmitOptions = {}) =>
-  <T extends FormInitState>(
-    form: FormAtom<T, any, any, []>,
+  <T extends FormInitState, Params extends any[]>(
+    // `submit` gets no parameters, so all of them must be optional.
+    form: FormAtom<T, any, any, Params> & ([] extends Params ? unknown : never),
   ): FormAutoSubmitExt => {
     const sent = saveSentValues(form)
+    const noParams = [] as unknown[] as Params
 
     const waitAutoSubmit: FormAutoSubmitExt['waitAutoSubmit'] = action(
       async () => {
@@ -109,7 +111,7 @@ export const withFormAutoSubmit =
 
             handledVersion = version
             const isAborted = await wrap(
-              form.submit().then(() => false, isAbort),
+              form.submit(...noParams).then(() => false, isAbort),
             )
             // Let `changes` see the new initial values before the next check.
             await wrap(sleep())

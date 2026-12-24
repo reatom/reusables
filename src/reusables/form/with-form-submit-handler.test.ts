@@ -111,6 +111,11 @@ describe('withFormSubmitHandler', () => {
       { name: '' },
       { onSubmit: async (_state, id: string) => void id },
     )
+    const optional = reatomForm(
+      { name: '' },
+      { onSubmit: async (_state, id?: string) => void id },
+    )
+    expect(optional.extend(withFormSubmitHandler()).handleSubmit).toBeDefined()
     // @ts-expect-error An event handler has no `id`.
     expect(form.extend(withFormSubmitHandler()).handleSubmit).toBeDefined()
   })

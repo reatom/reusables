@@ -53,7 +53,7 @@ profileForm.waitAutoSubmit()
   the initial value. The same values are not sent again by themselves.
 - With `resetOnSubmit` a change made during a submit is lost, because Reatom
   resets the form when the submit ends.
-- `onSubmit` must work with only the form state. A form with more submit
-  parameters does not fit.
+- `onSubmit` must work with only the form state. A form with more
+  required submit parameters does not fit.
 - Adding or removing an item of a field array does not make a form dirty in
   Reatom, so it does not start a submit.

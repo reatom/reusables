@@ -46,8 +46,8 @@ const form = reatomForm(
 
 ### Submit parameters
 
-`onSubmit` must work with only the form state. A form with more submit parameters
-does not fit: call `form.submit(...)` in your own handler.
+`onSubmit` must work with only the form state. A form with more
+required submit parameters does not fit: call `form.submit(...)` in your own handler.
 
 ### Framework integration
 

@@ -32,7 +32,11 @@ interface FormSubmitHandlerExt {
  */
 export const withFormSubmitHandler =
   ({ requireDirty }: FormSubmitHandlerConfig = {}) =>
-  <T extends FormAtom<any, any, any, []>>(form: T): FormSubmitHandlerExt => ({
+  <Params extends any[]>(
+    // `submit` gets no parameters, so all of them must be optional.
+    form: FormAtom<any, any, any, Params> &
+      ([] extends Params ? unknown : never),
+  ): FormSubmitHandlerExt => ({
     handleSubmit: action((event?: PreventableEvent) => {
       event?.preventDefault()
       if (requireDirty !== undefined && !form.focus().dirty) {
@@ -41,6 +45,6 @@ export const withFormSubmitHandler =
         }
         return
       }
-      form.submit()
+      form.submit(...([] as unknown[] as Params))
     }, `${form.name}.handleSubmit`),
   })

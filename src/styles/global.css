@@ -1102,6 +1102,15 @@ dl.demo-state {
     font-size: 13px;
   }
 }
+@media (max-width: 359px) {
+  .brand {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .brand span {
+    display: none;
+  }
+}
 @container (max-width: 540px) {
   .api table {
     overflow-wrap: break-word;

@@ -76,7 +76,7 @@ html:not(.has-js) .submit {
   margin: 0;
   padding: 0;
 }
-@media (hover: none) {
+@media (hover: none), (max-width: 370px) {
   .search kbd {
     display: none;
   }

@@ -1,8 +1,8 @@
 import { withCallHook, type FormAtom } from '@reatom/core'
 
 /**
- * Form extension that focuses the first field with a validation error after a
- * failed submit.
+ * Form extension that focuses the first field that has a validation error and
+ * an element after a failed submit.
  */
 export const withFormAutoFocusOnError =
   () =>
@@ -11,7 +11,7 @@ export const withFormAutoFocusOnError =
       withCallHook(() => {
         const errorField = form
           .fieldsList()
-          .find((field) => !!field.validation().error)
+          .find((field) => !!field.validation().error && field.elementRef())
 
         errorField?.elementRef()?.focus()
       }),

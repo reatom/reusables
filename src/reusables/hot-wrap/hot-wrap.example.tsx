@@ -4,6 +4,7 @@ import {
   type Action,
   type Ext,
   withConnectHook,
+  wrap,
 } from '@reatom/core'
 import { reatomFactoryComponent } from '@reatom/react'
 
@@ -23,7 +24,11 @@ const connectResetSocket = (_url: string): ResetSocket => ({
 const withRemoteReset = <Target extends Action<[], unknown>>(): Ext<Target> =>
   withConnectHook((target) => {
     const socket = connectResetSocket('wss://example')
-    const off = socket.on('reset', () => target())
+    // The socket calls back outside of the context of the connection.
+    const off = socket.on(
+      'reset',
+      wrap(() => target()),
+    )
     return () => {
       off()
       socket.close()

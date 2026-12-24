@@ -1,4 +1,11 @@
-import { abortVar, ReatomError, wrap } from '@reatom/core'
+import {
+  abortVar,
+  ReatomError,
+  wrap,
+  type AtomLike,
+  type Frame,
+  type OverloadParameters,
+} from '@reatom/core'
 
 /**
  * Combines `subscribe` + `wrap` in one call. The subscription is released when
@@ -26,8 +33,10 @@ import { abortVar, ReatomError, wrap } from '@reatom/core'
  *
  * @throws {ReatomError} If called in a component render frame
  */
-// @ts-ignore - intentionally typed as wrap but with subscription side effect
-export const hotWrap: typeof wrap = (target, frame) => {
+export const hotWrap = <Target extends AtomLike>(
+  target: Target,
+  frame?: Frame,
+): ((...params: OverloadParameters<Target>) => ReturnType<Target>) => {
   // `reatomAbstractRender` (React, Preact, Lit adapters) marks the render
   // frame controller as spawned.
   if (abortVar.get()?.spawned) {

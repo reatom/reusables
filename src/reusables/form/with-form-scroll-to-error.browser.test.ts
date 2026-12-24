@@ -1,4 +1,4 @@
-import { reatomForm, wrap } from '@reatom/core'
+import { reatomForm, sleep, wrap } from '@reatom/core'
 import { expect, test, vi } from 'test'
 import { withFormScrollToError } from './with-form-scroll-to-error'
 
@@ -63,6 +63,32 @@ test('reset and replacement invalidate a queued scroll', async () => {
     await wrap(expect(form.submit()).rejects.toThrow('Review'))
     current = null
     await wrap(nextFrame())
+    expect(scroll).not.toHaveBeenCalled()
+  } finally {
+    root.remove()
+  }
+})
+
+test('a new submit invalidates a queued scroll', async () => {
+  const root = document.createElement('form')
+  root.innerHTML = '<input aria-invalid="true">'
+  document.body.append(root)
+  try {
+    let submits = 0
+    const form = reatomForm(
+      {},
+      {
+        onSubmit: async () => {
+          if (submits++ === 0) reject()
+          await wrap(sleep(100))
+        },
+      },
+    ).extend(withFormScrollToError(() => root))
+    const scroll = vi.spyOn(root.firstElementChild!, 'scrollIntoView')
+    await wrap(expect(form.submit()).rejects.toThrow('Review'))
+    const retry = form.submit()
+    await wrap(nextFrame())
+    await wrap(retry)
     expect(scroll).not.toHaveBeenCalled()
   } finally {
     root.remove()

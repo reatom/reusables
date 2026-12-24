@@ -10,9 +10,12 @@ import withFormSubmitHandler from '../reusables/form/with-form-submit-handler.de
 import withFormUnsavedWarning from '../reusables/form/with-form-unsaved-warning.demo'
 import reatomInstance from '../reusables/instance/reatom-instance.demo'
 import withInstance from '../reusables/instance/with-instance.demo'
+import reatomLoadingIndicator from '../reusables/loading-indicator/reatom-loading-indicator.demo'
 import withRefetchOn from '../reusables/refetch/with-refetch-on.demo'
 import withReset from '../reusables/reset/with-reset.demo'
+import withSchema from '../reusables/schema/with-schema.demo'
 import reatomTimer from '../reusables/timer/reatom-timer.demo'
+import waitForState from '../reusables/wait-for-state/wait-for-state.demo'
 import type { Demo } from './demo'
 
 beforeAll(() => {
@@ -41,6 +44,29 @@ const mount = (demo: Demo) => {
 const valueOf = (name: string) => () =>
   [...document.querySelectorAll('dt')].find((dt) => dt.textContent === name)
     ?.nextElementSibling?.textContent
+
+/** The output next to a name in a `demo-row`. */
+const outputOf = (name: string) => () =>
+  [...document.querySelectorAll('.demo-row')].find(
+    (row) => row.firstElementChild?.textContent === name,
+  )?.lastElementChild?.textContent
+
+/** Every text that the output shows, with the time of the change. */
+const recordOutput = (name: string) => {
+  const read = outputOf(name)
+  const seen = [{ text: read(), at: performance.now() }]
+  const observer = new MutationObserver(() => {
+    const text = read()
+    if (text !== seen.at(-1)!.text) seen.push({ text, at: performance.now() })
+  })
+  observer.observe(document.body, {
+    characterData: true,
+    childList: true,
+    subtree: true,
+  })
+  onTestFinished(() => observer.disconnect())
+  return seen
+}
 
 const button = (name: string) => page.getByRole('button', { name, exact: true })
 
@@ -187,4 +213,96 @@ test('withFormUnsavedWarning: the browser asks only with unsaved changes', async
   const event = new Event('beforeunload', { cancelable: true })
   window.dispatchEvent(event)
   expect(event.defaultPrevented).toBe(false)
+})
+
+test('withSchema: a blank name keeps the last saved title', async () => {
+  const { screen } = mount(withSchema)
+  const name = screen.getByRole('textbox', { name: 'Name' })
+  const error = screen.getByRole('alert')
+  await expect.poll(outputOf('title()')).toBe('"Draft"')
+
+  await button('Save').click()
+  await expect.poll(outputOf('title()')).toBe('"Report"')
+
+  await button('Use spaces').click()
+  await expect.element(name).toHaveValue('   ')
+  await button('Save').click()
+  await expect.element(error).toHaveTextContent('Enter a name')
+  expect(outputOf('title()')()).toBe('"Report"')
+
+  await userEvent.fill(name, '  Final  ')
+  await userEvent.keyboard('{Enter}')
+  await expect.poll(outputOf('title()')).toBe('"Final"')
+  await expect.element(error).not.toBeInTheDocument()
+})
+
+test('waitForState: retries until the save ends or the time runs out', async () => {
+  const { screen } = mount(waitForState)
+  const attempts = () => Number(outputOf('Attempts')())
+  const result = () => screen.getByRole('status').elements().at(-1)!.textContent
+  await expect.poll(result).toBe('Idle')
+
+  await button('Wait for save').click()
+  await expect.poll(result).toBe('Waiting')
+  await expect.element(button('Time out')).toBeDisabled()
+  await expect.poll(result, { timeout: 3000 }).toBe('Saved')
+  expect(attempts()).toBeGreaterThan(1)
+
+  await expect.element(button('Time out')).toBeEnabled()
+  await button('Time out').click()
+  await expect
+    .poll(result, { timeout: 3000 })
+    .toBe('Timed out waiting for save. Last error: Still saving')
+  const last = attempts()
+  expect(last).toBeGreaterThan(1)
+
+  // The save ends after the timeout. No attempt may see it.
+  await expect.element(button('Wait for save')).toBeEnabled()
+  expect(attempts()).toBe(last)
+  expect(result()).toContain('Timed out')
+
+  await button('Wait for save').click()
+  await expect.poll(result, { timeout: 3000 }).toBe('Saved')
+})
+
+test('reatomLoadingIndicator: a quick request shows nothing', async () => {
+  mount(reatomLoadingIndicator)
+  await expect.poll(outputOf('Indicator')).toBe('Hidden')
+  const pending = recordOutput('Requests in progress')
+  const indicator = recordOutput('Indicator')
+
+  await button('Quick · 100 ms').click()
+  await expect
+    .poll(() => pending.map(({ text }) => text))
+    .toEqual(['0', '1', '0'])
+  // Longer than the delay before the indicator.
+  await new Promise((resolve) => setTimeout(resolve, 500))
+  expect(indicator).toHaveLength(1)
+})
+
+test('reatomLoadingIndicator: stays for the minimum time and joins the next request', async () => {
+  mount(reatomLoadingIndicator)
+  await expect.poll(outputOf('Indicator')).toBe('Hidden')
+  const pending = recordOutput('Requests in progress')
+  const indicator = recordOutput('Indicator')
+  const texts = () => indicator.map(({ text }) => text)
+
+  await button('Slow · 700 ms').click()
+  await expect
+    .poll(texts, { timeout: 3000 })
+    .toEqual(['Hidden', 'Loading…', 'Hidden'])
+  // React commits the two changes with different lag, so allow some of it.
+  expect(indicator[2].at - indicator[1].at).toBeGreaterThan(700)
+  expect(indicator[2].at).toBeGreaterThan(pending.at(-1)!.at + 200)
+
+  await button('Slow · 700 ms').click()
+  await expect.poll(outputOf('Indicator')).toBe('Loading…')
+  await expect.poll(outputOf('Requests in progress')).toBe('0')
+  expect(outputOf('Indicator')()).toBe('Loading…')
+  await button('Slow · 700 ms').click()
+  await expect
+    .poll(texts, { timeout: 3000 })
+    .toEqual(['Hidden', 'Loading…', 'Hidden', 'Loading…', 'Hidden'])
+  expect(pending.at(-1)!.text).toBe('0')
+  expect(indicator[4].at - indicator[3].at).toBeGreaterThan(900)
 })

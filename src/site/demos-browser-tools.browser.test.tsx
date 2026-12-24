@@ -7,6 +7,7 @@ import { page, userEvent } from 'vitest/browser'
 import documentTitle from '../reusables/document-title/with-document-title.demo'
 import fetchAbortProbe from '../reusables/fetch-abort-probe/fetch-abort-probe.demo'
 import hotWrap from '../reusables/hot-wrap/hot-wrap.demo'
+import htmlRef from '../reusables/html-ref/reatom-html-ref.demo'
 import logger from '../reusables/logger/with-logger.demo'
 import mcp from '../reusables/mcp/with-mcp.demo'
 import react from '../reusables/react/with-react.demo'
@@ -130,6 +131,34 @@ test('withResizeObserver: shows the measured size', async () => {
   view.getByRole('slider').element().focus()
   await userEvent.keyboard('{End}')
   await expect.poll(width).toBeGreaterThan(narrow)
+})
+
+test('reatomHtmlRef: Focus follows the mounted input', async () => {
+  const { container, press, text, view } = show(htmlRef)
+  const field = view.getByRole('textbox')
+  const focus = view.getByRole('button', { name: 'Focus', exact: true })
+  await text().toContain('field()?.idfield-1')
+  const original = field.element()
+
+  await press('Focus')
+  await expect.element(field).toHaveFocus()
+
+  await press('Replace')
+  await text().toContain('field()?.idfield-2')
+  expect(original.isConnected).toBe(false)
+  await expect.element(field).not.toHaveFocus()
+  await press('Focus')
+  await expect.element(field).toHaveFocus()
+
+  await press('Hide')
+  await text().toContain('field()?.idDetached')
+  expect(container.querySelector('input')).toBeNull()
+  await expect.element(focus).toBeDisabled()
+
+  await press('Mount')
+  await text().toContain('field()?.idfield-2')
+  await press('Focus')
+  await expect.element(field).toHaveFocus()
 })
 
 test('reatomThemePreference: changes the box and keeps its own key', async () => {

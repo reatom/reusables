@@ -1,6 +1,7 @@
 import {
   type Mock,
   type TestContext,
+  type TestOptions,
   test as viTest,
   vi,
   beforeAll,
@@ -85,7 +86,21 @@ const inContext =
     return context.start(run)
   }
 
-type Options = Parameters<typeof viTest>[1]
+type Options = TestOptions
+
+type TestCallback = (context: TestContext) => unknown
+
+interface TestCall {
+  (name: string, fn?: TestCallback, options?: number | Options): void
+  (name: string, options: Options, fn?: TestCallback): void
+}
+
+interface Test extends TestCall {
+  only: TestCall
+  skip: TestCall
+  todo: typeof viTest.todo
+  each: typeof viTest.each
+}
 
 // Vitest accepts the options, or a timeout, before or after the callback.
 const define =
@@ -104,9 +119,9 @@ const define =
     else run(name, first, callback)
   }
 
-const test = Object.assign(define(viTest) as typeof viTest, {
-  only: define(viTest.only) as typeof viTest.only,
-  skip: define(viTest.skip) as typeof viTest.skip,
+const test: Test = Object.assign(define(viTest) as TestCall, {
+  only: define(viTest.only) as TestCall,
+  skip: define(viTest.skip) as TestCall,
   todo: viTest.todo,
   // An array of cases, or a table in a template.
   each: ((...cases: Parameters<typeof viTest.each>) =>

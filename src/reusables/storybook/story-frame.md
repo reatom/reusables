@@ -93,6 +93,12 @@ export default preview
 3. The decorator calls `getActiveStoryFrame()` and passes the frame to `reatomContext.Provider`, so the rendered story reads and writes state in the same frame the hook set up.
 4. The cleanup returned from `beforeEach` calls `setActiveStoryFrame(null)`, clearing the holder for the next story.
 
+### One story at a time
+
+The holder has one frame for the page. On a docs page with several stories, one
+story can get the frame of another, and the cleanup of one clears the holder for
+all. There make the frame in the decorator, as `setupStorybookUrl` does.
+
 ### When to prefer `setupStorybookUrl` instead
 
 Use [`setupStorybookUrl`](#reatom/utility/setup-storybook-url) when your story only needs routing wired up — it creates the frame **inside** the decorator and returns it directly, so no module-level holder is required. Use `storyFrame` when frame creation needs to happen in `beforeEach` (for example to install per-story `mock()` overrides before the story mounts), forcing the frame to cross the hook/decorator scope boundary.

@@ -33,12 +33,16 @@ const panelElement = atom<HTMLElement | null>(null, 'panelElement').extend(
   withResizeObserver(),
 )
 
+const setPanel = (node: HTMLElement | null) => {
+  panelElement.set(node)
+}
+
 export const PanelSize = reatomComponent(() => {
   const entry = panelElement.sizeEntry()
   const rect = entry?.contentRect
 
   return (
-    <section ref={wrap((node) => panelElement.set(node))}>
+    <section ref={wrap(setPanel)}>
       {rect
         ? `${Math.round(rect.width)}×${Math.round(rect.height)}`
         : 'Measuring…'}

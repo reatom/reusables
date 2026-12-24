@@ -6,9 +6,9 @@ Lifecycle-managed factory for imperative instances. Creates objects lazily on su
 
 Wraps a `computed` atom that calls `create` to produce an instance. The instance is:
 
-- **Created lazily** — only when the atom gets a subscriber
+- **Created lazily** — when the atom gets a subscriber, or at the first read. After a read without a subscriber nothing disposes the instance: call `.abort()` yourself
 - **Disposed on recompute** — when a reactive dependency changes, the previous instance is disposed before a new one is created
-- **Disposed on abort** — calling `.abort()` triggers the dispose callback
+- **Disposed on abort** — calling `.abort()` triggers the dispose callback. The atom keeps the disposed instance until it disconnects. For a new instance call `reset(instanceAtom)` from `@reatom/core` after it
 - **Reset on disconnect** — when all subscribers leave, the atom resets so the next subscriber gets a fresh instance
 
 ### Parameters

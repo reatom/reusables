@@ -312,12 +312,13 @@ test('action payload tracking', () => {
 
 ```typescript
 import { test, expect } from 'test'
-import { atom } from '@reatom/core'
+import { atom, sleep, wrap } from '@reatom/core'
 
 test('handles async operations', async () => {
   const counter = atom(0, 'counter')
 
-  await Promise.resolve()
+  // Use `wrap` for each `await`. Without it the test loses its context.
+  await wrap(sleep())
   counter.set(10)
 
   expect(counter()).toBe(10)

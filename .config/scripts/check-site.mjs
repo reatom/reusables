@@ -489,6 +489,34 @@ try {
       }
       await page.setViewportSize({ width: 1440, height: 1000 })
     }
+    if (name === 'withCommand') {
+      const grid = demo.getByRole('checkbox', { name: 'Grid' })
+      await demo.getByRole('button', { name: 'Show grid G' }).click()
+      await demo.getByRole('button', { name: 'Hide grid G' }).waitFor()
+      assert.ok(await grid.isChecked())
+      await grid.press('g')
+      await demo.getByRole('button', { name: 'Show grid G' }).waitFor()
+      assert.ok(!(await grid.isChecked()))
+      const lock = demo.getByRole('button', {
+        name: 'Lock editing',
+        exact: true,
+      })
+      await lock.click()
+      const unlock = demo.getByRole('button', { name: 'Unlock editing' })
+      await unlock.press('g')
+      assert.ok(await grid.isDisabled())
+      assert.ok(!(await grid.isChecked()))
+    }
+    if (name === 'withEveryFrame') {
+      await demo.getByRole('button', { name: 'Mount counter' }).click()
+      await demo
+        .locator('output')
+        .filter({ hasText: /^[1-9]/ })
+        .waitFor()
+      await demo.getByRole('button', { name: 'Remove counter' }).click()
+      await demo.getByText('Stopped', { exact: true }).waitFor()
+      assert.equal(await demo.locator('output').count(), 0)
+    }
     if (name === 'withHistory') {
       const usage = await page.locator('#live .usage code').textContent()
       assert.match(usage, /counter\.history\.subscribe/)

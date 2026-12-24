@@ -14,10 +14,12 @@ const violet = ['#d4b8f5', '#9b59b6']
 const art: Record<string, [string, string[]]> = {
   reatomInstance: ['box', periwinkle],
   reatomTimer: ['timer', lilac],
+  withSchema: ['schema', sky],
   withHistory: ['stack', mint],
   withInstance: ['blocks', sky],
   withReset: ['reset', amber],
   withUndo: ['undo', violet],
+  reatomLoadingIndicator: ['loading', mint],
   withDebounce: ['pulse', lilac],
   withRefetchOn: ['reset', mint],
   withFormAutoFocusOnError: ['focus', lilac],
@@ -30,20 +32,30 @@ const art: Record<string, [string, string[]]> = {
   reatomClipboard: ['clipboard', amber],
   reatomThemePreference: ['theme', lilac],
   withDocumentTitle: ['title', lilac],
+  withEveryFrame: ['frame', periwinkle],
   withResizeObserver: ['resize', mint],
   hotWrap: ['pulse', violet],
+  reatomHtmlRef: ['ref', sky],
   withReact: ['blocks', lilac],
   tweakpane: ['sliders', amber],
+  withCommand: ['command', violet],
   withLogger: ['log', mint],
   withMCP: ['route', periwinkle],
   fetchAbortProbe: ['stop', violet],
   storyFrame: ['stack', periwinkle],
+  waitForState: ['timer', amber],
   test: ['check', lilac],
 }
 const [shape, [face, edge]] = art[name] ?? ['box', sky]
 const paper = '#fdfdff'
 const ink = '#151134'
 const symbols: Record<string, string> = {
+  schema: 'M24 21h22v22H24zM29 32l4 4 8-9',
+  loading: 'M35 21v4m8-1-3 3m6 5h-4m1 8-3-3m-5 6v-4m-8 1 3-3m-6-5h4',
+  frame: 'M25 25v17h22m-18-5h13V21H29zm5-11 5 3-5 3z',
+  ref: 'M26 23h18v13H26zM35 42V32m-4 4 4-4 4 4',
+  command:
+    'M30 27h10v10H30zM30 27h-4a4 4 0 1 1 4-4zm10 0v-4a4 4 0 1 1 4 4zm0 10h4a4 4 0 1 1-4 4zm-10 0v4a4 4 0 1 1-4-4z',
   pulse: 'M20 33h7l4-13 6 22 4-13 3 4h6',
   focus: 'M24 28v-6h6m10 0h6v6m0 7v6h-6m-10 0h-6v-6m11-8v5m0 4v.2',
   cursor: 'M29 21v21l5-6 4 7 4-2-4-7h8z',
@@ -212,7 +224,17 @@ const symbols: Record<string, string> = {
       <path
         d={symbols[shape]}
         fill={
-          ['pulse', 'focus', 'log', 'route'].includes(shape) ? 'none' : paper
+          [
+            'pulse',
+            'focus',
+            'log',
+            'route',
+            'command',
+            'loading',
+            'frame',
+          ].includes(shape)
+            ? 'none'
+            : paper
         }
         stroke-width="2.6"
       />

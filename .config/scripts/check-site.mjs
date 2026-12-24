@@ -115,7 +115,15 @@ try {
     let before
     try {
       await page.goto(url, { waitUntil: 'commit' })
-      await elements.last().waitFor()
+      // On a slow connection the toolbar can arrive before the first card.
+      // Wait for the full document and its styles while modules stay blocked.
+      await page.waitForFunction(
+        () =>
+          document.readyState !== 'loading' &&
+          [...document.querySelectorAll('link[rel="stylesheet"]')].every(
+            (link) => link.sheet,
+          ),
+      )
       if (!catalog) {
         assert.ok(await page.locator('.interactive').isVisible())
         assert.ok(!(await page.locator('.fallback').isVisible()))

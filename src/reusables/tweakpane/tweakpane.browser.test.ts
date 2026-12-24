@@ -1,4 +1,4 @@
-import { action, atom, notify, withParams } from '@reatom/core'
+import { action, atom, computed, notify, withParams } from '@reatom/core'
 import { describe, test, beforeEach, afterEach, expect, vi } from '../test/test'
 
 import {
@@ -169,6 +169,22 @@ describe('withBinding lifecycle', () => {
     value.set(3)
     notify()
     expect(container.children).toHaveLength(0)
+  })
+
+  test('a monitor shows a computed', () => {
+    const pane = reatomPane({ name: 'test', container })
+    const count = atom(1, 'count')
+    const text = computed(() => `count ${count()}`, 'text').extend(
+      withBinding({ label: 'T', readonly: true }, pane),
+    )
+    hotWrap(text)
+    notify()
+    const input = container.querySelector('input')!
+    expect(input.value).toContain('count 1')
+
+    count.set(2)
+    notify()
+    expect(input.value).toContain('count 2')
   })
 
   test('the control follows the atom', () => {

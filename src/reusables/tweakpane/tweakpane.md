@@ -67,6 +67,8 @@ const speed = atom(1.0, 'speed').extend(
 speed.subscribe((v) => console.log('Speed:', v))
 ```
 
+A `computed` works too, as a monitor: `withBinding({ readonly: true }, pane)`.
+
 **Automatic view detection**: Tweakpane automatically chooses the appropriate control based on the initial value:
 
 | Value Type             | Control       |

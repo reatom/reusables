@@ -164,3 +164,31 @@ test('retries a superseded request while the caller remains active', async () =>
   await expect(waiting).resolves.toBe('ready')
   expect(attempts).toBe(2)
 })
+
+test('aborting the caller cancels an active query and prevents retries', async () => {
+  const aborted = vi.fn()
+  const query = action(async () => {
+    try {
+      await wrap(sleep(100))
+      return 'ready'
+    } catch (error) {
+      if (isAbort(error)) aborted()
+      throw error
+    }
+  }, 'query').extend(withAbort())
+  const check = vi.fn(() => query())
+  const caller = action(
+    () =>
+      waitForState('query result', check, { intervalMs: 10, timeoutMs: 500 }),
+    'caller',
+  ).extend(withAbort())
+
+  const result = caller().catch((error: unknown) => error)
+  expect(check).toHaveBeenCalledOnce()
+  caller.abort('closed')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(isAbort(await result)).toBe(true)
+  expect(aborted).toHaveBeenCalledOnce()
+  await vi.advanceTimersByTimeAsync(500)
+  expect(check).toHaveBeenCalledOnce()
+})

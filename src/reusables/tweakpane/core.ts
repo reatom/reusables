@@ -1,4 +1,4 @@
-import { type AtomLike, named } from '@reatom/core'
+import { type AtomLike, computed, named } from '@reatom/core'
 import type {
   BaseParams,
   Controller,
@@ -114,8 +114,9 @@ export const reatomPaneTab = (
     () => parent().addTab(normalizedParams),
     `${parent.name}.tabs`,
   ).extend((target) => ({
+    // Not disposable: the tab owns its pages and disposes them with itself.
     pages: normalizedParams.pages.map((_, i) =>
-      reatomDisposable(() => target().pages[i], `${target.name}.page.${i}`),
+      computed(() => target().pages[i]!, `${target.name}.page.${i}`),
     ),
   }))
 }

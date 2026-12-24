@@ -2,7 +2,10 @@ import {
   type Action,
   type AtomLike,
   isAction,
+  isConnected,
   isWritableAtom,
+  peek,
+  withChangeHook,
   withConnectHook,
   wrap,
 } from '@reatom/core'
@@ -43,6 +46,10 @@ export const withButton =
 /**
  * Generic extension to add any Tweakpane blade.
  *
+ * A blade with a `value`, such as a slider or a list, starts at the state of
+ * the atom and follows it. A `value` in `params` is used for the start
+ * instead.
+ *
  * @example
  *   const pane = reatomPane({ name: 'main' })
  *   const slider = atom(50).extend(
@@ -60,8 +67,11 @@ export const withBlade =
   <T extends AtomLike<unknown> | Action<unknown[], unknown>>(target: T) => {
     const bladeAtom = reatomDisposable(() => {
       const parentApi = parent()
+      const state = isWritableAtom(target) ? peek(target) : undefined
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const bladeApi = parentApi.addBlade(params) as any
+      const bladeApi = parentApi.addBlade(
+        state == null ? params : { value: state, ...params },
+      ) as any
 
       if (isAction(target)) {
         bladeApi.on('click', wrap(target))
@@ -77,6 +87,17 @@ export const withBlade =
     }, `${parent.name}.${target.name}.blade`)
 
     target.extend(withConnectHook(() => bladeAtom.subscribe()))
+    if (isWritableAtom(target)) {
+      target.extend(
+        withChangeHook((state) => {
+          if (!isConnected(bladeAtom)) return
+          const bladeApi = bladeAtom() as { value?: unknown }
+          if ('value' in bladeApi && bladeApi.value !== state) {
+            bladeApi.value = state
+          }
+        }),
+      )
+    }
 
     return { blade: bladeAtom }
   }

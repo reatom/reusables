@@ -3,6 +3,7 @@ import {
   type AtomLike,
   type EnumAtom,
   type Frame,
+  isConnected,
   top,
   withChangeHook,
   withConnectHook,
@@ -16,14 +17,25 @@ import { type BladeRackApi, reatomDisposable } from './core'
 const isEnumAtom = (target: Atom<unknown>): target is EnumAtom<string> =>
   'enum' in target && typeof target.enum === 'object' && target.enum !== null
 
-const toBindingObject = <T>(target: Atom<T>, frame: Frame) => ({
-  get value() {
-    return frame.run(target)
-  },
-  set value(v: T) {
-    frame.run(target.set, v)
-  },
-})
+const toBindingObject = <T>(target: Atom<T>, frame: Frame) => {
+  // Tweakpane writes into an object value, so it gets a copy of the state.
+  let state: T
+  let copy: T
+  return {
+    get value() {
+      const current = frame.run(target)
+      if (typeof current !== 'object' || current === null) return current
+      if (state !== current) {
+        state = current
+        copy = { ...current }
+      }
+      return copy
+    },
+    set value(v: T) {
+      frame.run(target.set, v)
+    },
+  }
+}
 
 /**
  * Extends an atom with a two-way binding to a Tweakpane control.
@@ -77,7 +89,10 @@ export const withBinding =
 
     target.extend(
       withConnectHook(() => bindingAtom.subscribe()),
-      withChangeHook(() => void bindingAtom().refresh()),
+      withChangeHook(() => {
+        // A read without a connection would create a pane that nothing disposes.
+        if (isConnected(bindingAtom)) bindingAtom().refresh()
+      }),
     )
 
     return { binding: bindingAtom }

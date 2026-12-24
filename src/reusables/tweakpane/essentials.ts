@@ -61,7 +61,7 @@ export type CubicBezierParams = {
 export const withCubicBezier = (
   params: CubicBezierParams,
   parent: AtomLike<BladeRackApi>,
-) => withBlade({ view: 'cubicbezier', ...params, value: [0, 0, 1, 1] }, parent)
+) => withBlade({ view: 'cubicbezier', value: [0, 0, 1, 1], ...params }, parent)
 
 /** Configuration for FPS graph blade. */
 export type FpsGraphParams = {

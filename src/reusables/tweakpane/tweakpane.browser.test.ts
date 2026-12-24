@@ -1,4 +1,4 @@
-import { action, atom } from '@reatom/core'
+import { action, atom, notify } from '@reatom/core'
 import { describe, test, beforeEach, afterEach, expect } from '../test/test'
 
 import {
@@ -9,6 +9,7 @@ import {
 } from './core'
 import { withBinding } from './bindings'
 import { withButton, withBlade } from './blades'
+import type { SliderBladeApi } from 'tweakpane'
 import { hotWrap } from '../hot-wrap/hot-wrap'
 
 let container: HTMLDivElement
@@ -145,6 +146,82 @@ describe('withBinding', () => {
   })
 })
 
+describe('withBinding lifecycle', () => {
+  test('a set without a connection creates no pane', () => {
+    const pane = reatomPane({ name: 'test', container })
+    const value = atom(1, 'value').extend(withBinding({ label: 'V' }, pane))
+
+    value.set(2)
+    notify()
+    expect(container.children).toHaveLength(0)
+
+    const unsubscribe = value.subscribe()
+    notify()
+    expect(container.children).toHaveLength(1)
+    unsubscribe()
+    notify()
+    value.set(3)
+    notify()
+    expect(container.children).toHaveLength(0)
+  })
+
+  test('the control follows the atom', () => {
+    const pane = reatomPane({ name: 'test', container })
+    const value = atom('a', 'value').extend(withBinding({ label: 'V' }, pane))
+    hotWrap(value)
+    notify()
+
+    value.set('b')
+    notify()
+    expect(container.querySelector('input')!.value).toBe('b')
+  })
+
+  test('an edit of an object makes a new state and keeps the old one', () => {
+    const pane = reatomPane({ name: 'test', container })
+    const point = atom({ x: 1, y: 2 }, 'point').extend(
+      withBinding({ label: 'P' }, pane),
+    )
+    hotWrap(point)
+    notify()
+    const before = point()
+
+    const edit = (value: string) => {
+      const input = container.querySelector('input')!
+      input.value = value
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+      notify()
+    }
+    edit('9')
+    expect(point()).toEqual({ x: 9, y: 2 })
+    expect(before).toEqual({ x: 1, y: 2 })
+
+    point.set({ x: 5, y: 6 })
+    notify()
+    expect(container.querySelector('input')!.value).toBe('5.00')
+    edit('7')
+    expect(point()).toEqual({ x: 7, y: 6 })
+  })
+
+  test('a page of a tab can be used again', () => {
+    const pane = reatomPane({ name: 'test', container })
+    const tabs = reatomPaneTab(['A', 'B'], pane)
+    hotWrap(tabs)
+    const value = atom(1, 'value').extend(
+      withBinding({ label: 'V' }, tabs.pages[0]!),
+    )
+
+    for (let round = 0; round < 2; round++) {
+      const unsubscribe = value.subscribe()
+      notify()
+      expect(container.querySelectorAll('input')).toHaveLength(1)
+      unsubscribe()
+      notify()
+      expect(container.querySelectorAll('input')).toHaveLength(0)
+      expect(tabs().pages).toHaveLength(2)
+    }
+  })
+})
+
 describe('withButton', () => {
   test('extends action with button property', () => {
     const pane = reatomPane({ name: 'test', container })
@@ -255,6 +332,23 @@ describe('withBlade', () => {
     const bladeInstance = value.blade()
     expect(bladeInstance.element).toBeInTheDocument()
     expect(bladeInstance.element.parentElement).toBeDefined()
+  })
+
+  test('a slider starts at the atom, follows it and writes to it', () => {
+    const pane = reatomPane({ name: 'test', container })
+    const value = atom(50, 'value').extend(
+      withBlade<SliderBladeApi>({ view: 'slider', min: 0, max: 100 }, pane),
+    )
+    hotWrap(value)
+    notify()
+    expect(value.blade().value).toBe(50)
+
+    value.set(70)
+    notify()
+    expect(value.blade().value).toBe(70)
+
+    value.blade().value = 30
+    expect(value()).toBe(30)
   })
 
   test('extends action with blade property', () => {

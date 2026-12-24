@@ -6,7 +6,7 @@ export const tweakpane = {
   description: 'Shows atoms and actions in a Tweakpane panel.',
   categories: ['tools'],
   meta: {
-    level: 'stable',
+    level: 'experimental',
     keywords: 'gui, controls, debug panel, sliders, tune',
   },
   files: [

@@ -112,8 +112,9 @@ export const saveSentValues = (
       form() // watches all fields from here on
       initialized.set([])
       const calls = next(...params)
-      const validated = getCalls(form.validation.trigger).at(-1)!.payload
-      const submitted = calls.at(-1)!.payload
+      const validations = getCalls(form.validation.trigger)
+      const validated = validations[validations.length - 1]!.payload
+      const submitted = calls[calls.length - 1]!.payload
 
       validated
         .then(

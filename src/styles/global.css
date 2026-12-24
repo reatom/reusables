@@ -234,7 +234,6 @@ h3 {
   align-items: start;
 }
 .summary {
-  grid-column: 1/-1;
   display: flex;
   align-items: center;
   gap: 24px;
@@ -289,11 +288,6 @@ main > .summary {
   font-size: 15px;
   margin-top: 12px;
 }
-.sandbox {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-}
 #live,
 .install,
 .reading {
@@ -319,6 +313,7 @@ main > .summary {
 }
 #live {
   padding-top: 12px;
+  scroll-margin-top: 16px;
 }
 .interactive .sectionbar {
   gap: 4px 12px;
@@ -856,6 +851,40 @@ dl.demo-state {
   margin: 0;
 }
 @media (min-width: 1000px) {
+  .page {
+    padding-top: 24px;
+    reading-flow: grid-rows;
+  }
+  .trail {
+    padding: 0 0 14px;
+  }
+  .summary {
+    gap: 16px;
+  }
+  .summary .art {
+    width: clamp(68px, 6vw, 88px);
+  }
+  .summary h1.long {
+    font-size: clamp(28px, 2.4vw, 36px);
+    text-wrap: balance;
+  }
+  .install {
+    grid-area: 1/2;
+    align-self: center;
+    padding: 16px 20px;
+  }
+  .agent {
+    align-items: center;
+    margin-top: 12px;
+  }
+  .agent h3 {
+    width: auto;
+    margin-right: auto;
+  }
+  .agent .copy {
+    padding-inline: 8px;
+    gap: 5px;
+  }
   .sandbox {
     position: sticky;
     /* A tall sidebar scrolls with the file until its last control is visible. */

@@ -148,7 +148,7 @@ try {
   await checkLoad()
   assert.equal(await page.locator('nav h1').innerText(), 'Reatom Reusables')
   for (const [label, path] of [
-    ['Try the counter', 'withHistory/'],
+    ['History demo', 'withHistory/#live'],
     ['Setup guide', 'setup/'],
   ]) {
     const link = page.getByRole('link', { name: label })
@@ -480,14 +480,25 @@ try {
       'light',
     )
   }
-  for (const width of [320, 390, 1440]) {
+  for (const width of [320, 390, 1000, 1440]) {
     await page.setViewportSize({ width, height: 844 })
     await checkLoad(base + 'withHistory/')
+    const live = await page.locator('#live').boundingBox()
+    const install = await page.locator('.install').boundingBox()
+    const reading = await page.locator('.reading').boundingBox()
+    if (width >= 1000) {
+      assert.equal(install.x, reading.x)
+      assert.ok(install.y + install.height <= reading.y)
+      assert.equal(live.y, reading.y)
+    } else {
+      assert.ok(live.y + live.height <= install.y)
+      assert.ok(install.y + install.height <= reading.y)
+    }
     assert.equal(
       await page
         .locator('.sandbox')
         .evaluate((el) => getComputedStyle(el).position),
-      width === 1440 ? 'sticky' : 'static',
+      width >= 1000 ? 'sticky' : 'static',
     )
   }
   await page.goto(base + 'withHistory/#Tests')

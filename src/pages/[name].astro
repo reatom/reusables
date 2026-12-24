@@ -76,102 +76,103 @@ const panels = [
 ---
 
 <BaseLayout title={name} description={description}>
-  <div class="trail">
-    <a href={import.meta.env.BASE_URL}>
-      <Icon name="back" size={17} /> All reusables
-    </a>
-    <span aria-hidden="true">/</span>
-    <a href={import.meta.env.BASE_URL + '?group=' + encodeURIComponent(group)}>
-      {group}
-    </a>
-  </div>
   <article class="page">
-    <section class="summary">
-      <Illustration name={name} />
-      <div>
-        <h1 class:list={{ long: name.length > 14 }}>
-          <ItemName name={name} />
-        </h1>
-        <p>{description}</p>
-        <div class="facts">
-          <span data-level={level}>{level}</span>
-          <span>{lines} lines</span>
-          {tests.length > 0 && (
-            <span>
-              {testCount} {testCount === 1 ? 'test' : 'tests'}
-            </span>
-          )}
-          {versions && <span>core {versions}</span>}
-          {needs && <span>needs {needs}</span>}
-        </div>
-        {nextCore && (
-          <div class="release">
-            The next release of @reatom/core has <code>{nextCore}</code>.
-          </div>
-        )}
+    <div>
+      <div class="trail">
+        <a href={import.meta.env.BASE_URL}>
+          <Icon name="back" size={17} /> All reusables
+        </a>
+        <span aria-hidden="true">/</span>
+        <a
+          href={
+            import.meta.env.BASE_URL + '?group=' + encodeURIComponent(group)
+          }
+        >
+          {group}
+        </a>
       </div>
-    </section>
-    <div class="sandbox">
-      <section id="live">
-        {demo && (
-          <div class="interactive js">
-            <div class="sectionbar">
-              <h2>Live example</h2>
-              {joins.map(({ line, target, id }) => (
-                <a class="jump" href={'#line-' + id} title={target}>
-                  Source line {line}
-                </a>
-              ))}
-            </div>
-            <p class="hint">{demo.hint}</p>
-            <div
-              class:list={[
-                'demo',
-                { compact: compact.includes(name), tall: tall.includes(name) },
-              ]}
-              data-demo={demo.key}
-            >
-              <div class="loading" role="status">
-                Loading example…
-              </div>
-            </div>
+      <section class="summary">
+        <Illustration name={name} />
+        <div>
+          <h1 class:list={{ long: name.length > 14 }}>
+            <ItemName name={name} />
+          </h1>
+          <p>{description}</p>
+          <div class="facts">
+            <span data-level={level}>{level}</span>
+            <span>{lines} lines</span>
+            {tests.length > 0 && (
+              <span>
+                {testCount} {testCount === 1 ? 'test' : 'tests'}
+              </span>
+            )}
+            {versions && <span>core {versions}</span>}
+            {needs && <span>needs {needs}</span>}
           </div>
-        )}
-        <div class="fallback">
-          <div class="sectionbar">
-            <h2>Example</h2>
-            <CopyButton text={sample} label="Copy example" />
-          </div>
-          <pre tabindex="0"><code set:html={highlight(sample,'tsx').join('\n')}/></pre>
-        </div>
-      </section>
-      <section class="install">
-        <div class="install-heading">
-          <h2>Install</h2>
-          <a href={import.meta.env.BASE_URL + 'setup/'}>Setup guide</a>
-        </div>
-        <div class="command">
-          <code>
-            {command.slice(0, -name.length)}
-            <wbr />
-            {name}
-          </code>
-          <CopyButton text={command} label="Copy install command" />
-        </div>
-        <div class="agent js" role="group" aria-labelledby="agent-label">
-          <h3 id="agent-label">Copy for agent</h3>
-          <CopyButton text={withJsrepo} label="Copy for agent with jsrepo">
-            With jsrepo
-          </CopyButton>
-          <CopyButton
-            text={withoutJsrepo}
-            label="Copy for agent without jsrepo"
-          >
-            Without jsrepo
-          </CopyButton>
+          {nextCore && (
+            <div class="release">
+              The next release of @reatom/core has <code>{nextCore}</code>.
+            </div>
+          )}
         </div>
       </section>
     </div>
+    <section class="sandbox" id="live">
+      {demo && (
+        <div class="interactive js">
+          <div class="sectionbar">
+            <h2>Live example</h2>
+            {joins.map(({ line, target, id }) => (
+              <a class="jump" href={'#line-' + id} title={target}>
+                Source line {line}
+              </a>
+            ))}
+          </div>
+          <p class="hint">{demo.hint}</p>
+          <div
+            class:list={[
+              'demo',
+              { compact: compact.includes(name), tall: tall.includes(name) },
+            ]}
+            data-demo={demo.key}
+          >
+            <div class="loading" role="status">
+              Loading example…
+            </div>
+          </div>
+        </div>
+      )}
+      <div class="fallback">
+        <div class="sectionbar">
+          <h2>Example</h2>
+          <CopyButton text={sample} label="Copy example" />
+        </div>
+        <pre tabindex="0"><code set:html={highlight(sample,'tsx').join('\n')}/></pre>
+      </div>
+    </section>
+    <section class="install">
+      <div class="install-heading">
+        <h2>Install</h2>
+        <a href={import.meta.env.BASE_URL + 'setup/'}>Setup guide</a>
+      </div>
+      <div class="command">
+        <code>
+          {command.slice(0, -name.length)}
+          <wbr />
+          {name}
+        </code>
+        <CopyButton text={command} label="Copy install command" />
+      </div>
+      <div class="agent js" role="group" aria-labelledby="agent-label">
+        <h3 id="agent-label">Copy for agent</h3>
+        <CopyButton text={withJsrepo} label="Copy for agent with jsrepo">
+          With jsrepo
+        </CopyButton>
+        <CopyButton text={withoutJsrepo} label="Copy for agent without jsrepo">
+          Without jsrepo
+        </CopyButton>
+      </div>
+    </section>
     <div class="reading">
       <div class="file-nav">
         <div class="tabs">

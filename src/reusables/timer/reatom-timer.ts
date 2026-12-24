@@ -1,4 +1,5 @@
 import {
+  abortVar,
   MAX_SAFE_TIMEOUT,
   noop,
   sleep,
@@ -135,11 +136,14 @@ export const reatomTimer = (
     pausedFrom.set(0)
     pausedMs.set(0)
 
-    timerAtom.set(remains)
-
-    progressAtom.set(passed / delay)
+    setReading(start)
 
     paused.set(false)
+
+    // Without this the timer keeps its last reading when the caller is aborted.
+    const abortSubscription = abortVar.subscribe(() => {
+      if (version === _versionAtom() && timerAtom() > 0) stop()
+    })
 
     return wrap(
       (async () => {
@@ -176,6 +180,7 @@ export const reatomTimer = (
 
         // Not `.finally(wrap(…))`: on React Native a wrapped finally is skipped once the run's frame is superseded.
         if (version !== _versionAtom()) return false
+        abortSubscription.unsubscribe()
         timerAtom.set(0)
         return true
       })(),
@@ -208,7 +213,11 @@ export const reatomTimer = (
     runDelay.set(next)
     setReading(pausedFrom() || Date.now())
     // A run without time left ends now, also from a pause.
-    if (timerAtom() === 0) paused.set(false)
+    if (timerAtom() === 0) {
+      // The run ended before the open pause, so `dueAt` must not count it.
+      pausedFrom.set(0)
+      paused.set(false)
+    }
     tick.abort(`${name}.retime`)
   }, `${name}.retime`)
 

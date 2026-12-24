@@ -1,7 +1,7 @@
 import { atom, notify, urlAtom } from '@reatom/core'
 import { describe, test, beforeEach, expect, vi } from 'test'
 
-import { setupStorybookUrl } from './setup-storybook-url'
+import { catchStoryLinks, setupStorybookUrl } from './setup-storybook-url'
 
 beforeEach(() => {
   // Reset to a known URL
@@ -26,7 +26,7 @@ describe('setupStorybookUrl', () => {
     })
   })
 
-  test('restores original URL after urlAtom changes', () => {
+  test('keeps the address after urlAtom changes', () => {
     const originalHref = window.location.href
     const frame = setupStorybookUrl()
 
@@ -37,7 +37,7 @@ describe('setupStorybookUrl', () => {
       // The internal state should reflect the new URL
       expect(urlAtom().pathname).toBe('/new-page')
 
-      // But the browser URL should be restored to original
+      // But the browser URL should not change
       expect(window.location.href).toBe(originalHref)
     })
   })
@@ -85,19 +85,20 @@ describe('setupStorybookUrl', () => {
     })
   })
 
-  test('restores the frame URL once for each change, also after many stories', () => {
-    setupStorybookUrl()
-    const frame = setupStorybookUrl()
-    frame.run(notify)
-    const replaceState = vi.spyOn(window.history, 'replaceState')
+  test('never writes to the browser history', () => {
+    const push = vi.spyOn(window.history, 'pushState')
+    const replace = vi.spyOn(window.history, 'replaceState')
 
+    const frame = setupStorybookUrl('first')
     frame.run(() => {
-      urlAtom.go('/third')
+      urlAtom.go('/second')
       notify()
     })
 
-    expect(replaceState).toHaveBeenCalledTimes(1)
-    replaceState.mockRestore()
+    expect(push).not.toHaveBeenCalled()
+    expect(replace).not.toHaveBeenCalled()
+    push.mockRestore()
+    replace.mockRestore()
   })
 
   test('keeps an address inside a query parameter', () => {
@@ -108,21 +109,43 @@ describe('setupStorybookUrl', () => {
     )
   })
 
-  test('a removed story does not follow links', async () => {
+  test('a link changes only its own story', () => {
+    const push = vi.spyOn(window.history, 'pushState')
+    const addStory = (path: string) => {
+      const container = document.createElement('div')
+      container.innerHTML = '<a href="/next"><b>Next</b></a>'
+      document.body.append(container)
+      const frame = setupStorybookUrl(path, () => void urlAtom())
+      const stop = catchStoryLinks(frame, container)
+      return {
+        click: () => container.querySelector('b')!.click(),
+        path: () => frame.run(() => urlAtom().pathname),
+        remove: () => (stop(), container.remove()),
+      }
+    }
+    const [first, second] = [addStory('one'), addStory('two')]
+
+    first.click()
+
+    expect([first.path(), second.path()]).toEqual(['/next', '/two'])
+    expect(push).not.toHaveBeenCalled()
+    first.remove()
+    second.remove()
+    push.mockRestore()
+  })
+
+  test('a removed story does not follow links', () => {
     const link = document.createElement('a')
     link.href = '/users'
     link.addEventListener('click', (event) => event.preventDefault())
     document.body.append(link)
-    const path = () => frame.run(() => urlAtom().pathname)
-
     const frame = setupStorybookUrl('login')
-    link.click()
-    expect(path()).toBe('/users')
+    const stop = catchStoryLinks(frame, document.body)
 
-    frame.run(() => urlAtom.go('/login'))
-    frame.run(() => urlAtom.init.abort())
+    stop()
     link.click()
-    expect(path()).toBe('/login')
+
+    expect(frame.run(() => urlAtom().pathname)).toBe('/login')
     link.remove()
   })
 })

@@ -1,9 +1,9 @@
 // .storybook/preview.tsx
-import { atom, urlAtom } from '@reatom/core'
+import { atom } from '@reatom/core'
 import { reatomContext } from '@reatom/react'
-import { useEffect, useMemo, type PropsWithChildren } from 'react'
+import { useEffect, useMemo, useRef, type PropsWithChildren } from 'react'
 
-import { setupStorybookUrl } from './setup-storybook-url'
+import { catchStoryLinks, setupStorybookUrl } from './setup-storybook-url'
 
 // Stand-in for your app's session state read by protected-route loaders.
 const authSessionAtom = atom<{ userId: string } | null>(null, 'authSessionAtom')
@@ -26,9 +26,12 @@ function ReatomDecorator({
       }),
     [authenticated, initialPath],
   )
-  // A removed story must not listen to clicks and to the browser history.
-  useEffect(() => () => frame.run(() => urlAtom.init.abort()), [frame])
+  // Links in the story change the route of this story only.
+  const containerRef = useRef<HTMLDivElement>(null)
+  useEffect(() => catchStoryLinks(frame, containerRef.current!), [frame])
   return (
-    <reatomContext.Provider value={frame}>{children}</reatomContext.Provider>
+    <reatomContext.Provider value={frame}>
+      <div ref={containerRef}>{children}</div>
+    </reatomContext.Provider>
   )
 }

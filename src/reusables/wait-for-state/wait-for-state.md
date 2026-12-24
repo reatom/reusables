@@ -10,7 +10,7 @@ Retry a test assertion in the same Reatom context until it passes or times out.
 | -------------------- | -------- | ------------------------------------------------------------------ |
 | `description`        | Required | The transition to name in a timeout error.                         |
 | `check`              | Required | A synchronous or asynchronous assertion. Throw or reject to retry. |
-| `options.timeoutMs`  | `5000`   | Time budget for starting attempts, in milliseconds.                |
+| `options.timeoutMs`  | `5000`   | Time budget for retries, in milliseconds. Zero allows one attempt. |
 | `options.intervalMs` | `25`     | Pause after a failed attempt, in milliseconds.                     |
 
 ### Returns
@@ -35,4 +35,4 @@ export const waitForSave = () =>
 
 ### Notes
 
-Await the call directly in a Reatom frame. Each attempt starts in that frame and the caller resumes there. Inside an asynchronous check, use `wrap` for its own awaits. Aborting the frame stops retries. You can also use this helper outside Reatom.
+Await the call directly in a Reatom frame. Each attempt starts in that frame and the caller resumes there. Inside an asynchronous check, use `wrap` for its own awaits. A cancelled request inside the check counts as a failed attempt. Aborting the caller stops retries. You can also use this helper outside Reatom.

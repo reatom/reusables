@@ -1,0 +1,33 @@
+---
+import FilmPlayer from '../../components/FilmPlayer.astro'
+import { films, type Film } from '../../lib/films'
+
+export function getStaticPaths() {
+  return Object.keys(films).map((film) => ({ params: { film } }))
+}
+
+const film = Astro.params.film as Film
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{films[film].headline}</title>
+    <style is:global>
+      body {
+        margin: 0;
+        background: #101121;
+      }
+      video {
+        display: block;
+        width: 100%;
+        height: 100dvh;
+      }
+    </style>
+  </head>
+  <body>
+    <FilmPlayer film={film} />
+  </body>
+</html>

@@ -1,35 +1,18 @@
 ---
 import Icon from './Icon.astro'
+import FilmPlayer from './FilmPlayer.astro'
+import FilmShare from './FilmShare.astro'
+import { films, type Film } from '../lib/films'
 
-const films = {
-  intro: {
-    title: 'Reatom Reusables',
-    seconds: 35,
-    description:
-      'A trip planner uses withUndo to restore a deleted task, withDebounce to send one search request, and withFormUnsavedWarning to protect an unsent message.',
-  },
-  undo: {
-    title: 'withUndo',
-    seconds: 18,
-    description:
-      'A drawing app uses withUndo to restore a cleared drawing. It groups changes during a drag into one undo step.',
-  },
-  debounce: {
-    title: 'withDebounce',
-    seconds: 19.5,
-    description:
-      'An older save overwrites a newer edit. The app uses withDebounce to wait until typing stops and send one save.',
-  },
-}
 interface Props {
-  film: keyof typeof films
+  film: Film
 }
 const { film } = Astro.props
 const { title, seconds, description } = films[film]
 const url = import.meta.env.BASE_URL + 'videos/' + film
 ---
 
-<a class="watch" href={url + '.h264.mp4'} aria-haspopup="dialog">
+<a id="watch" class="watch" href={url + '.h264.mp4'} aria-haspopup="dialog">
   <span class="play">
     <Icon name="play" size={18} />
   </span>
@@ -53,23 +36,8 @@ const url = import.meta.env.BASE_URL + 'videos/' + film
     <p id="film-description" class="sr">
       {description}
     </p>
-    <video
-      controls
-      playsinline
-      width="960"
-      height="540"
-      poster={url + '.jpg'}
-      aria-label={title}
-    >
-      <source
-        src={url + '.av1.mp4'}
-        type='video/mp4; codecs="av01.0.08M.10, opus"'
-      />
-      <source
-        src={url + '.h264.mp4'}
-        type='video/mp4; codecs="avc1.4D4033, mp4a.40.2"'
-      />
-    </video>
+    <FilmPlayer film={film} />
+    <FilmShare film={film} />
     {process.env.PUBLIC_REGISTRY_URL && (
       <p class="notice">
         For this preview, use the registry in the{' '}
@@ -82,10 +50,8 @@ const url = import.meta.env.BASE_URL + 'videos/' + film
 <script>
   // Keep the poster and both encodes out of the initial page request.
   for (const link of document.querySelectorAll<HTMLAnchorElement>('.watch')) {
-    link.onclick = (event) => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
-        return
-      event.preventDefault()
+    function openFilm(play: boolean) {
+      if (document.querySelector('.film[open]')) return
       const template = link.nextElementSibling as HTMLTemplateElement
       const content = document.importNode(template.content, true)
       const dialog = content.querySelector('dialog')!
@@ -94,14 +60,33 @@ const url = import.meta.env.BASE_URL + 'videos/' + film
       dialog.onclose = () => {
         video.pause()
         dialog.remove()
+        if (location.hash === '#watch')
+          history.replaceState(
+            history.state,
+            '',
+            location.pathname + location.search,
+          )
       }
       dialog.onclick = (event) => {
         if (event.target === dialog) dialog.close()
       }
       dialog.showModal()
       // Native controls stay available if the browser blocks playback.
-      void video.play().catch(() => {})
+      if (play) void video.play().catch(() => {})
     }
+    link.onclick = (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+        return
+      event.preventDefault()
+      openFilm(true)
+    }
+    function openSharedFilm() {
+      if (location.hash !== '#watch') return
+      link.focus({ preventScroll: true })
+      openFilm(false)
+    }
+    openSharedFilm()
+    window.addEventListener('hashchange', openSharedFilm)
   }
 </script>
 
@@ -218,19 +203,19 @@ const url = import.meta.env.BASE_URL + 'videos/' + film
     align-items: center;
     padding: 6px 10px 6px 16px;
   }
-  .film button {
+  .film form button {
     width: 40px;
     min-height: 40px;
     border-radius: 7px;
   }
-  .film button:hover {
+  .film form button:hover {
     background: var(--wash);
   }
-  .film video {
+  .film :global(video) {
     display: block;
     width: 100%;
     height: auto;
-    max-height: calc(96dvh - 56px);
+    max-height: max(140px, 96dvh - 116px);
     background: #101121;
   }
   .notice {

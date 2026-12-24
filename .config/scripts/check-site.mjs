@@ -150,6 +150,28 @@ try {
   }
   async function checkFilm(name, seconds) {
     const url = base + 'videos/' + name
+    const publicPage = new URL(new URL(page.url()).pathname, registryUrl).href
+    const media = registryUrl + '/videos/' + name
+    const player = registryUrl + '/embed/' + name
+    const meta = (key) =>
+      page
+        .locator(`head meta[property="${key}"], head meta[name="${key}"]`)
+        .getAttribute('content')
+    assert.equal(await meta('og:url'), publicPage)
+    assert.equal(await meta('og:video'), media + '.h264.mp4')
+    assert.equal(await meta('og:image'), media + '.jpg')
+    assert.equal(await meta('twitter:card'), 'player')
+    assert.equal(await meta('twitter:player'), player + '/')
+    assert.equal(await meta('twitter:player:stream'), media + '.h264.mp4')
+    assert.equal(
+      await page
+        .locator('link[type="application/json+oembed"]')
+        .getAttribute('href'),
+      player + '.json',
+    )
+    const embed = await (await fetch(base + 'embed/' + name + '.json')).json()
+    assert.equal(embed.thumbnail_url, media + '.jpg')
+    assert.ok(embed.html.includes(`src="${player}/"`))
     const link = page.getByRole('link', {
       name: name === 'intro' ? /Watch overview/ : /Watch walkthrough/,
     })
@@ -170,6 +192,20 @@ try {
       () => document.querySelector('video')?.currentTime > 0,
     )
     assert.equal(await video.evaluate((el) => el.duration), seconds)
+    for (const platform of ['X', 'LinkedIn', 'Telegram']) {
+      const share = dialog.getByRole('link', { name: 'Share on ' + platform })
+      const intent = new URL(await share.getAttribute('href'))
+      assert.equal(intent.searchParams.get('url'), publicPage + '#watch')
+    }
+    await dialog.getByRole('button', { name: 'Copy link' }).click()
+    await page.waitForFunction(
+      async (link) => (await navigator.clipboard.readText()) === link,
+      publicPage + '#watch',
+    )
+    assert.equal(
+      await dialog.locator('a[download]').evaluate((el) => el.href),
+      url + '.h264.mp4',
+    )
     if (name === 'intro') await page.keyboard.press('Escape')
     else await dialog.getByRole('button', { name: 'Close video' }).click()
     await video.waitFor({ state: 'detached' })
@@ -594,6 +630,20 @@ try {
     colorScheme: 'dark',
     viewport: { width: 320, height: 844 },
   })
+  for (const film of ['intro', 'debounce', 'undo']) {
+    await staticPage.goto(base + 'embed/' + film + '/')
+    const player = staticPage.locator('video[controls]:not([autoplay])')
+    assert.equal(
+      await player.evaluate((el) => el.poster),
+      base + 'videos/' + film + '.jpg',
+    )
+  }
+  await page.goto(base + 'withUndo/#watch')
+  const shared = page.getByRole('dialog', { name: 'withUndo' })
+  assert.ok(await shared.locator('video').evaluate((el) => el.paused))
+  await page.keyboard.press('Escape')
+  await page.waitForURL(base + 'withUndo/')
+  assert.equal(await page.locator('dialog.film').count(), 0)
   await staticPage.goto(base)
   assert.equal(
     await staticPage

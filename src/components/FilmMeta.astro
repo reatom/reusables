@@ -1,0 +1,51 @@
+---
+import { films, type Film } from '../lib/films'
+import { registryUrl } from '../lib/install'
+
+interface Props {
+  film: Film
+}
+const { film } = Astro.props
+const { headline, description, seconds } = films[film]
+const title = headline + ' · Reatom Reusables'
+const url = registryUrl + '/videos/' + film
+---
+
+<meta property="og:type" content="video.other" />
+<meta property="og:site_name" content="Reatom Reusables" />
+<meta property="og:locale" content="en_US" />
+<meta
+  property="og:url"
+  content={new URL(Astro.url.pathname, registryUrl).href}
+/>
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:image" content={url + '.jpg'} />
+<meta property="og:image:secure_url" content={url + '.jpg'} />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1920" />
+<meta property="og:image:height" content="1080" />
+<meta property="og:image:alt" content={headline} />
+<meta property="og:video" content={url + '.h264.mp4'} />
+<meta property="og:video:secure_url" content={url + '.h264.mp4'} />
+<meta property="og:video:type" content="video/mp4" />
+<meta property="og:video:width" content="1920" />
+<meta property="og:video:height" content="1080" />
+<meta property="video:duration" content={String(Math.round(seconds))} />
+<meta name="twitter:card" content="player" />
+<meta name="twitter:site" content="@ReatomJS" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={url + '.jpg'} />
+<meta name="twitter:image:alt" content={headline} />
+<meta name="twitter:player" content={registryUrl + '/embed/' + film + '/'} />
+<meta name="twitter:player:width" content="960" />
+<meta name="twitter:player:height" content="540" />
+<meta name="twitter:player:stream" content={url + '.h264.mp4'} />
+<meta name="twitter:player:stream:content_type" content="video/mp4" />
+<link
+  rel="alternate"
+  type="application/json+oembed"
+  href={registryUrl + '/embed/' + film + '.json'}
+  title={title}
+/>

@@ -21,8 +21,9 @@ An extension that adds `breadcrumb` to the route. This atom has
 
 ## `breadcrumbs`
 
-A computed atom with the breadcrumbs of all matching routes, from the shortest
-path pattern to the longest. The order of modules and extensions has no effect.
+A computed atom with the breadcrumbs of all matching routes, from the pattern
+with the fewest segments to the one with the most. Patterns with the same number
+of segments keep the order in which the routes were created.
 
 `href` is the part of the current pathname that the route matches. On
 `/users/42/edit`, the breadcrumb of `users/:userId` links to `/users/42`.

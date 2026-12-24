@@ -2,7 +2,12 @@ import { action, atom, withConnectHook, wrap } from '@reatom/core'
 import { reatomComponent } from '@reatom/react'
 
 import { defineDemo } from '../../site/demo'
-import { withMCP, type MCPTool, type MCPToolManager } from './with-mcp'
+import {
+  getMCPToolManager,
+  withMCP,
+  type MCPTool,
+  type MCPToolManager,
+} from './with-mcp'
 
 const goods = ['tea', 'milk', 'bread']
 
@@ -18,13 +23,14 @@ addToCart.registerMCP()`,
   setup: () => {
     const tools = atom<MCPTool[]>([], 'tools')
 
-    // `window.toolManager` of a browser with an agent.
+    // Shows the tools as buttons, and gives them to the browser if it has WebMCP.
     const toolManager: MCPToolManager = {
       async registerTool(tool, options) {
         tools.set((list) => [...list, tool as unknown as MCPTool])
         options?.signal?.addEventListener('abort', () => {
           tools.set((list) => list.filter(({ name }) => name !== tool.name))
         })
+        await getMCPToolManager()?.registerTool(tool, options)
       },
     }
 

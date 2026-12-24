@@ -1,7 +1,7 @@
 import { context } from '@reatom/core'
 import { reatomContext } from '@reatom/react'
 import { createRoot } from 'react-dom/client'
-import { afterEach, beforeEach, expect, test } from 'test'
+import { afterEach, beforeEach, expect, test, vi } from 'test'
 import { page, userEvent } from 'vitest/browser'
 
 import documentTitle from '../reusables/document-title/with-document-title.demo'
@@ -9,6 +9,7 @@ import fetchAbortProbe from '../reusables/fetch-abort-probe/fetch-abort-probe.de
 import hotWrap from '../reusables/hot-wrap/hot-wrap.demo'
 import htmlRef from '../reusables/html-ref/reatom-html-ref.demo'
 import logger from '../reusables/logger/with-logger.demo'
+import type { MCPTool, MCPToolManager } from '../reusables/mcp/with-mcp'
 import mcp from '../reusables/mcp/with-mcp.demo'
 import react from '../reusables/react/with-react.demo'
 import resizeObserver from '../reusables/resize-observer/with-resize-observer.demo'
@@ -234,6 +235,37 @@ test('withMCP: the agent calls the registered tools', async () => {
   await text().toContain('Agent gets {"items":1}')
   await press('read-cart')
   await text().toContain('Agent gets ["tea"]')
+})
+
+test('withMCP: a browser with WebMCP gets the tools', async () => {
+  const native = new Map<string, MCPTool>()
+  const toolManager: MCPToolManager = {
+    async registerTool(tool, options) {
+      native.set(tool.name, tool as unknown as MCPTool)
+      options?.signal?.addEventListener('abort', () => {
+        native.delete(tool.name)
+      })
+    },
+  }
+  vi.stubGlobal('toolManager', toolManager)
+  try {
+    const { text } = show(mcp)
+    await expect
+      .poll(() => [...native.keys()].sort())
+      .toEqual(['add-to-cart', 'read-cart'])
+
+    const { signal } = new AbortController()
+    await native.get('add-to-cart')!.execute({ item: 'milk' }, { signal })
+    await text().toContain('cart() milk')
+    expect(await native.get('read-cart')!.execute({}, { signal })).toEqual([
+      'milk',
+    ])
+
+    unmount()
+    await expect.poll(() => native.has('add-to-cart')).toBe(false)
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
 
 test('tweakpane: the panel and the atom follow each other', async () => {

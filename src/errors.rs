@@ -153,13 +153,13 @@ impl Scene for Story {
         let code = snippet(
             f,
             [
-                "const form = reatomForm({ name }, { onSubmit: book })",
-                "  .extend(withFormErrorDisplay())",
+                "const form = bookingForm.extend(withFormErrorDisplay())",
                 "<p role='alert'>{form.alertMessage()}</p>",
+                "<small>{visibleFieldError(name)}</small>",
             ],
             EXTEND,
             CALL,
-            &[BOOK_3 + 0.1],
+            &[BOOK_2],
         );
         svgr!(<g><rect width="1920" height="1080" fill={BG}/>{words}
             {fade(open, at(LEFT, 232. - 50. * (1. - open), code))}

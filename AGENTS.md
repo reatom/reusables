@@ -23,6 +23,9 @@ plan, change or publish a film.
 - Keep the order of the lines valid. A `const` must come before its use.
 - `npx jsrepo add <item>` fails in a project without a setup. The end card needs
   all three lines: install `jsrepo`, `init`, `add`. Run them in an empty project.
+- The code card must have each line that the picture needs. The first version of
+  the errors film did not show `visibleFieldError`, and without it the message at
+  the field stays.
 - The files go to `src/reatom/`.
 - To make the browser refuse a copy, put the page in a frame from a different
   port, without `allow="clipboard-write"`. Use the headless shell of Chromium: it

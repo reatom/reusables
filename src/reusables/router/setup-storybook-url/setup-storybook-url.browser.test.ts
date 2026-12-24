@@ -148,4 +148,26 @@ describe('setupStorybookUrl', () => {
     expect(frame.run(() => urlAtom().pathname)).toBe('/login')
     link.remove()
   })
+
+  test('a link starts from the route, and a prevented click does nothing', () => {
+    const container = document.createElement('div')
+    const link = document.createElement('a')
+    container.append(link)
+    document.body.append(container)
+    const frame = setupStorybookUrl('users/42')
+    const stop = catchStoryLinks(frame, container)
+    const path = () => frame.run(() => urlAtom().pathname + urlAtom().search)
+
+    link.href = '?tab=edit'
+    link.click()
+    expect(path()).toBe('/users/42?tab=edit')
+
+    link.href = '/other'
+    link.addEventListener('click', (event) => event.preventDefault())
+    link.click()
+    expect(path()).toBe('/users/42?tab=edit')
+
+    stop()
+    container.remove()
+  })
 })

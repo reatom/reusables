@@ -322,6 +322,14 @@ test('an updater write inside an effect does not subscribe the effect to the ato
   }
 })
 
+test('passes the other arguments of withParams on', () => {
+  const product = atom(0)
+    .extend(withParams((value: number, factor = 1) => value * factor))
+    .extend(withSchema(nonNegative))
+
+  expect(product.set(3, 4)).toBe(12)
+})
+
 test('checks the input of withParams, before its conversion', () => {
   const before = atom(1)
     .extend(withParams((value: number) => value * 2))

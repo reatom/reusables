@@ -426,4 +426,45 @@ describe('withFormAutoSubmit', () => {
     await wrap(vi.advanceTimersByTimeAsync(100))
     expect(submitSpy).toHaveBeenCalledTimes(1)
   })
+
+  test('does not repeat a failed submit without a change', async () => {
+    const sent: string[] = []
+    const reatomFailing = (checkMs: number) =>
+      reatomForm(
+        {
+          name: reatomField('', {
+            validate: async () => {
+              if (checkMs) await wrap(sleep(checkMs))
+            },
+          }),
+        },
+        {
+          onSubmit: async ({ name }): Promise<void> => {
+            sent.push(name)
+            await wrap(sleep(100))
+            throw new Error('offline')
+          },
+        },
+      ).extend(withFormAutoSubmit({ debounceMs: 50 }))
+
+    const byHand = reatomFailing(0)
+    byHand.waitAutoSubmit()
+    byHand.fields.name.change('A')
+    await wrap(vi.advanceTimersByTimeAsync(10))
+    byHand.submit().catch(() => {})
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+    expect(sent).toEqual(['A'])
+
+    const checked = reatomFailing(100)
+    checked.waitAutoSubmit()
+    checked.fields.name.change('B')
+    await wrap(vi.advanceTimersByTimeAsync(100))
+    checked.fields.name.change('C')
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+    expect(sent).toEqual(['A', 'C'])
+
+    checked.fields.name.change('')
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+    expect(sent).toEqual(['A', 'C', ''])
+  })
 })

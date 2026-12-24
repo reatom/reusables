@@ -17,7 +17,11 @@ import { type BladeRackApi, reatomDisposable } from './core'
 const isEnumAtom = (target: Atom<unknown>): target is EnumAtom<string> =>
   'enum' in target && typeof target.enum === 'object' && target.enum !== null
 
-const toBindingObject = <T>(target: Atom<T>, frame: Frame) => {
+const toBindingObject = <T>(
+  target: Atom<T>,
+  frame: Frame,
+  isRefreshing: () => boolean,
+) => {
   // Tweakpane writes into an object value, so it gets a copy of the state.
   let state: T
   let copy: T
@@ -32,7 +36,7 @@ const toBindingObject = <T>(target: Atom<T>, frame: Frame) => {
       return copy
     },
     set value(v: T) {
-      frame.run(target.set, v)
+      if (!isRefreshing()) frame.run(target.set, v)
     },
   }
 }
@@ -69,17 +73,24 @@ export const withBinding =
       ? { options: target.enum, ...bindingParams }
       : bindingParams
 
+    // Tweakpane reports a refresh as a change. It must not go back to the atom.
+    let isRefreshing = false
+
     const bindingAtom = reatomDisposable(() => {
       const parentApi = parent()
 
-      const bindingObject = toBindingObject(target, top().root.frame)
+      const bindingObject = toBindingObject(
+        target,
+        top().root.frame,
+        () => isRefreshing,
+      )
       const bindingApi = parentApi.addBinding(bindingObject, 'value', params)
       bindingApi.on(
         'change',
         wrap(({ value }) => {
           // tweakpane mutates properties of binding object
           // so we need to create a new object in order to trigger reatom update
-          if (typeof value === 'object') {
+          if (typeof value === 'object' && !isRefreshing) {
             target.set({ ...value })
           }
         }),
@@ -91,7 +102,14 @@ export const withBinding =
       withConnectHook(() => bindingAtom.subscribe()),
       withChangeHook(() => {
         // A read without a connection would create a pane that nothing disposes.
-        if (isConnected(bindingAtom)) bindingAtom().refresh()
+        if (!isConnected(bindingAtom)) return
+        const bindingApi = bindingAtom()
+        isRefreshing = true
+        try {
+          bindingApi.refresh()
+        } finally {
+          isRefreshing = false
+        }
       }),
     )
 

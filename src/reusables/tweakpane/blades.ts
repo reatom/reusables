@@ -50,6 +50,24 @@ export const withButton =
     return { button: buttonAtom }
   }
 
+const updating = new WeakSet<object>()
+
+/** Whether the atom, and not the user, changes the value of the blade now. */
+export const isBladeUpdating = (bladeApi: object) => updating.has(bladeApi)
+
+/** Sets the value of a blade without a write back to its atom. */
+export const setBladeValue = <Value>(
+  bladeApi: { value: Value },
+  value: Value,
+) => {
+  updating.add(bladeApi)
+  try {
+    bladeApi.value = value
+  } finally {
+    updating.delete(bladeApi)
+  }
+}
+
 /**
  * Generic extension to add any Tweakpane blade.
  *
@@ -86,7 +104,9 @@ export const withBlade =
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         bladeApi.on(
           'change',
-          wrap((ev: any) => target.set(ev.value)),
+          wrap((ev: any) => {
+            if (!isBladeUpdating(bladeApi)) target.set(ev.value)
+          }),
         )
       }
 
@@ -98,9 +118,9 @@ export const withBlade =
       target.extend(
         withChangeHook((state) => {
           if (!isConnected(bladeAtom)) return
-          const bladeApi = bladeAtom() as { value?: unknown }
+          const bladeApi = bladeAtom() as unknown as { value: unknown }
           if ('value' in bladeApi && bladeApi.value !== state) {
-            bladeApi.value = state
+            setBladeValue(bladeApi, state)
           }
         }),
       )

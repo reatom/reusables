@@ -60,7 +60,7 @@ title.set('   ') // throws, title() stays 'Report'`,
     return {
       View,
       trace: [title, error],
-      source: [{ text: 'next(() => value) : next(value)', target: title }],
+      source: [{ text: 'return next(...([checked, ...rest]', target: title }],
     }
   },
 })

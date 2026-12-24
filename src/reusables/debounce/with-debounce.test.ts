@@ -449,4 +449,19 @@ describe('withDebounce', () => {
     await wrap(expect(save.flush()).rejects.toThrow('bad'))
     vi.restoreAllMocks()
   })
+
+  test('error has a throw that comes before the promise', async () => {
+    const save = action((text: string) => {
+      if (!text) throw new Error('empty')
+      return Promise.resolve(text)
+    }, 'save').extend(withAsync(), withDebounce(100))
+
+    save.schedule('')
+    await wait(500)
+    expect(save.error()?.message).toBe('empty')
+
+    save.schedule('a')
+    await wait(500)
+    expect(save.error()).toBe(undefined)
+  })
 })

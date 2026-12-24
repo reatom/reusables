@@ -21,7 +21,7 @@ A context frame (`RootFrame`) for `reatomContext.Provider`. The call adds no lis
 
 Makes the links inside `container` change the route of this story. Without it a click on a link leaves the story. Returns a function that removes the listener, so you can return it from an effect.
 
-A link with a modifier key, `target="_blank"`, `rel="external"`, `download` or another origin works as usual.
+A link with a modifier key, `target="_blank"`, `rel="external"`, `download` or another origin works as usual. So does a link whose click handler calls `preventDefault()`.
 
 ### Example
 

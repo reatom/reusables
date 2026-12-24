@@ -18,7 +18,7 @@ export const withSchema = <State>(
           return next()
         }
 
-        const [update] = updates
+        const [update, ...rest] = updates as unknown[]
         const candidate: unknown =
           typeof update === 'function'
             ? Reflect.apply(update, undefined, [target()])
@@ -42,7 +42,8 @@ export const withSchema = <State>(
 
         const { value } = result
         // A callable output is a value, not another updater.
-        return typeof value === 'function' ? next(() => value) : next(value)
+        const checked = typeof value === 'function' ? () => value : value
+        return next(...([checked, ...rest] as unknown as [State]))
       },
     // Outside cacheMiddleware: throwing inside it would persist the error on the atom.
     'read',

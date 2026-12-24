@@ -101,7 +101,18 @@ export const withDebounce =
     const callIfDue = () => {
       const call = scheduled()
       if (call?.isDue && target.pending() === 0) {
-        void abortVar.spawn(() => target(...call.params))
+        void abortVar.spawn(() => {
+          try {
+            target(...call.params)
+          } catch (error) {
+            // Nobody can catch it here. A rejected promise sets `error` itself.
+            if (!isAbort(error)) {
+              target.error.set(
+                error instanceof Error ? error : new Error(String(error)),
+              )
+            }
+          }
+        })
       }
     }
     target.onSettle.extend(withCallHook(callIfDue))

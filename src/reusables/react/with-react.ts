@@ -9,10 +9,13 @@ import {
 } from '@reatom/core'
 import { useAction, useAtom } from '@reatom/react'
 
-export interface AtomSetter<State, Params extends any[]> {
-  (update: (state: State) => State): void
-  (...params: Params): void
-}
+/** An atom with `withParams` takes only its parameters, not an updater. */
+export type AtomSetter<State, Params extends any[]> = ((
+  ...params: Params
+) => void) &
+  ([Params, [State]] extends [[State], Params]
+    ? (update: (state: State) => State) => void
+    : unknown)
 
 export interface ReactAtomExt<Target extends AtomLike> {
   /** The state, and the setter of an atom. A computed has no setter. */

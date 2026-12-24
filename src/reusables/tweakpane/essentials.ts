@@ -13,7 +13,7 @@ import type { FpsGraphBladeApi } from '@tweakpane/plugin-essentials/dist/types/f
 import type { BaseBladeParams } from 'tweakpane'
 
 import { withBinding } from './bindings'
-import { withBlade } from './blades'
+import { isBladeUpdating, setBladeValue, withBlade } from './blades'
 import { type BladeRackApi, reatomDisposable } from './core'
 
 /** Configuration for radio grid binding. */
@@ -86,7 +86,9 @@ export const withCubicBezier =
       }) as unknown as CubicBezierApi
       bladeApi.on(
         'change',
-        wrap(({ value }) => void target.set(value.toObject())),
+        wrap(({ value }) => {
+          if (!isBladeUpdating(bladeApi)) target.set(value.toObject())
+        }),
       )
       return bladeApi
     }, `${parent.name}.${target.name}.blade`)
@@ -98,7 +100,7 @@ export const withCubicBezier =
         const bladeApi = bladeAtom()
         const current = bladeApi.value.toObject()
         if (state.some((value, index) => value !== current[index])) {
-          bladeApi.value = new CubicBezier(...state)
+          setBladeValue(bladeApi, new CubicBezier(...state))
         }
       }),
     )

@@ -76,12 +76,21 @@ export const withFormAutoSubmit =
           `${form.name}.waitAutoSubmit._unsure`,
         )
         abortVar.subscribe(addCallHook(form.submit, () => unsure.set(true)))
+        // A submit can send a newer version than the one at its start, because
+        // an async validation comes first. A submit by hand counts too.
+        const isSent = () => {
+          const same = sent().every(({ field, value }) =>
+            Object.is(field(), value),
+          )
+          if (same) handledVersion = version
+          return same
+        }
         abortVar.subscribe(
-          addCallHook(form.submit.onFulfill, () => {
-            unsure.set(
-              sent().some(({ field, value }) => !Object.is(field(), value)),
-            )
-          }),
+          addCallHook(form.submit.onFulfill, () => void unsure.set(!isSent())),
+        )
+        // The server can have the values also after a failure, so `unsure` stays.
+        abortVar.subscribe(
+          addCallHook(form.submit.onReject, () => void isSent()),
         )
         abortVar.subscribe(addCallHook(form.reset, () => unsure.set(false)))
 

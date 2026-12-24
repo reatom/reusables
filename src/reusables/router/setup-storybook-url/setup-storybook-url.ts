@@ -48,8 +48,12 @@ export const catchStoryLinks = (
   const onClick = (event: MouseEvent) => {
     const link =
       event.target instanceof Element ? event.target.closest('a') : null
+    const href = link?.getAttribute('href')
     if (
       !link ||
+      href == null ||
+      event.defaultPrevented ||
+      !event.composedPath().includes(container) ||
       event.button !== 0 ||
       event.altKey ||
       event.ctrlKey ||
@@ -57,14 +61,21 @@ export const catchStoryLinks = (
       event.shiftKey ||
       link.target === '_blank' ||
       link.rel === 'external' ||
-      link.hasAttribute('download') ||
-      link.origin !== window.location.origin
+      link.hasAttribute('download')
     ) {
       return
     }
+    // A relative link starts from the route of the story, not from the iframe.
+    const url = new URL(
+      href,
+      frame.run(() => urlAtom()),
+    )
+    if (url.origin !== window.location.origin) return
     event.preventDefault()
-    frame.run(() => urlAtom.set(new URL(link.href)))
+    frame.run(() => urlAtom.set(url))
   }
-  container.addEventListener('click', onClick)
-  return () => container.removeEventListener('click', onClick)
+  // On the document, so the handlers of the story can prevent the click first.
+  const { ownerDocument } = container
+  ownerDocument.addEventListener('click', onClick)
+  return () => ownerDocument.removeEventListener('click', onClick)
 }

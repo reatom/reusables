@@ -1,4 +1,4 @@
-import { atom } from '@reatom/core'
+import { atom, withParams } from '@reatom/core'
 import { describe, test, expect } from 'test'
 
 import { withReset } from './with-reset'
@@ -83,5 +83,14 @@ describe('withReset', () => {
     counter.set(15)
     counter.reset()
     expect(counter()).toBe(0)
+  })
+
+  test('works with withParams', () => {
+    const level = atom(0, 'level')
+      .extend(withParams((value: number) => Math.max(0, value)))
+      .extend(withReset(0))
+
+    level.set(2)
+    expect(level.reset()).toBe(0)
   })
 })

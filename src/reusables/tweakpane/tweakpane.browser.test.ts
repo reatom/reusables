@@ -1,4 +1,4 @@
-import { action, atom, notify } from '@reatom/core'
+import { action, atom, notify, withParams } from '@reatom/core'
 import { describe, test, beforeEach, afterEach, expect, vi } from '../test/test'
 
 import {
@@ -197,8 +197,10 @@ describe('withBinding lifecycle', () => {
     expect(point()).toEqual({ x: 9, y: 2 })
     expect(before).toEqual({ x: 1, y: 2 })
 
-    point.set({ x: 5, y: 6 })
+    const next = { x: 5, y: 6 }
+    point.set(next)
     notify()
+    expect(point()).toBe(next)
     expect(container.querySelector('input')!.value).toBe('5.00')
     edit('7')
     expect(point()).toEqual({ x: 7, y: 6 })
@@ -367,6 +369,27 @@ describe('withBlade', () => {
 
     value.blade().value = 30
     expect(value()).toBe(30)
+  })
+
+  test('a converter of the atom runs once for each set', () => {
+    const pane = reatomPane({ name: 'test', container })
+    const bound = atom(1, 'bound')
+      .extend(withParams((value: number) => value * 2))
+      .extend(withBinding<number>({ label: 'B' }, pane))
+    const slider = atom(1, 'slider')
+      .extend(withParams((value: number) => value * 2))
+      .extend(
+        withBlade<SliderBladeApi>({ view: 'slider', min: 0, max: 100 }, pane),
+      )
+    hotWrap(bound)
+    hotWrap(slider)
+    notify()
+
+    bound.set(3)
+    slider.set(3)
+    notify()
+
+    expect([bound(), slider(), slider.blade().value]).toEqual([6, 6, 6])
   })
 
   test('extends action with blade property', () => {

@@ -1,4 +1,4 @@
-import { action, atom, computed, context } from '@reatom/core'
+import { action, atom, computed, context, withParams } from '@reatom/core'
 import { act, createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, expectTypeOf, test } from 'vitest'
@@ -68,6 +68,17 @@ describe('withReact', () => {
     expectTypeOf(count.useReact).returns.toEqualTypeOf<
       [state: number, set: AtomSetter<number, [newState: number]>]
     >()
+    count.extend((target) => {
+      // @ts-expect-error The setter takes a number or an updater.
+      ;() => target.useReact()[1]('1')
+      return target
+    })
+    const parsed = atom(0, 'parsed')
+      .extend(withParams((text: string) => Number(text)))
+      .extend(withReact())
+    ;() => parsed.useReact()[1]('4')
+    // @ts-expect-error `withParams` would get the updater as its text.
+    ;() => parsed.useReact()[1]((value) => value + 1)
     expectTypeOf(double.useReact).returns.toEqualTypeOf<
       [state: number, set: undefined]
     >()

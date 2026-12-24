@@ -1,5 +1,6 @@
 import type { AtomLike } from '@reatom/core'
 import {
+  abortVar,
   action,
   atom,
   computed,
@@ -809,5 +810,27 @@ describe('reatomTimer retime', () => {
     timer.retime(3000)
     expect(timer.progress()).toBe(0.3)
     timer.stop()
+  })
+
+  test('a stopped run leaves no listener on its caller', async () => {
+    await wrap(
+      abortVar.createAndRun(async () => {
+        const { signal } = abortVar.get()!
+        const add = vi.spyOn(signal, 'addEventListener')
+        const isLive = ([, , options]: Parameters<
+          typeof signal.addEventListener
+        >) => !(options as AddEventListenerOptions).signal?.aborted
+        const timer = reatomTimer('stopped')
+        const run = timer.start(5000)
+        const listeners = add.mock.calls.slice()
+        expect(listeners.length).toBeGreaterThan(0)
+
+        timer.stop()
+        await wrap(run)
+        await wrap(vi.advanceTimersByTimeAsync(10_000))
+
+        expect(listeners.filter(isLive)).toHaveLength(0)
+      }),
+    )
   })
 })

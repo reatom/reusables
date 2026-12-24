@@ -118,7 +118,7 @@ addToCart.registerMCP()`,
       trace: [tools, callTool, addToCart, cart, answer],
       source: [
         { text: '{ signal: controller.signal },', target: tools },
-        { text: 'return target(input)', target: addToCart },
+        { text: ': target(input)', target: addToCart },
       ],
     }
   },

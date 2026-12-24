@@ -54,7 +54,7 @@ zoom.reset() // 100`,
     return {
       View,
       trace: [zoom, zoom.reset],
-      source: [{ text: 'target.set(initialValue)', target: zoom.reset }],
+      source: [{ text: '? () => initialValue', target: zoom.reset }],
     }
   },
 })

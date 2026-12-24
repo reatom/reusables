@@ -70,7 +70,7 @@ export default defineDemo({
       trace: [name, profile.handleSubmit, profile.submit, profile.submit.error],
       source: [
         {
-          text: 'if (requireDirty && !form.focus().dirty)',
+          text: 'if (requireDirty !== undefined && !form.focus().dirty)',
           target: profile.handleSubmit,
         },
       ],

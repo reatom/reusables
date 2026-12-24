@@ -187,4 +187,30 @@ describe('withRefetchOn', () => {
     expect(resource.error()).toEqual(new Error('offline'))
     off()
   })
+
+  test('a failed source does not stop the others or their unsubscribe', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { source, listeners } = reatomSignal()
+    const target = atom(0, 'target').extend(
+      withRefetchOn(
+        [
+          () => {
+            throw new Error('unavailable')
+          },
+          source,
+        ],
+        { refetch: () => {} },
+      ),
+    )
+
+    const unsubscribe = target.subscribe()
+    await wrap(Promise.resolve())
+    expect(listeners.size).toBe(1)
+    expect(consoleError).toHaveBeenCalledTimes(1)
+
+    unsubscribe()
+    await wrap(Promise.resolve())
+    expect(listeners.size).toBe(0)
+    consoleError.mockRestore()
+  })
 })

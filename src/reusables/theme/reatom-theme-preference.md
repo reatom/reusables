@@ -67,6 +67,7 @@ theme.set('light')
 
 - An invalid persisted value (e.g. a manually edited localStorage entry) coerces back to `'system'` via the snapshot guard — it never throws or applies a broken theme.
 - `'system'` follows the OS automatically because `resolved` reads the `(prefers-color-scheme: dark)` media query reactively; subscribe to `resolved` (directly or via an effect) so the media-query atom stays connected and the UI updates when the OS theme changes.
+- On a server `'system'` resolves to `'light'`, because the OS theme is not known there.
 - `resolved()` always returns a concrete `'light' | 'dark'` — there is no `'system'` to handle on the rendering side.
 
 ## See also

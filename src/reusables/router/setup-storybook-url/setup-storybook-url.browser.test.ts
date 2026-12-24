@@ -1,7 +1,7 @@
 import { atom, notify, urlAtom } from '@reatom/core'
 import { describe, test, beforeEach, expect, vi } from 'test'
 
-import { setupStorybookUrl } from './setup-storybook-url'
+import { catchStoryLinks, setupStorybookUrl } from './setup-storybook-url'
 
 beforeEach(() => {
   // Reset to a known URL
@@ -26,7 +26,7 @@ describe('setupStorybookUrl', () => {
     })
   })
 
-  test('restores original URL after urlAtom changes', () => {
+  test('keeps the address after urlAtom changes', () => {
     const originalHref = window.location.href
     const frame = setupStorybookUrl()
 
@@ -37,7 +37,7 @@ describe('setupStorybookUrl', () => {
       // The internal state should reflect the new URL
       expect(urlAtom().pathname).toBe('/new-page')
 
-      // But the browser URL should be restored to original
+      // But the browser URL should not change
       expect(window.location.href).toBe(originalHref)
     })
   })
@@ -85,19 +85,20 @@ describe('setupStorybookUrl', () => {
     })
   })
 
-  test('restores the frame URL once for each change, also after many stories', () => {
-    setupStorybookUrl()
-    const frame = setupStorybookUrl()
-    frame.run(notify)
-    const replaceState = vi.spyOn(window.history, 'replaceState')
+  test('never writes to the browser history', () => {
+    const push = vi.spyOn(window.history, 'pushState')
+    const replace = vi.spyOn(window.history, 'replaceState')
 
+    const frame = setupStorybookUrl('first')
     frame.run(() => {
-      urlAtom.go('/third')
+      urlAtom.go('/second')
       notify()
     })
 
-    expect(replaceState).toHaveBeenCalledTimes(1)
-    replaceState.mockRestore()
+    expect(push).not.toHaveBeenCalled()
+    expect(replace).not.toHaveBeenCalled()
+    push.mockRestore()
+    replace.mockRestore()
   })
 
   test('keeps an address inside a query parameter', () => {
@@ -108,21 +109,134 @@ describe('setupStorybookUrl', () => {
     )
   })
 
-  test('a removed story does not follow links', async () => {
+  test('a link changes only its own story', () => {
+    const push = vi.spyOn(window.history, 'pushState')
+    const addStory = (path: string) => {
+      const container = document.createElement('div')
+      container.innerHTML = '<a href="/next"><b>Next</b></a>'
+      document.body.append(container)
+      const frame = setupStorybookUrl(path, () => void urlAtom())
+      const stop = catchStoryLinks(frame, container)
+      return {
+        click: () => container.querySelector('b')!.click(),
+        path: () => frame.run(() => urlAtom().pathname),
+        remove: () => (stop(), container.remove()),
+      }
+    }
+    const [first, second] = [addStory('one'), addStory('two')]
+
+    first.click()
+
+    expect([first.path(), second.path()]).toEqual(['/next', '/two'])
+    expect(push).not.toHaveBeenCalled()
+    first.remove()
+    second.remove()
+    push.mockRestore()
+  })
+
+  test('a removed story does not follow links', () => {
     const link = document.createElement('a')
     link.href = '/users'
     link.addEventListener('click', (event) => event.preventDefault())
     document.body.append(link)
-    const path = () => frame.run(() => urlAtom().pathname)
-
     const frame = setupStorybookUrl('login')
-    link.click()
-    expect(path()).toBe('/users')
+    const stop = catchStoryLinks(frame, document.body)
 
-    frame.run(() => urlAtom.go('/login'))
-    frame.run(() => urlAtom.init.abort())
+    stop()
     link.click()
-    expect(path()).toBe('/login')
+
+    expect(frame.run(() => urlAtom().pathname)).toBe('/login')
     link.remove()
+  })
+
+  test('a link starts from the route, and a prevented click does nothing', () => {
+    const container = document.createElement('div')
+    const link = document.createElement('a')
+    container.append(link)
+    document.body.append(container)
+    const frame = setupStorybookUrl('users/42')
+    const stop = catchStoryLinks(frame, container)
+    const path = () => frame.run(() => urlAtom().pathname + urlAtom().search)
+
+    link.href = '?tab=edit'
+    link.click()
+    expect(path()).toBe('/users/42?tab=edit')
+
+    link.href = '/other'
+    link.addEventListener('click', (event) => event.preventDefault())
+    link.click()
+    expect(path()).toBe('/users/42?tab=edit')
+
+    stop()
+    container.remove()
+  })
+
+  test('a story inside a story follows only its own links', () => {
+    const [outer, inner] = [0, 1].map(() => document.createElement('div'))
+    outer!.append(inner!)
+    inner!.innerHTML = '<a href="next">Next</a>'
+    document.body.append(outer!)
+    const frames = [setupStorybookUrl('outer'), setupStorybookUrl('inner')]
+    const stops = [
+      catchStoryLinks(frames[0]!, outer!),
+      catchStoryLinks(frames[1]!, inner!),
+    ]
+
+    inner!.querySelector('a')!.click()
+
+    expect(frames.map((frame) => frame.run(() => urlAtom().pathname))).toEqual([
+      '/outer',
+      '/next',
+    ])
+
+    // One of two listeners of a container can go, and the other one works.
+    catchStoryLinks(frames[1]!, inner!)()
+    inner!.innerHTML = '<a href="/last">Last</a>'
+    inner!.querySelector('a')!.click()
+    expect(frames[1]!.run(() => urlAtom().pathname)).toBe('/last')
+    for (const stop of stops) stop()
+    outer!.remove()
+  })
+
+  test('leaves a wrong link, an SVG link and a foreign base alone', () => {
+    const container = document.createElement('div')
+    document.body.append(container)
+    const frame = setupStorybookUrl('users/42')
+    const stop = catchStoryLinks(frame, container)
+    const onError = vi.fn((event: Event) => event.preventDefault())
+    window.addEventListener('error', onError)
+    // The last listener: it sees the result and stops the real navigation.
+    const isCaught = (html: string) => {
+      container.innerHTML = html
+      let caught = false
+      const last = (event: Event) => {
+        caught = event.defaultPrevented
+        event.preventDefault()
+      }
+      window.addEventListener('click', last, { once: true })
+      container
+        .querySelector('a')!
+        .dispatchEvent(
+          new MouseEvent('click', { bubbles: true, cancelable: true }),
+        )
+      return caught
+    }
+
+    expect(isCaught('<a href="/users">x</a>')).toBe(true)
+    expect(isCaught('<a href="http://[">x</a>')).toBe(false)
+    expect(
+      isCaught('<svg><a target="_blank" href="/next"><text>x</text></a></svg>'),
+    ).toBe(false)
+    const base = document.createElement('base')
+    base.href = 'https://example.org/docs/'
+    document.head.append(base)
+    expect(isCaught('<a href="next">x</a>')).toBe(false)
+    base.remove()
+
+    expect(frame.run(() => urlAtom().pathname)).toBe('/users')
+    expect(onError).not.toHaveBeenCalled()
+    window.removeEventListener('error', onError)
+    stop()
+    container.remove()
   })
 })

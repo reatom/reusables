@@ -28,5 +28,14 @@ export const withReset =
     initialValue: AtomState<Target>,
   ): Ext<Target, ResetExt<AtomState<Target>>> =>
   (target) => ({
-    reset: action(() => target.set(initialValue), `${target.name}.reset`),
+    // `set` calls a function, so a state that is a function needs an updater.
+    reset: action(
+      () =>
+        target.set(
+          typeof initialValue === 'function'
+            ? () => initialValue
+            : initialValue,
+        ),
+      `${target.name}.reset`,
+    ),
   })

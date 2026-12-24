@@ -32,6 +32,8 @@ export function watch(node: HTMLProgressElement) {
 
 ### Notes
 
+Start with `null`. The loop starts at a change of the atom, so an element as the initial state does not start it.
+
 The loop follows the atom even without subscribers. Removing a node from the DOM alone does not clear the atom. A React callback ref can set it to `null` on detach. Without `requestAnimationFrame` the loop stays idle.
 
 If `step` throws, the loop stops. Set the atom to a different element or detach and reattach the same element to restart it.

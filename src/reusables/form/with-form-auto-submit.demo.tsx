@@ -92,7 +92,9 @@ const Profile = reatomFactoryComponent(() => {
     return {
       View,
       trace: [name, profile.submit, serverName, name.initState],
-      source: [{ text: 'form.submit().then(', target: profile.submit }],
+      source: [
+        { text: 'form.submit(...noParams).then(', target: profile.submit },
+      ],
       time: { with: [name, profile.submit], without: [submitEachChange] },
     }
   },

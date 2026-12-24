@@ -38,6 +38,9 @@ const unsub = dimensions.instance.subscribe((geometry) => {
 dimensions.set({ x: 2, y: 3, z: 4 })
 ```
 
+A read of `.instance()` without a subscriber creates an instance too, and nothing
+disposes it. Call `.instance.abort()` in that case.
+
 ### Composing instances
 
 Instances created with `withInstance` can be consumed by other [`reatomInstance`](./reatom-instance.md) calls, forming reactive dependency chains:

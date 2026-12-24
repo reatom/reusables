@@ -78,7 +78,7 @@ function Quantity() {
       View,
       trace: [quantity, total, clear],
       source: [
-        { text: '() => useAtom(target).slice(0, 2)', target: quantity },
+        { text: 'const [state, set] = useAtom(target)', target: quantity },
         { text: '() => useAction(target)', target: clear },
       ],
     }

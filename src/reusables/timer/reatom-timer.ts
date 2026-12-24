@@ -1,4 +1,5 @@
 import {
+  abortVar,
   MAX_SAFE_TIMEOUT,
   noop,
   sleep,
@@ -135,49 +136,56 @@ export const reatomTimer = (
     pausedFrom.set(0)
     pausedMs.set(0)
 
-    timerAtom.set(remains)
-
-    progressAtom.set(passed / delay)
+    setReading(start)
 
     paused.set(false)
 
+    // Without this the timer keeps its last reading when the caller is aborted.
+    const abortSubscription = abortVar.subscribe(() => {
+      if (version === _versionAtom() && timerAtom() > 0) stop()
+    })
+
     return wrap(
       (async () => {
-        while (true) {
-          if (paused()) {
-            // No `remains` recompute here, or the run could finish mid-pause; the change hook times the pause at press.
-            // A stop or a restart ends the wait too, so a run paused for good lets go the moment it is cut off.
-            await wrap(
-              take(() => paused() && version === _versionAtom(), 'resumed'),
-            )
+        try {
+          while (true) {
+            if (paused()) {
+              // No `remains` recompute here, or the run could finish mid-pause; the change hook times the pause at press.
+              // A stop or a restart ends the wait too, so a run paused for good lets go the moment it is cut off.
+              await wrap(
+                take(() => paused() && version === _versionAtom(), 'resumed'),
+              )
+              if (version !== _versionAtom()) return false
+              continue
+            }
+
+            remains = target() + pausedMs() - Date.now()
+            if (remains <= 0) {
+              dueAt.set(target() + pausedMs())
+              break
+            }
+
+            const interval = intervalAtom()
+            const tickDelay =
+              remains < interval
+                ? remains // reduce perf overload shift (when the sleep resolves after expected time)
+                : remains % interval || interval
+
+            await wrap(tick(tickDelay).catch(noop))
+
             if (version !== _versionAtom()) return false
-            continue
+            if (paused()) continue
+
+            setReading(Date.now())
           }
 
-          remains = target() + pausedMs() - Date.now()
-          if (remains <= 0) {
-            dueAt.set(target() + pausedMs())
-            break
-          }
-
-          const interval = intervalAtom()
-          const tickDelay =
-            remains < interval
-              ? remains // reduce perf overload shift (when the sleep resolves after expected time)
-              : remains % interval || interval
-
-          await wrap(tick(tickDelay).catch(noop))
-
+          // Not `.finally(wrap(…))`: on React Native a wrapped finally is skipped once the run's frame is superseded.
           if (version !== _versionAtom()) return false
-          if (paused()) continue
-
-          setReading(Date.now())
+          timerAtom.set(0)
+          return true
+        } finally {
+          abortSubscription.unsubscribe()
         }
-
-        // Not `.finally(wrap(…))`: on React Native a wrapped finally is skipped once the run's frame is superseded.
-        if (version !== _versionAtom()) return false
-        timerAtom.set(0)
-        return true
       })(),
     )
   }, `${name}.start`)
@@ -208,7 +216,11 @@ export const reatomTimer = (
     runDelay.set(next)
     setReading(pausedFrom() || Date.now())
     // A run without time left ends now, also from a pause.
-    if (timerAtom() === 0) paused.set(false)
+    if (timerAtom() === 0) {
+      // The run ended before the open pause, so `dueAt` must not count it.
+      pausedFrom.set(0)
+      paused.set(false)
+    }
     tick.abort(`${name}.retime`)
   }, `${name}.retime`)
 

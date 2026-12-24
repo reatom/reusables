@@ -1,9 +1,13 @@
 import type { AtomLike } from '@reatom/core'
 import {
+  abortVar,
+  action,
   atom,
   computed,
   context,
   MAX_SAFE_TIMEOUT,
+  noop,
+  withAbort,
   withChangeHook,
   wrap,
 } from '@reatom/core'
@@ -755,4 +759,78 @@ describe('reatomTimer retime', () => {
       expect(timer.paused()).toBe(false)
     },
   )
+
+  test('an abort of the caller ends the run and keeps a newer one', async () => {
+    const timer = reatomTimer('aborted')
+    const open = action(() => timer.start(5000), 'open').extend(withAbort())
+
+    open().catch(noop)
+    await wrap(vi.advanceTimersByTimeAsync(1200))
+    open.abort('left')
+    expect(timer()).toBe(0)
+
+    open().catch(noop)
+    void timer.start(3000)
+    open.abort('left')
+    expect(timer()).toBe(3000)
+    timer.stop()
+  })
+
+  test('an abort after the end keeps the progress', async () => {
+    const timer = reatomTimer('finished')
+    const open = action(() => timer.start(1000), 'open').extend(withAbort())
+
+    open().catch(noop)
+    await wrap(vi.advanceTimersByTimeAsync(1000))
+    open.abort('left')
+
+    expect(timer.progress()).toBe(1)
+  })
+
+  test('a retime to an end before the open pause is due at that end', async () => {
+    const timer = reatomTimer('retimed')
+    const startedAt = Date.now()
+    const run = timer.start(10_000)
+    await wrap(vi.advanceTimersByTimeAsync(4000))
+    timer.paused.setTrue()
+    await wrap(vi.advanceTimersByTimeAsync(10_000))
+
+    timer.retime(3000)
+    await wrap(vi.advanceTimersByTimeAsync(0))
+
+    expect(await wrap(run)).toBe(true)
+    expect(timer.dueAt() - startedAt).toBe(3000)
+    expect(timer.paused()).toBe(false)
+  })
+
+  test('progress has the same steps and digits from the start', () => {
+    const timer = reatomTimer({ name: 'steps', progressPrecision: 1 })
+    void timer.start(3000, 1000)
+    expect(timer.progress()).toBe(0.3)
+    timer.retime(3000)
+    expect(timer.progress()).toBe(0.3)
+    timer.stop()
+  })
+
+  test('a stopped run leaves no listener on its caller', async () => {
+    await wrap(
+      abortVar.createAndRun(async () => {
+        const { signal } = abortVar.get()!
+        const add = vi.spyOn(signal, 'addEventListener')
+        const isLive = ([, , options]: Parameters<
+          typeof signal.addEventListener
+        >) => !(options as AddEventListenerOptions).signal?.aborted
+        const timer = reatomTimer('stopped')
+        const run = timer.start(5000)
+        const listeners = add.mock.calls.slice()
+        expect(listeners.length).toBeGreaterThan(0)
+
+        timer.stop()
+        await wrap(run)
+        await wrap(vi.advanceTimersByTimeAsync(10_000))
+
+        expect(listeners.filter(isLive)).toHaveLength(0)
+      }),
+    )
+  })
 })

@@ -74,8 +74,8 @@ const requestSignal = (input: FetchInput) =>
  * Creates a browser-test probe for fetch requests that are aborted on cleanup.
  *
  * Call `install` before triggering the request and `restore` during test
- * cleanup. The probe watches matching `window.fetch` calls and their abort
- * signals without changing the wrapped fetch implementation.
+ * cleanup. The probe watches the first matching `window.fetch` call and its
+ * abort signal without changing the wrapped fetch implementation.
  */
 export const createFetchAbortProbe = (
   match: string | ((url: string) => boolean),
@@ -92,10 +92,15 @@ export const createFetchAbortProbe = (
     aborted = createDeferred()
   }
 
-  const watchSignal = (signal: FetchSignal) => {
+  const watchSignal = (signal: FetchSignal, stop: AbortSignal) => {
     if (!signal) return
     if (signal.aborted) aborted.resolve()
-    else signal.addEventListener('abort', aborted.resolve, { once: true })
+    else {
+      signal.addEventListener('abort', aborted.resolve, {
+        once: true,
+        signal: stop,
+      })
+    }
   }
 
   return {
@@ -105,16 +110,28 @@ export const createFetchAbortProbe = (
       reset()
 
       const originalFetch = window.fetch
-      window.fetch = ((input, init) => {
-        if (matches(requestUrl(input))) {
+      const installed = new AbortController()
+      const patchedFetch: typeof window.fetch = (input, init) => {
+        // Only the first match: another request must not pass the check for it.
+        if (
+          !installed.signal.aborted &&
+          !started.settled &&
+          matches(requestUrl(input))
+        ) {
           started.resolve()
-          watchSignal(init?.signal ?? requestSignal(input))
+          // `null` removes the signal of the request.
+          const signal =
+            init?.signal === undefined ? requestSignal(input) : init.signal
+          watchSignal(signal, installed.signal)
         }
         return originalFetch.call(window, input, init)
-      }) satisfies typeof window.fetch
+      }
+      window.fetch = patchedFetch
 
       restoreFetch = () => {
-        window.fetch = originalFetch
+        installed.abort()
+        // A later patch still calls this one, which now only passes on.
+        if (window.fetch === patchedFetch) window.fetch = originalFetch
         restoreFetch = () => undefined
       }
     },

@@ -6,7 +6,7 @@ Browser-test utility for asserting that Reatom route navigation aborts an in-fli
 
 ## `createFetchAbortProbe(match, label?)`
 
-Creates a probe that observes fetch requests whose URL matches a substring or predicate.
+Creates a probe that observes the first fetch request whose URL matches a substring or predicate.
 
 ### Parameters
 
@@ -23,7 +23,7 @@ Creates a probe that observes fetch requests whose URL matches a substring or pr
 | `restore`      | `() => void`          | Restores the wrapped fetch. Safe to call more than once.                                  |
 | `waitForStart` | `() => Promise<void>` | Resolves when a matching request starts.                                                  |
 | `waitForAbort` | `() => Promise<void>` | Resolves when the matching request signal aborts.                                         |
-| `aborted`      | `boolean`             | True if a matching request has aborted since the last install.                            |
+| `aborted`      | `boolean`             | True if the first matching request has aborted since the last install.                    |
 | `label`        | `string`              | The label used in assertion errors.                                                       |
 
 ### Example
@@ -90,6 +90,7 @@ Timeout errors include the probe label, making a failed route test easier to ide
 
 ### Notes
 
+- Only the first matching request after `install()` counts. Make `match` narrow when a page starts several requests.
 - This utility requires a browser environment because it patches `window.fetch`.
 - It observes the request signal only; it does not mock or delay the network request. Use MSW or a controlled slow endpoint to keep a loader in flight.
 - `install()` wraps whichever `window.fetch` implementation is present, so it works with a fetch mock installed before the probe.

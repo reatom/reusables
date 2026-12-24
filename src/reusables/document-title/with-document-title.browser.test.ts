@@ -1,4 +1,4 @@
-import { assert, atom, computed } from '@reatom/core'
+import { assert, atom, computed, context } from '@reatom/core'
 import { afterEach, describe, expect, notify, test } from 'test'
 
 import { withDocumentTitle } from './with-document-title'
@@ -65,5 +65,22 @@ describe('withDocumentTitle', () => {
     label.set('Profile')
     notify()
     expect(document.title).toBe('Settings | App')
+  })
+
+  test('ignores another context and a change after the last unsubscribe', () => {
+    const title = atom('Home', 'title').extend(withDocumentTitle())
+    const unsub = title.subscribe(() => {})
+    notify()
+
+    context.start(() => {
+      title.set('Other')
+      notify()
+    })
+    expect(document.title).toBe('Home')
+
+    unsub()
+    title.set('After')
+    notify()
+    expect(document.title).toBe('Home')
   })
 })

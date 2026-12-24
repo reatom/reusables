@@ -1,8 +1,6 @@
 # setupStorybookUrl
 
-Configures `urlAtom` for Storybook: disables History API sync and restores the original iframe URL after every state change. Routing state still works internally — components respond to URL changes, links generate correct paths — but the iframe URL stays fixed so Storybook remains happy.
-
-Returns a context frame suitable for passing to `reatomContext.Provider`, isolating each story's routing state.
+Gives each story its own `urlAtom`. Routes, loaders and links work inside the story, and the address of the Storybook iframe does not change.
 
 ## `setupStorybookUrl(initialPath?, beforeNavigate?)`
 
@@ -17,15 +15,26 @@ Call in a Storybook decorator to set up routing per story.
 
 ### Returns
 
-A context frame (`Frame`) to provide to React context.
+A context frame (`RootFrame`) for `reatomContext.Provider`. The call adds no listeners, so you can make a frame during a render, also in Strict Mode.
+
+## `catchStoryLinks(frame, container)`
+
+Makes the links inside `container` change the route of this story. Without it a click on a link leaves the story. Returns a function that removes the listener, so you can return it from an effect.
+
+A link with a modifier key, `target="_blank"`, `rel="external"`, `download` or another origin works as usual. So does a link inside an SVG, and a link whose click handler calls `preventDefault()`.
+
+The click must reach the document, as in an app with `urlAtom`. After `stopPropagation()` in a handler the link leaves the story.
 
 ### Example
 
 ```tsx
 // .storybook/preview.tsx
 import { reatomContext } from '@reatom/react'
-import { useEffect, useMemo, type PropsWithChildren } from 'react'
-import { setupStorybookUrl } from '#reatom/utility/setup-storybook-url'
+import { useEffect, useMemo, useRef, type PropsWithChildren } from 'react'
+import {
+  catchStoryLinks,
+  setupStorybookUrl,
+} from '#reatom/utility/setup-storybook-url'
 
 function ReatomDecorator({
   children,
@@ -41,10 +50,13 @@ function ReatomDecorator({
       }),
     [authenticated, initialPath],
   )
-  // A removed story must not listen to clicks and to the browser history.
-  useEffect(() => () => frame.run(() => urlAtom.init.abort()), [frame])
+  // Links in the story change the route of this story only.
+  const containerRef = useRef<HTMLDivElement>(null)
+  useEffect(() => catchStoryLinks(frame, containerRef.current!), [frame])
   return (
-    <reatomContext.Provider value={frame}>{children}</reatomContext.Provider>
+    <reatomContext.Provider value={frame}>
+      <div ref={containerRef}>{children}</div>
+    </reatomContext.Provider>
   )
 }
 
@@ -59,16 +71,11 @@ function ReatomDecorator({
 // )
 ```
 
-### How it works
+### Change for older copies
 
-1. Captures the current `window.location.href` (module-level)
-2. Creates an isolated context frame via `context.start()`
-3. Inside the frame:
-   - Replaces `urlAtom.sync` with `noop` to prevent History API calls
-   - Adds a change hook that restores the original URL via `history.replaceState` after every `urlAtom` update
-   - Runs `beforeNavigate` (if provided) — state set here is visible to route loaders on first evaluation, avoiding concurrent loader abort errors
-   - Navigates to `BASE_URL + initialPath` via `urlAtom.go()`
-4. Returns the frame for use with `reatomContext.Provider`
+Copies from before January 2027 listened to the clicks of the whole document. So
+one click changed all stories on a docs page. Now add `catchStoryLinks` to the
+decorator, and remove `urlAtom.init.abort()`.
 
 ### Reference
 

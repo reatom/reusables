@@ -3,30 +3,66 @@ import {
   type AtomLike,
   type EnumAtom,
   type Frame,
+  isAction,
+  isConnected,
+  isWritableAtom,
+  ReatomError,
   top,
   withChangeHook,
   withConnectHook,
   wrap,
 } from '@reatom/core'
-import type { Formatter } from '@tweakpane/core'
+import type { BindingApi, Formatter } from '@tweakpane/core'
 import type { BindingParams, ListParamsOptions } from 'tweakpane'
 
-import { type BladeRackApi, reatomDisposable } from './core'
+import {
+  type BladeRackApi,
+  isBladeUpdating,
+  reatomDisposable,
+  updateBlade,
+} from './core'
 
-const isEnumAtom = (target: Atom<unknown>): target is EnumAtom<string> =>
+const isEnumAtom = (target: AtomLike<unknown>): target is EnumAtom<string> =>
   'enum' in target && typeof target.enum === 'object' && target.enum !== null
 
-const toBindingObject = <T>(target: Atom<T>, frame: Frame) => ({
-  get value() {
-    return frame.run(target)
-  },
-  set value(v: T) {
-    frame.run(target.set, v)
-  },
-})
+const toBindingObject = <T>(
+  target: AtomLike<T>,
+  frame: Frame,
+  isRefreshing: () => boolean,
+) => {
+  // Tweakpane writes into an object value, so it gets a copy of the state.
+  let state: T
+  let copy: T
+  return {
+    get value() {
+      const current = frame.run(target)
+      if (typeof current !== 'object' || current === null) return current
+      if (state !== current) {
+        state = current
+        copy = { ...current }
+      }
+      return copy
+    },
+    set value(v: T) {
+      if (!isRefreshing() && isWritableAtom(target)) {
+        frame.run(target.set, v)
+      }
+    },
+  }
+}
+
+type BindingOptions<T> = Omit<BindingParams, 'options' | 'format'> & {
+  options?: ListParamsOptions<T>
+  format?: Formatter<T>
+}
+
+type Binding<Target> = (target: Target) => {
+  binding: AtomLike<BindingApi>
+}
 
 /**
- * Extends an atom with a two-way binding to a Tweakpane control.
+ * Extends an atom with a two-way binding to a Tweakpane control. A computed
+ * binds one way: use it with `readonly: true`.
  *
  * Automatically detects `atom.enum` property to create dropdown lists.
  *
@@ -43,15 +79,22 @@ const toBindingObject = <T>(target: Atom<T>, frame: Frame) => ({
  * @param bindingParams - Tweakpane binding configuration
  * @param parent - The parent blade rack (pane or folder)
  */
-export const withBinding =
-  <T>(
-    bindingParams: Omit<BindingParams, 'options' | 'format'> & {
-      options?: ListParamsOptions<T>
-      format?: Formatter<T>
-    },
-    parent: AtomLike<BladeRackApi>,
-  ) =>
-  (target: Atom<T>) => {
+export function withBinding<T>(
+  bindingParams: BindingOptions<T> & { readonly: true },
+  parent: AtomLike<BladeRackApi>,
+): Binding<AtomLike<T>>
+export function withBinding<T>(
+  bindingParams: BindingOptions<T>,
+  parent: AtomLike<BladeRackApi>,
+): Binding<Atom<T>>
+export function withBinding<T>(
+  bindingParams: BindingOptions<T>,
+  parent: AtomLike<BladeRackApi>,
+): Binding<AtomLike<T>> {
+  return (target) => {
+    // A read of an action would call it.
+    if (isAction(target)) throw new ReatomError('an atom expected')
+
     // Auto-detect enum atoms and generate options
     const params: BindingParams = isEnumAtom(target)
       ? { options: target.enum, ...bindingParams }
@@ -60,14 +103,25 @@ export const withBinding =
     const bindingAtom = reatomDisposable(() => {
       const parentApi = parent()
 
-      const bindingObject = toBindingObject(target, top().root.frame)
+      // `addBinding` can already use the object, before it returns the control.
+      let created: undefined | BindingApi
+      const bindingObject = toBindingObject(
+        target,
+        top().root.frame,
+        () => created !== undefined && isBladeUpdating(created),
+      )
       const bindingApi = parentApi.addBinding(bindingObject, 'value', params)
+      created = bindingApi
       bindingApi.on(
         'change',
         wrap(({ value }) => {
           // tweakpane mutates properties of binding object
           // so we need to create a new object in order to trigger reatom update
-          if (typeof value === 'object') {
+          if (
+            typeof value === 'object' &&
+            !isBladeUpdating(bindingApi) &&
+            isWritableAtom(target)
+          ) {
             target.set({ ...value })
           }
         }),
@@ -77,8 +131,14 @@ export const withBinding =
 
     target.extend(
       withConnectHook(() => bindingAtom.subscribe()),
-      withChangeHook(() => void bindingAtom().refresh()),
+      withChangeHook(() => {
+        // A read without a connection would create a pane that nothing disposes.
+        if (!isConnected(bindingAtom)) return
+        const bindingApi = bindingAtom()
+        updateBlade(bindingApi, () => bindingApi.refresh())
+      }),
     )
 
     return { binding: bindingAtom }
   }
+}

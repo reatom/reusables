@@ -7,8 +7,8 @@ Focuses the first field with a validation error after a failed submit.
 Creates a form extension that:
 
 - listens to `form.submit.onReject`
-- finds the first field with `field.validation().error`
-- calls `field.elementRef()?.focus()`
+- finds the first enabled field with an error for its current value and an element in `field.elementRef()`
+- calls `field.elementRef().focus()`
 
 ### Returns
 

@@ -1,6 +1,6 @@
 # setupHashUrl
 
-Switches `urlAtom` to hash-based routing (`#/path` instead of History API paths). All existing routing logic works unchanged — only the browser URL format changes.
+Switches `urlAtom` to hash-based routing (`#/path` instead of History API paths). Routes, `go()` and loaders work unchanged. Links need a hash, see below.
 
 ## `setupHashUrl()`
 
@@ -18,6 +18,15 @@ import { setupHashUrl } from '#reatom/utility/setup-hash-url'
 setupHashUrl()
 
 // Now urlAtom.go('/users/123') writes #/users/123 to the address bar
+```
+
+### Links
+
+`route.path()` returns a path without a hash, so a link to it leaves the page.
+Add the hash:
+
+```tsx
+<a href={pathToHash(userRoute.path({ userId: '123' }))}>User</a>
 ```
 
 ### Exported helpers

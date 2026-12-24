@@ -60,9 +60,11 @@ addGlobalExtension((target) => target.extend(withReact()))
 In the same file, add module augmentation for TypeScript:
 
 ```ts
+import type { AtomSetter } from '#reatom/extension/with-react'
+
 declare module '@reatom/core' {
   interface Atom<State, Params extends any[]> {
-    useReact: () => [State, (...params: Params) => void]
+    useReact: () => [State, AtomSetter<State, Params>]
   }
 
   interface Computed<State> {

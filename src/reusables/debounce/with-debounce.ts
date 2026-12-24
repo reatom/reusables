@@ -3,12 +3,14 @@ import {
   action,
   atom,
   computed,
+  isAbort,
   noop,
   sleep,
   withCallHook,
   withMiddleware,
   wrap,
   type Action,
+  type Atom,
   type AsyncExt,
   type Computed,
   type Ext,
@@ -73,10 +75,23 @@ export const withDebounce =
             // Each call is newer than the scheduled one, so it replaces it.
             const replaced = scheduled()
             scheduled.set(null)
-            const calls = next(...params)
-            const promise = lastCall.set(calls.at(-1)!.payload)
-            for (const resolve of replaced?.flushes ?? []) resolve(promise)
-            return calls
+            const settle = (promise: Promise<Payload>) => {
+              for (const resolve of replaced?.flushes ?? []) resolve(promise)
+            }
+            try {
+              const calls = next(...params)
+              const promise = calls.at(-1)!.payload
+              lastCall.set(promise)
+              settle(promise)
+              return calls
+            } catch (error) {
+              // The action failed before its promise: `flush` must fail too.
+              const failed = Promise.reject(error)
+              failed.catch(noop)
+              if (!isAbort(error)) lastCall.set(failed)
+              settle(failed)
+              throw error
+            }
           },
         'read',
       ),
@@ -87,7 +102,19 @@ export const withDebounce =
     const callIfDue = () => {
       const call = scheduled()
       if (call?.isDue && target.pending() === 0) {
-        void abortVar.spawn(() => target(...call.params))
+        void abortVar.spawn(() => {
+          try {
+            target(...call.params)
+          } catch (error) {
+            // Nobody can catch it here, so it ends like a rejected promise.
+            // `onReject` counts one pending call down, so count it up first.
+            if (!isAbort(error)) {
+              const pending = target.pending as Atom<number>
+              pending.set((count) => count + 1)
+              target.onReject(error, call.params)
+            }
+          }
+        })
       }
     }
     target.onSettle.extend(withCallHook(callIfDue))

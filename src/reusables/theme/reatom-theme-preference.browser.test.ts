@@ -1,5 +1,5 @@
 import { assert } from '@reatom/core'
-import { beforeEach, afterEach, describe, expect, test, vi } from 'test'
+import { beforeEach, afterEach, describe, expect, notify, test, vi } from 'test'
 
 import { reatomThemePreference } from './reatom-theme-preference'
 
@@ -131,5 +131,22 @@ describe('reatomThemePreference', () => {
     const theme = reatomThemePreference({ name: 'appTheme' })
 
     expect(theme.resolved.name).toBe('appTheme.resolved')
+  })
+
+  test('reads the OS theme again after a reconnect', () => {
+    const mql = stubMatchMedia(true)
+    const theme = reatomThemePreference()
+    const unsubscribe = theme.resolved.subscribe()
+    notify()
+    expect(theme.resolved()).toBe('dark')
+    unsubscribe()
+    notify()
+
+    mql.matches = false
+    const unsubscribeNext = theme.resolved.subscribe()
+    notify()
+
+    expect(theme.resolved()).toBe('light')
+    unsubscribeNext()
   })
 })

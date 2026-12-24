@@ -34,6 +34,10 @@ The atom itself reads the ms left, `0` when idle or finished. It carries:
 | `passed`   | `() => number`                                               | ms the run under way has gone, its pauses left out                                                                                                                 |
 | `dueAt`    | `() => number`                                               | When the last run that reached its end was due to end                                                                                                              |
 
+A run ends like after `stop()` when its caller is aborted, for example when the
+component that called `start` unmounts. The promise then rejects with an abort
+error.
+
 `start` throws when `delay` is shorter than one interval, or when `passed`
 is greater than `delay`.
 

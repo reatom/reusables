@@ -17,7 +17,8 @@ export const withFormScrollToError =
             if (
               !root.isConnected ||
               getRoot() !== root ||
-              form.submit.error() !== error
+              form.submit.error() !== error ||
+              form.submit.pending() > 0
             )
               return
             const targets = root.querySelectorAll<HTMLElement>(

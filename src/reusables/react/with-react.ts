@@ -1,5 +1,6 @@
 import {
   isAction,
+  isWritableAtom,
   type Action,
   type Atom,
   type AtomLike,
@@ -8,12 +9,27 @@ import {
 } from '@reatom/core'
 import { useAction, useAtom } from '@reatom/react'
 
+/**
+ * An atom whose `withParams` takes other values than the state gets no updater.
+ * A converter of the same type looks like a plain atom here: do not pass an
+ * updater to it, because the converter gets the function.
+ */
+export type AtomSetter<State, Params extends any[]> = [
+  Params,
+  [State],
+] extends [[State], Params]
+  ? {
+      (update: (state: State) => State): void
+      (...params: Params): void
+    }
+  : (...params: Params) => void
+
 export interface ReactAtomExt<Target extends AtomLike> {
   /** The state, and the setter of an atom. A computed has no setter. */
   useReact: () => [
     state: AtomState<Target>,
-    set: Target extends Atom<any, infer Params>
-      ? (...params: Params) => void
+    set: Target extends Atom<infer State, infer Params>
+      ? AtomSetter<State, Params>
       : undefined,
   ]
 }
@@ -40,6 +56,10 @@ export const withReact =
   (target) => {
     const useReact = isAction(target)
       ? () => useAction(target)
-      : () => useAtom(target).slice(0, 2)
+      : () => {
+          const [state, set] = useAtom(target)
+          // For a computed `useAtom` returns a function that throws.
+          return [state, isWritableAtom(target) ? set : undefined]
+        }
     return { useReact } as unknown as ReactExt<Target>
   }

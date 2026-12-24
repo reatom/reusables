@@ -63,10 +63,11 @@ const save = action(async () => {
 
 ### Notes
 
+- Use `@reatom/core` 1001.0.0 or later.
 - With a schema the field values are kept, not the output of the schema.
 - Items of a field array are saved like other fields. Which items the array has
   is not saved: in Reatom, adding or removing an item does not make a form
   dirty.
 - After a failed or replaced submit nobody knows what the server has. `dirty`
   then compares with the last save that succeeded.
-- `withFormAutoSubmit` does the same for its own submits. You can use both.
+- `withFormAutoSubmit` includes this extension. You can use both.

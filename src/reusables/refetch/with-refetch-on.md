@@ -4,7 +4,7 @@ Extension that refetches an async resource on external signals while it is conne
 
 ## `withRefetchOn(sources, options?)`
 
-Each source subscribes to one signal and calls `refetch` when it fires. Signals close together collapse into one refetch: every call restarts the wait with its own delay, and the latest one wins. On disconnect the extension unsubscribes every source and drops a refetch still waiting.
+Each source subscribes to one signal and calls `refetch` when it fires. Signals that come during a wait collapse into one refetch: every call restarts the wait with its own delay, and the latest one wins. On disconnect the extension unsubscribes every source and drops a refetch still waiting.
 
 ### Parameters
 
@@ -47,7 +47,7 @@ const todos = computed(async () => {
 
 ### Several signals, one refetch
 
-Give each source its own delay. When a reconnecting socket and a return to the tab fire together, the resource fetches once:
+Give each source a delay. When a reconnecting socket and a return to the tab fire together, the resource fetches once. A source without a delay starts its request at once, so a later signal makes a second one:
 
 ```ts
 const onTodosChanged: RefetchSource = (refetch) => {
@@ -56,6 +56,13 @@ const onTodosChanged: RefetchSource = (refetch) => {
   }
   socket.addEventListener('message', onMessage)
   return () => socket.removeEventListener('message', onMessage)
+}
+const onTabReturn: RefetchSource = (refetch) => {
+  const onChange = () => {
+    if (document.visibilityState === 'visible') refetch(300)
+  }
+  document.addEventListener('visibilitychange', onChange)
+  return () => document.removeEventListener('visibilitychange', onChange)
 }
 
 todos.extend(withRefetchOn([onTodosChanged, onTabReturn]))
@@ -78,6 +85,7 @@ todosVersion.extend(
 
 ### Notes
 
+- An error of one source goes to `console.error`, and the other sources still work.
 - Sources are subscribed only while the target is connected, so a resource nobody reads doesn't refetch.
 - A source may call `refetch` from any callback (a DOM event, a socket, a timer): the refetch runs in the frame the target connected in.
 - A failed refetch rejects like any other: the resource's `error()` shows it.

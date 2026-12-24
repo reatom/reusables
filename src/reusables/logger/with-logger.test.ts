@@ -111,4 +111,18 @@ describe('withLogger', () => {
 
     expect(logs[0].result).toBe(1)
   })
+
+  test('an error of the logger does not break the atom', () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const counter = atom(0, 'counter').extend(
+      withLogger(() => {
+        throw new Error('offline')
+      }),
+    )
+
+    expect(counter.set(1)).toBe(1)
+    expect(counter()).toBe(1)
+    expect(consoleSpy).toHaveBeenCalledTimes(1)
+    consoleSpy.mockRestore()
+  })
 })

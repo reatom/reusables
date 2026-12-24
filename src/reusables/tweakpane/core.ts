@@ -1,4 +1,4 @@
-import { type AtomLike, named } from '@reatom/core'
+import { type AtomLike, computed, named } from '@reatom/core'
 import type {
   BaseParams,
   Controller,
@@ -41,6 +41,26 @@ export const reatomDisposable = <T extends Disposable>(
     (disposable) => disposable.dispose(),
     name,
   )
+
+const updating = new WeakSet<object>()
+
+/** Whether the atom, and not the user, changes the control now. */
+export const isBladeUpdating = (bladeApi: object) => updating.has(bladeApi)
+
+/**
+ * Changes a control from its atom. Tweakpane reports this as a change of the
+ * user, and it must not go back to the atom.
+ */
+export const updateBlade = (bladeApi: object, update: () => void) => {
+  // An update inside another one must not end the outer one.
+  if (updating.has(bladeApi)) return update()
+  updating.add(bladeApi)
+  try {
+    update()
+  } finally {
+    updating.delete(bladeApi)
+  }
+}
 
 /** Pane configuration options. */
 export type PaneConfig = ConstructorParameters<typeof Pane>[0]
@@ -114,8 +134,9 @@ export const reatomPaneTab = (
     () => parent().addTab(normalizedParams),
     `${parent.name}.tabs`,
   ).extend((target) => ({
+    // Not disposable: the tab owns its pages and disposes them with itself.
     pages: normalizedParams.pages.map((_, i) =>
-      reatomDisposable(() => target().pages[i], `${target.name}.page.${i}`),
+      computed(() => target().pages[i]!, `${target.name}.page.${i}`),
     ),
   }))
 }

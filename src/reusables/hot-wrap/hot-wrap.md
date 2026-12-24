@@ -17,7 +17,7 @@ return wrap(target, frame)
 | Parameter | Type       | Description                         |
 | --------- | ---------- | ----------------------------------- |
 | `target`  | `AtomLike` | The action to subscribe and wrap    |
-| `frame`   | `Atom`     | Optional frame for the wrap context |
+| `frame`   | `Frame`    | Optional frame for the wrap context |
 
 ### Returns
 
@@ -35,6 +35,7 @@ import {
   type Action,
   type Ext,
   withConnectHook,
+  wrap,
 } from '@reatom/core'
 import { reatomFactoryComponent } from '@reatom/react'
 import { hotWrap } from '#reatom/utility/hot-wrap'
@@ -53,7 +54,11 @@ const connectResetSocket = (_url: string): ResetSocket => ({
 const withRemoteReset = <Target extends Action<[], unknown>>(): Ext<Target> =>
   withConnectHook((target) => {
     const socket = connectResetSocket('wss://example')
-    const off = socket.on('reset', () => target())
+    // The socket calls back outside of the context of the connection.
+    const off = socket.on(
+      'reset',
+      wrap(() => target()),
+    )
     return () => {
       off()
       socket.close()
@@ -103,3 +108,10 @@ under StrictMode it currently aborts the whole Reatom context on unmount.
 Under StrictMode, release from the factory body needs `@reatom/react` with
 [reatom/reatom#1324](https://github.com/reatom/reatom/pull/1324); in 1001.0.1
 and earlier the remount keeps the first init's subscription alive.
+
+The same release leaks when the `deps` of a factory change: the factory body runs
+again, and the previous one is not aborted. The same fix covers it. Until then,
+give the component a `key` instead of `deps`.
+
+In a server render React runs the factory body but never unmounts it. Call
+`hotWrap` only when `typeof window !== 'undefined'`.

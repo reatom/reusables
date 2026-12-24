@@ -23,12 +23,24 @@ A form-wide validation error appears in the alert. A request failure stays visib
 
 Core rejects a submit with the first schema issue. If a field issue comes first, the alert cannot show a later issue for the whole form. Put form-wide checks that need their own message in `validateBeforeSubmit`. They run after the fields pass validation.
 
+The extension compares messages. A form-wide issue with the same text as a field issue does not appear in the alert, so give it its own text.
+
 ### Server validation
 
 Pass a predicate when your application maps a server error to a field. It runs on rejection. Return `true` only if another part of the view explains the failure.
 
 ```ts
 withFormErrorDisplay((error) => error instanceof UsernameTakenError)
+```
+
+A field with a validator hides the server message after an edit. A field without a validator or a form schema keeps it, so clear it yourself:
+
+```ts
+username.extend(
+  withChangeHook(() => {
+    username.validation.clearErrors('submission')
+  }),
+)
 ```
 
 ## `visibleFieldError(field)`

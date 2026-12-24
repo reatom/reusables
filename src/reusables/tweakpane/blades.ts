@@ -2,14 +2,23 @@ import {
   type Action,
   type AtomLike,
   isAction,
+  isConnected,
   isWritableAtom,
+  peek,
+  withChangeHook,
   withConnectHook,
   wrap,
 } from '@reatom/core'
 import type { BladeApi } from '@tweakpane/core'
 import type { BaseBladeParams, ButtonParams } from 'tweakpane'
 
-import { type BladeRackApi, type Disposable, reatomDisposable } from './core'
+import {
+  type BladeRackApi,
+  type Disposable,
+  isBladeUpdating,
+  reatomDisposable,
+  updateBlade,
+} from './core'
 
 /**
  * Extends an action to be triggered by a Tweakpane button.
@@ -28,10 +37,17 @@ import { type BladeRackApi, type Disposable, reatomDisposable } from './core'
  */
 export const withButton =
   (params: ButtonParams, parent: AtomLike<BladeRackApi>) =>
-  <T extends Action>(target: T) => {
+  <Params extends any[], Payload>(
+    // Optional parameters are fine: a click gives no values.
+    target: Action<Params, Payload> & ([] extends Params ? unknown : never),
+  ) => {
     const buttonAtom = reatomDisposable(() => {
       const btnApi = parent().addButton(params)
-      btnApi.on('click', wrap(target))
+      // Without the event: the action has no parameters.
+      btnApi.on(
+        'click',
+        wrap(() => void (target as Action)()),
+      )
       return btnApi
     }, `${parent.name}.${target.name}.button`)
 
@@ -42,6 +58,10 @@ export const withButton =
 
 /**
  * Generic extension to add any Tweakpane blade.
+ *
+ * A blade with a `value`, such as a slider or a list, starts at the state of
+ * the atom and follows it. A `value` in `params` is used for the start
+ * instead.
  *
  * @example
  *   const pane = reatomPane({ name: 'main' })
@@ -58,10 +78,16 @@ export const withBlade =
     parent: AtomLike<BladeRackApi>,
   ) =>
   <T extends AtomLike<unknown> | Action<unknown[], unknown>>(target: T) => {
+    // `isWritableAtom` is true for an action too, and a read of it is a call.
+    const hasState = !isAction(target) && isWritableAtom(target)
+
     const bladeAtom = reatomDisposable(() => {
       const parentApi = parent()
+      const state = hasState ? peek(target) : undefined
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const bladeApi = parentApi.addBlade(params) as any
+      const bladeApi = parentApi.addBlade(
+        state == null ? params : { value: state, ...params },
+      ) as any
 
       if (isAction(target)) {
         bladeApi.on('click', wrap(target))
@@ -69,7 +95,9 @@ export const withBlade =
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         bladeApi.on(
           'change',
-          wrap((ev: any) => target.set(ev.value)),
+          wrap((ev: any) => {
+            if (!isBladeUpdating(bladeApi)) target.set(ev.value)
+          }),
         )
       }
 
@@ -77,6 +105,17 @@ export const withBlade =
     }, `${parent.name}.${target.name}.blade`)
 
     target.extend(withConnectHook(() => bladeAtom.subscribe()))
+    if (hasState) {
+      target.extend(
+        withChangeHook((state) => {
+          if (!isConnected(bladeAtom)) return
+          const bladeApi = bladeAtom() as unknown as { value: unknown }
+          if ('value' in bladeApi && bladeApi.value !== state) {
+            updateBlade(bladeApi, () => (bladeApi.value = state))
+          }
+        }),
+      )
+    }
 
     return { blade: bladeAtom }
   }

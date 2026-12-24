@@ -10,6 +10,7 @@ import {
   sleep,
   withAbort,
   withAsync,
+  withCallHook,
   wrap,
 } from '@reatom/core'
 import {
@@ -430,5 +431,57 @@ describe('withDebounce', () => {
     })
 
     expect(log).toEqual(['start one', 'end one'])
+  })
+
+  test('flush rejects when the action throws before its promise', async () => {
+    const save = action((text: string) => {
+      if (text === 'bad') throw new Error('bad')
+      return sleep(10).then(() => text)
+    }, 'save').extend(withAsync(), withDebounce(100))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+
+    void save('good')
+    save.schedule('bad')
+    const flushed = expect(save.flush()).rejects.toThrow('bad')
+    await wait(1000)
+    await wrap(flushed)
+
+    await wrap(expect(save.flush()).rejects.toThrow('bad'))
+    vi.restoreAllMocks()
+  })
+
+  test('error has a throw that comes before the promise', async () => {
+    const save = action((text: string) => {
+      if (!text) throw new Error('empty')
+      return Promise.resolve(text)
+    }, 'save').extend(withAsync(), withDebounce(100))
+
+    save.schedule('')
+    await wait(500)
+    expect(save.error()?.message).toBe('empty')
+
+    save.schedule('a')
+    await wait(500)
+    expect(save.error()).toBe(undefined)
+  })
+
+  test('a throw before the promise uses parseError and onReject', async () => {
+    const save = action((text: string) => {
+      if (!text) throw new Error('empty')
+      return Promise.resolve(text)
+    }, 'save').extend(
+      withAsync({ parseError: () => new Error('parsed') }),
+      withDebounce(100),
+    )
+    const rejected = vi.fn()
+    save.onReject.extend(withCallHook(({ params }) => rejected(params)))
+
+    save.schedule('')
+    await wait(500)
+
+    expect(save.error()?.message).toBe('parsed')
+    expect(save.pending()).toBe(0)
+    expect(rejected.mock.calls).toEqual([[['']]])
   })
 })

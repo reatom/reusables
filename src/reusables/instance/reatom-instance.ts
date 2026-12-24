@@ -10,7 +10,8 @@ import {
  * Wraps a computed that creates instances, managing their lifecycle
  * automatically.
  *
- * - On connect: creates the instance via the `create` function.
+ * - On connect, or at the first read: creates the instance via the `create`
+ *   function. A read without a subscriber has no disconnect: call `.abort()`.
  * - On recompute: disposes the previous instance when a new one is created.
  * - On disconnect: disposes the instance and resets the atom.
  *

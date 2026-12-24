@@ -28,6 +28,21 @@ describe('hashToUrl', () => {
 })
 
 describe('pathToHash', () => {
+  test('makes a link that stays in the application', async () => {
+    window.history.replaceState({}, '', '/#/')
+    setupHashUrl()
+    const link = document.createElement('a')
+    link.href = pathToHash('/users/123?tab=a')
+    document.body.append(link)
+
+    link.click()
+    await wrap(sleep(50))
+
+    expect(urlAtom().pathname).toBe('/users/123')
+    expect(urlAtom().search).toBe('?tab=a')
+    link.remove()
+  })
+
   test('prefixes path with #', () => {
     expect(pathToHash('/users/123')).toBe('#/users/123')
   })

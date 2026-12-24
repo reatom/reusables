@@ -4,8 +4,9 @@ import {
   addCallHook,
   atom,
   computed,
+  context,
   isAbort,
-  isCausedBy,
+  isDeepEqual,
   sleep,
   take,
   withMemo,
@@ -14,6 +15,8 @@ import {
   type FormAtom,
   type FormInitState,
 } from '@reatom/core'
+
+import { saveSentValues } from './with-form-saved-state'
 
 interface FormAutoSubmitOptions {
   debounceMs?: number
@@ -39,7 +42,13 @@ interface FormAutoSubmitExt {
  */
 export const withFormAutoSubmit =
   ({ debounceMs = 300 }: FormAutoSubmitOptions = {}) =>
-  <T extends FormInitState>(form: FormAtom<T, any, any>): FormAutoSubmitExt => {
+  <T extends FormInitState, Params extends any[]>(
+    // `submit` gets no parameters, so all of them must be optional.
+    form: FormAtom<T, any, any, Params> & ([] extends Params ? unknown : never),
+  ): FormAutoSubmitExt => {
+    const sent = saveSentValues(form)
+    const noParams = [] as unknown[] as Params
+
     const waitAutoSubmit: FormAutoSubmitExt['waitAutoSubmit'] = action(
       async () => {
         const changes = computed(
@@ -61,25 +70,53 @@ export const withFormAutoSubmit =
           }),
         )
 
-        // True while the server can have other values than the initial ones: after
-        // a failure, a submit by hand, or a change during a submit. Then a form
-        // that is not dirty must be sent too.
+        // True while the server can have other values than the form: during a
+        // submit, after a failure, or after a change during a submit. Then a
+        // form that is not dirty must be sent too.
         const unsure = atom(
           form.submit.pending() > 0,
           `${form.name}.waitAutoSubmit._unsure`,
         )
-        const resets = atom(0, `${form.name}.waitAutoSubmit._resets`)
-        abortVar.subscribe(
-          addCallHook(form.submit, () => {
-            if (!isCausedBy(waitAutoSubmit)) unsure.set(true)
-          }),
+        // A submit can send a newer version than the one at its start, because
+        // an async validation comes first. A submit by hand counts too.
+        const isSent = () => {
+          const last = sent()
+          const fields = form.fieldsList()
+          const same =
+            last?.fields.length === fields.length &&
+            last.fields.every(
+              ({ field, value }, index) =>
+                field === fields[index] && Object.is(field(), value),
+            ) &&
+            // An empty list or group has no fields.
+            isDeepEqual(form(), last.state)
+          if (same) handledVersion = version
+          return same
+        }
+        // A hook gets the calls of all contexts, and this loop belongs to one.
+        const frame = context()
+        const onCall = (target: Action<any[], any>, listener: () => void) =>
+          abortVar.subscribe(
+            addCallHook(target, () => {
+              if (context() === frame) listener()
+            }),
+          )
+        let submitted: unknown
+        onCall(form.submit, () => {
+          submitted = form()
+          unsure.set(true)
+        })
+        // After a reset there are no sent values, and nothing to send.
+        onCall(form.submit.onFulfill, () =>
+          unsure.set(!isSent() && sent() !== null),
         )
-        abortVar.subscribe(
-          addCallHook(form.reset, () => {
-            unsure.set(false)
-            resets.set((count) => count + 1)
-          }),
-        )
+        // The server can have the values also after a failure, so `unsure` stays.
+        onCall(form.submit.onReject, () => {
+          // The validation failed. The same values would fail again.
+          if (!sent() && form() === submitted) handledVersion = version
+          else isSent()
+        })
+        onCall(form.reset, () => unsure.set(false))
 
         try {
           while (true) {
@@ -100,38 +137,20 @@ export const withFormAutoSubmit =
             // A new submit would abort the one that runs.
             if (form.submit.pending() > 0) {
               await wrap(take(form.submit.pending))
+              // Let the result reach `unsure` before the next check.
+              await wrap(sleep())
               continue
             }
 
             handledVersion = version
-            const resetsBefore = resets()
-            unsure.set(true)
-            const sent = form.fieldsList().map((field) => ({
-              field,
-              value: field(),
-              init: field.initState(),
-            }))
-            const result = await wrap(
-              form.submit().then(
-                () => 'saved' as const,
-                (error) => (isAbort(error) ? 'aborted' : 'failed'),
-              ),
+            const isAborted = await wrap(
+              form.submit(...noParams).then(() => false, isAbort),
             )
-
-            if (result === 'saved' && resets() === resetsBefore) {
-              for (const { field, value, init } of sent) {
-                // A new initial value set during the submit wins.
-                if (Object.is(field.initState(), init)) {
-                  field.initState.set(value)
-                }
-              }
-              if (version === handledVersion) unsure.set(false)
-              // Let `changes` see the new initial values before the next check.
-              await wrap(sleep())
-            }
+            // Let `changes` see the new initial values before the next check.
+            await wrap(sleep())
 
             // A submit by hand replaced this one, and its result is not known here.
-            if (result === 'aborted' && form.submit.pending() > 0) {
+            if (isAborted && form.submit.pending() > 0) {
               handledVersion = 0
             }
           }

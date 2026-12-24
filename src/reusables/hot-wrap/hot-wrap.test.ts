@@ -51,4 +51,9 @@ describe('hotWrap', () => {
 
     expect(list()).toEqual([1, 2, 3])
   })
+
+  test('accepts only a target with a subscription', () => {
+    // @ts-expect-error A plain function has no `subscribe`.
+    expect(() => hotWrap(() => 42)).toThrow()
+  })
 })

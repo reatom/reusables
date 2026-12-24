@@ -58,7 +58,10 @@ export const withBreadcrumb =
     }, `${target.name}.breadcrumb`).extend(withMemo()),
   })
 
-/** The breadcrumbs of all matching routes, the shortest path first. */
+/**
+ * The breadcrumbs of all matching routes, the pattern with the fewest segments
+ * first.
+ */
 export const breadcrumbs = computed(() => {
   // `urlAtom.routes` is a plain object: a new URL makes this read new routes.
   urlAtom()

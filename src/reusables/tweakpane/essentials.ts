@@ -1,11 +1,25 @@
-import { type AtomLike } from '@reatom/core'
+import {
+  type Atom,
+  type AtomLike,
+  isConnected,
+  peek,
+  withChangeHook,
+  withConnectHook,
+  wrap,
+} from '@reatom/core'
 import type { BaseInputParams } from '@tweakpane/core'
+import { CubicBezier, type CubicBezierApi } from '@tweakpane/plugin-essentials'
 import type { FpsGraphBladeApi } from '@tweakpane/plugin-essentials/dist/types/fps-graph/api/fps-graph'
 import type { BaseBladeParams } from 'tweakpane'
 
 import { withBinding } from './bindings'
 import { withBlade } from './blades'
-import { type BladeRackApi, reatomDisposable } from './core'
+import {
+  type BladeRackApi,
+  isBladeUpdating,
+  reatomDisposable,
+  updateBlade,
+} from './core'
 
 /** Configuration for radio grid binding. */
 export type RadioGridParams<T> = {
@@ -52,16 +66,54 @@ export type CubicBezierParams = {
   label?: string
 } & BaseBladeParams
 
+/** The control points `x1, y1, x2, y2`, as in the CSS `cubic-bezier()`. */
+export type CubicBezierValue = [number, number, number, number]
+
 /**
- * Creates a cubic bezier curve editor.
+ * Edits a cubic bezier curve. The state of the atom is the control points.
+ *
+ * @example
+ *   const ease = atom<CubicBezierValue>([0.4, 0, 0.2, 1], 'ease').extend(
+ *     withCubicBezier({ label: 'Ease' }, pane),
+ *   )
  *
  * @param params - Editor configuration
  * @param parent - Parent blade rack
  */
-export const withCubicBezier = (
-  params: CubicBezierParams,
-  parent: AtomLike<BladeRackApi>,
-) => withBlade({ view: 'cubicbezier', ...params, value: [0, 0, 1, 1] }, parent)
+export const withCubicBezier =
+  (params: CubicBezierParams, parent: AtomLike<BladeRackApi>) =>
+  (target: Atom<CubicBezierValue>) => {
+    const bladeAtom = reatomDisposable(() => {
+      const bladeApi = parent().addBlade({
+        view: 'cubicbezier',
+        ...params,
+        value: peek(target),
+      }) as unknown as CubicBezierApi
+      bladeApi.on(
+        'change',
+        wrap(({ value }) => {
+          if (!isBladeUpdating(bladeApi)) target.set(value.toObject())
+        }),
+      )
+      return bladeApi
+    }, `${parent.name}.${target.name}.blade`)
+
+    target.extend(
+      withConnectHook(() => bladeAtom.subscribe()),
+      withChangeHook((state) => {
+        if (!isConnected(bladeAtom)) return
+        const bladeApi = bladeAtom()
+        const current = bladeApi.value.toObject()
+        if (state.some((value, index) => value !== current[index])) {
+          updateBlade(bladeApi, () => {
+            bladeApi.value = new CubicBezier(...state)
+          })
+        }
+      }),
+    )
+
+    return { blade: bladeAtom }
+  }
 
 /** Configuration for FPS graph blade. */
 export type FpsGraphParams = {

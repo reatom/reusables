@@ -90,8 +90,8 @@ export default defineDemo({
       trace: [pathname, address],
       source: [
         {
-          text: "window.history.replaceState({}, '', originalHref)",
-          target: address,
+          text: 'urlAtom.sync.set(() => noop)',
+          target: pathname,
         },
       ],
     }

@@ -41,6 +41,27 @@ export const films = {
     description:
       'A tea timer that counts ticks stops while the laptop sleeps for three minutes. reatomTimer reads the clock and shows the time that is left.',
   },
+  loading: {
+    title: 'reatomLoadingIndicator',
+    headline: 'reatomLoadingIndicator — no spinner flash on fast requests',
+    seconds: 18,
+    description:
+      'A mail app flashes a spinner each time a mail loads fast. reatomLoadingIndicator hides it for fast requests and shows one steady spinner for a slow one.',
+  },
+  agent: {
+    title: 'withMCP',
+    headline: 'withMCP — let a browser agent call your action',
+    seconds: 18,
+    description:
+      'A banner moves the page, and a browser agent clicks the wrong button and buys coffee. With withMCP the agent calls the action of the app and buys tea. WebMCP is a draft browser API.',
+  },
+  tweakpane: {
+    title: 'tweakpane',
+    headline: 'tweakpane — change an atom with a slider while the app runs',
+    seconds: 20,
+    description:
+      'A developer edits, saves and reloads a game to find the correct jump height. The tweakpane integration puts the atom on a slider and changes the jump live.',
+  },
 }
 
 export type Film = keyof typeof films

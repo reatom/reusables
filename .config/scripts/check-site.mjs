@@ -591,6 +591,9 @@ try {
     if (name === 'withFormScrollToError') await checkFilm('scroll', 20)
     if (name === 'withRefetchOn') await checkFilm('refetch', 20)
     if (name === 'reatomTimer') await checkFilm('timer', 20)
+    if (name === 'reatomLoadingIndicator') await checkFilm('loading', 18)
+    if (name === 'withMCP') await checkFilm('agent', 18)
+    if (name === 'tweakpane') await checkFilm('tweakpane', 20)
     await page.locator('#theme').focus()
     await page.keyboard.press('Space')
     assert.equal(await page.locator('html').getAttribute('data-scheme'), 'dark')
@@ -679,6 +682,9 @@ try {
     'scroll',
     'refetch',
     'timer',
+    'loading',
+    'agent',
+    'tweakpane',
   ]) {
     await staticPage.goto(base + 'embed/' + film + '/')
     const player = staticPage.locator('video[controls]:not([autoplay])')

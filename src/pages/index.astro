@@ -12,14 +12,11 @@ import { install } from '../lib/install'
 ---
 
 <BaseLayout>
-  <section class="intro">
-    <div>
-      <h1>Reusables</h1>
-      <p>
-        TypeScript utilities for <code>@reatom/core</code>. Copy them into your
-        project.
-      </p>
-    </div>
+  <div class="intro">
+    <p>
+      TypeScript utilities for <code>@reatom/core</code>. Copy them into your
+      project.
+    </p>
     <label class="search js">
       <Icon name="search" size={21} />
       <input
@@ -31,7 +28,7 @@ import { install } from '../lib/install'
       />
       <kbd>/</kbd>
     </label>
-  </section>
+  </div>
   <div class="catalog">
     <div class="tools">
       <h2 class="js">Categories</h2>
@@ -56,6 +53,7 @@ import { install } from '../lib/install'
       </div>
       <div class="submit">
         <SubmitLink />
+        <a href={import.meta.env.BASE_URL + 'about/#faq'}>FAQ</a>
       </div>
     </div>
     <div class="results">

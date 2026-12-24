@@ -146,6 +146,11 @@ try {
     )
   }
   await checkLoad()
+  assert.equal(await page.locator('nav h1').innerText(), 'Reatom Reusables')
+  assert.equal(
+    await page.getByRole('link', { name: 'Reatom Docs' }).getAttribute('href'),
+    'https://reatom.dev/',
+  )
   await checkSkipLink()
   await page.locator('.tools').waitFor({ state: 'visible' })
   const cards = page.locator('[data-reusable]')
@@ -203,7 +208,7 @@ try {
             return [box.top, box.height, label.height ? label.top : null]
           }),
         )
-        assert.equal(positions.length, 3)
+        assert.equal(positions.length, 4)
         const [top, height, labelTop] = positions[0]
         assert.ok(height >= 40)
         for (const [y, h, label] of positions) {
@@ -318,6 +323,18 @@ try {
   await page.locator('[data-filter=all]').click()
   await page.getByRole('button', { name: 'Grid view' }).click()
   assert.ok((await columns()) > 1)
+  await page.getByRole('link', { name: 'FAQ', exact: true }).click()
+  assert.equal(page.url(), base + 'about/#faq')
+  const faq = page.locator('#faq')
+  assert.equal(await faq.locator('details').count(), 5)
+  await faq
+    .getByText('Do I have to use jsrepo?', { exact: true })
+    .press('Enter')
+  assert.ok(
+    await faq
+      .getByRole('link', { name: 'manual setup instructions' })
+      .isVisible(),
+  )
   await page.getByRole('link', { name: 'Setup', exact: true }).click()
   assert.equal(page.url(), base + 'setup/')
   await checkLayout('Setup')

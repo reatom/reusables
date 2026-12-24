@@ -118,6 +118,7 @@ main {
   padding-bottom: 72px;
 }
 nav,
+.nav-links,
 nav a,
 .facts,
 .command,
@@ -134,11 +135,20 @@ nav {
   font-size: 15px;
   font-weight: 550;
 }
+.nav-links {
+  gap: inherit;
+}
 .brand {
   margin-right: auto;
   gap: 9px;
   font-size: 24px;
   font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.brand h1 {
+  font: inherit;
+}
+.wordmark {
   color: var(--accent);
 }
 .nav-link {
@@ -154,9 +164,6 @@ nav {
   position: absolute;
   inset: auto 0 5px;
   border-bottom: 2px solid currentColor;
-}
-.repo .code-icon {
-  display: none;
 }
 .nav-link,
 .trail a {
@@ -956,7 +963,7 @@ dl.demo-state {
     width: 76px;
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   nav {
     height: 62px;
     gap: 16px;
@@ -970,6 +977,29 @@ dl.demo-state {
     width: 30px;
     height: 30px;
   }
+}
+@media (max-width: 760px) {
+  nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0;
+    height: auto;
+    padding: 8px 0 4px;
+  }
+  .nav-links {
+    grid-column: 1/-1;
+    grid-row: 2;
+    justify-content: space-between;
+  }
+  .brand {
+    min-height: 40px;
+    font-size: clamp(17px, 5vw, 21px);
+  }
+  #theme::before {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
   .trail {
     padding: 10px 0;
   }
@@ -1027,26 +1057,9 @@ dl.demo-state {
   }
 }
 @media (max-width: 530px) {
-  nav {
-    gap: 12px;
-  }
-  .repo span,
-  .repo .external-icon,
-  .nav-link .terminal-icon {
-    display: none;
-  }
-  .repo .code-icon {
-    display: block;
-  }
-  .repo {
-    min-width: 40px;
-  }
   .tabs a,
   .api-link {
     font-size: 14px;
-  }
-  #theme::before {
-    left: -6px;
   }
   .demo-chain li {
     font-size: 12px;
@@ -1072,11 +1085,10 @@ dl.demo-state {
     --pad: 14px;
   }
   nav {
-    gap: 8px;
     font-size: 13px;
   }
-  #theme::before {
-    left: -4px;
+  .nav-link .terminal-icon {
+    display: none;
   }
   .demo-chain b {
     width: 54px;
@@ -1100,15 +1112,6 @@ dl.demo-state {
     padding-inline: 8px;
     gap: 4px;
     font-size: 13px;
-  }
-}
-@media (max-width: 359px) {
-  .brand {
-    min-width: 40px;
-    min-height: 40px;
-  }
-  .brand span {
-    display: none;
   }
 }
 @container (max-width: 540px) {

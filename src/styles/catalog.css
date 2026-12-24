@@ -2,17 +2,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 44px 0 38px;
+  padding: 32px 0;
   gap: 20px;
 }
-.intro h1 {
-  font-size: clamp(42px, 4.5vw, 58px);
-  letter-spacing: -0.023em;
-  font-weight: 600;
-  line-height: 1.04;
-}
 .intro p {
-  margin-top: 12px;
   font-size: 17px;
   color: var(--text);
 }
@@ -125,9 +118,24 @@ html:not(.has-js) .submit {
   color: var(--paper);
 }
 .submit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   border-top: 1px solid var(--hair);
   margin-top: 14px;
   padding: 8px 0 0 12px;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--accent);
+}
+.submit a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
+.submit a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .toolbar,
 .sorts,
@@ -330,7 +338,7 @@ html:not(.has-js) .submit {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (max-height: 570px) {
+@media (max-height: 620px) {
   .tools {
     position: static;
   }
@@ -344,6 +352,8 @@ html:not(.has-js) .submit {
     margin-bottom: 4px;
   }
   .submit {
+    flex-direction: row;
+    gap: 20px;
     border: 0;
     padding: 0;
     margin-top: 4px;
@@ -387,9 +397,6 @@ html:not(.has-js) .submit {
   .search input {
     height: 46px;
   }
-  .intro p {
-    margin-top: 8px;
-  }
   .toolbar {
     gap: 12px;
   }
@@ -407,9 +414,6 @@ html:not(.has-js) .submit {
   }
   .intro {
     padding: 24px 0 16px;
-  }
-  .intro h1 {
-    font-size: 42px;
   }
   .groups button {
     padding-inline: 8px;

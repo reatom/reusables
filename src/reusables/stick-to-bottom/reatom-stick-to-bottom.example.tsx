@@ -9,9 +9,9 @@ const log = reatomStickToBottom('log')
 export const BuildLog = reatomComponent(
   () => (
     <section>
-      <pre ref={log.ref} tabIndex={0} style={{ height: 300, overflow: 'auto' }}>
-        {lines().join('\n')}
-      </pre>
+      <div ref={log.ref} tabIndex={0} style={{ height: 300, overflow: 'auto' }}>
+        <pre>{lines().join('\n')}</pre>
+      </div>
       {!log.isFollowing() && (
         <button type="button" onClick={wrap(() => log.scrollToEnd())}>
           Jump to latest

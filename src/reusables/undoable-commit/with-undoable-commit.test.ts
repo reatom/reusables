@@ -161,6 +161,23 @@ describe('withUndoableCommit', () => {
     expect(requests).toEqual(['a', 'b'])
   })
 
+  test('commit skips a step that the action before it undid or sent', async () => {
+    const requests: string[] = []
+    const save = action(async (id: string) => {
+      requests.push(id)
+      if (id === 'a') {
+        save.undo(2)
+        save.commit(3)
+      }
+    }, 'save').extend(withAsync(), withUndoableCommit())
+
+    save.stage('a')
+    save.stage('b')
+    save.stage('c')
+    save.commit()
+    expect(requests).toEqual(['a', 'c'])
+  })
+
   test('Infinity waits for a commit', async () => {
     const { archive, requests } = reatomInbox({ delayMs: Infinity })
 

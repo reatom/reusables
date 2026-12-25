@@ -34,9 +34,9 @@ const log = reatomStickToBottom('log')
 export const BuildLog = reatomComponent(
   () => (
     <section>
-      <pre ref={log.ref} tabIndex={0} style={{ height: 300, overflow: 'auto' }}>
-        {lines().join('\n')}
-      </pre>
+      <div ref={log.ref} tabIndex={0} style={{ height: 300, overflow: 'auto' }}>
+        <pre>{lines().join('\n')}</pre>
+      </div>
       {!log.isFollowing() && (
         <button type="button" onClick={wrap(() => log.scrollToEnd())}>
           Jump to latest
@@ -52,10 +52,9 @@ The box needs a limited height and `overflow: auto`. `tabIndex={0}` lets the key
 
 ### What counts as a scroll by the user
 
-- Any move up stops it, also one pixel. The wheel, touch, the keyboard, the
+- A move up by more than one pixel stops it. The wheel, touch, the keyboard, the
   scrollbar and `scrollIntoView` all count.
-- Growth never stops it: new nodes, new text, a late image, a font or a smaller
-  box.
+- Growth never stops it: new nodes, new text, a late image or a smaller box.
 - Shorter content does not stop it. When all content fits in the box, it follows
   again.
 
@@ -63,6 +62,8 @@ The box needs a limited height and `overflow: auto`. `tabIndex={0}` lets the key
 
 - A new element starts at the end, also when the user had scrolled up in the
   last one.
+- Put text in an element inside the box, as the `<pre>` above. A font that loads
+  late changes the size of that element, but not of text directly in the box.
 - Use one instance for each box. Two elements would write to the same atom.
 - While the user reads older content, a change above it moves the text in a
   browser without scroll anchoring (`overflow-anchor`).

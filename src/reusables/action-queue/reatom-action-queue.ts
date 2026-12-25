@@ -6,6 +6,7 @@ import {
   computed,
   isAbort,
   named,
+  noop,
   ReatomAbortController,
   type Action,
   type Computed,
@@ -95,6 +96,8 @@ export const reatomActionQueue = (
     const controller = new ReatomAbortController(jobName)
 
     const start = () => {
+      const work = run
+      run = noop // An ended job must not keep the data of its function.
       status.set('running')
       // `spawn`: the job goes on when the page that added it is left.
       void abortVar.spawn(() => {
@@ -114,7 +117,7 @@ export const reatomActionQueue = (
         })
         // The async function turns a throw before the first `await` into a reject.
         abortVar
-          .run(controller, async () => run(controller.signal))
+          .run(controller, async () => work(controller.signal))
           .then(
             () => settle('complete'),
             (reason) => settle(isAbort(reason) ? 'aborted' : 'failed', reason),
@@ -131,6 +134,7 @@ export const reatomActionQueue = (
       abort: action(() => {
         if (status() !== 'pending' && status() !== 'running') return
         status.set('aborted')
+        run = noop
         controller.abort('abort')
       }, `${jobName}.abort`),
       toJSON: () => ({

@@ -43,12 +43,14 @@ const createProject = action(async () => {
     const response = await wrap(
       fetch('/api/projects', { method: 'POST', signal }),
     )
+    if (!response.ok) throw new Error(`Not created: ${response.status}`)
     projectId.set(await wrap(response.text()))
   })
   const invite = setup.add('Invite the team', async (signal) => {
-    await wrap(
+    const response = await wrap(
       fetch(`/api/projects/${projectId()}/invites`, { method: 'POST', signal }),
     )
+    if (!response.ok) throw new Error(`Not invited: ${response.status}`)
   })
 
   // `take` waits for the next change: the start of another step or the end.

@@ -160,7 +160,9 @@ export const withUndoableCommit =
 
     const commit = action((id?: number) => {
       for (const step of waiting())
-        if (id === undefined || step.id === id) send(step)
+        // `includes`: the action of a step can undo or commit the next ones.
+        if ((id === undefined || step.id === id) && waiting().includes(step))
+          send(step)
     }, `${name}.commit`)
 
     return { stage, undo, commit, staged, waiting }

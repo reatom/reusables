@@ -65,7 +65,7 @@ export const reatomStickToBottom = (
       readPosition()
     })
 
-    // Sizes: the box itself, late images, fonts, opened details.
+    // Sizes: the box itself, late images, opened details.
     const sizes = new ResizeObserver(onResize)
     sizes.observe(box)
     for (const child of box.children) sizes.observe(child)

@@ -67,8 +67,8 @@ the old item shows for a moment.
 - When the tab closes, a waiting step is lost. By default the browser asks the
   user first, as long as a step waits or its request runs. Browsers ask only
   after the user did something on the page, and phones often do not ask.
-- To save without a question, send the steps when the tab is hidden. Then a
-  switch to another tab ends the time for an undo:
+- To save without a question, set `warnOnClose: false` and send the steps when
+  the tab is hidden. Then a switch to another tab ends the time for an undo:
 
 ```ts
 import { onEvent } from '@reatom/core'

@@ -45,7 +45,10 @@ const uploads = reatomActionQueue('uploads')
 
 const upload = (file: File) =>
   uploads.add(file.name, async (signal) => {
-    await wrap(fetch('/api/files', { method: 'POST', body: file, signal }))
+    const response = await wrap(
+      fetch('/api/files', { method: 'POST', body: file, signal }),
+    )
+    if (!response.ok) throw new Error(`Not saved: ${response.status}`)
   })
 
 const Row = reatomComponent(

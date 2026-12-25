@@ -17,7 +17,7 @@ export default defineDemo({
   usage: `const chat = reatomStickToBottom('chat')
 
 <div ref={chat.ref} style={{ height: 110, overflow: 'auto' }}>
-  {answer()}
+  <p>{answer()}</p>
 </div>
 <button
   disabled={chat.isFollowing()}
@@ -52,7 +52,7 @@ export default defineDemo({
             padding: 10,
           }}
         >
-          {answer()}
+          <p>{answer()}</p>
         </div>
       ),
       'StickToBottomBox',

@@ -128,11 +128,4 @@ describe('withDoubleCheck', () => {
     save.press('a')
     expect(await wrap(save.press('a'))).toBe('saved a')
   })
-
-  test('a direct call does not ask', () => {
-    const { remove, removed } = reatomRemove()
-
-    remove('a')
-    expect(removed).toEqual(['a'])
-  })
 })

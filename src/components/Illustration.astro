@@ -19,12 +19,12 @@ const art: Record<string, [string, string[]]> = {
   withInstance: ['blocks', sky],
   withReset: ['reset', amber],
   withUndo: ['undo', violet],
-  withDoubleCheck: ['warning', lilac],
-  reatomActionQueue: ['stack', sky],
+  withDoubleCheck: ['confirm', lilac],
+  reatomActionQueue: ['conveyor', sky],
   reatomLoadingIndicator: ['loading', mint],
   withDebounce: ['pulse', lilac],
   withRefetchOn: ['reset', mint],
-  withUndoableCommit: ['undo', amber],
+  withUndoableCommit: ['outbox', amber],
   withFormAutoFocusOnError: ['focus', lilac],
   withFormAutoSubmit: ['send', sky],
   withFormErrorDisplay: ['alert', amber],
@@ -42,7 +42,7 @@ const art: Record<string, [string, string[]]> = {
   withResizeObserver: ['resize', mint],
   hotWrap: ['pulse', violet],
   reatomHtmlRef: ['ref', sky],
-  reatomStickToBottom: ['scroll', sky],
+  reatomStickToBottom: ['chat', violet],
   withReact: ['blocks', lilac],
   tweakpane: ['sliders', amber],
   withCommand: ['command', violet],
@@ -158,6 +158,62 @@ const symbols: Record<string, string> = {
         />
       ))}
       <path d="m14 26 14-11" stroke={paper} stroke-width="3" />
+    </g>
+  )}
+  {shape === 'outbox' && (
+    <g transform="rotate(-10 36 32)">
+      <rect x="7" y="15" width="52" height="36" rx="4" fill={edge} />
+      <rect x="7" y="11" width="52" height="36" rx="4" />
+      <path d="m9 45 21-17q3-2 6 0l21 17" fill="none" />
+      <path d="M8 13l22 18q3 2 6 0l22-18q-1-2-3-2H11q-2 0-3 2Z" fill={paper} />
+      <circle cx="51" cy="46" r="14" fill={edge} />
+      <circle cx="51" cy="46" r="11" fill={paper} />
+      <path d="M51 39v7l5 3" fill="none" />
+    </g>
+  )}
+  {shape === 'conveyor' && (
+    <g transform="rotate(-8 36 32)">
+      <rect x="5" y="37" width="62" height="15" rx="7.5" fill={edge} />
+      <rect x="5" y="36" width="62" height="13" rx="6.5" />
+      {[12, 24, 36, 48, 60].map((x) => (
+        <circle cx={x} cy="42.5" r="3" fill={paper} />
+      ))}
+      {[7, 25].map((x) => (
+        <g transform={`translate(${x} 0)`}>
+          <rect y="21" width="14" height="15" rx="2" />
+          <path d="M4 25h5" stroke={paper} />
+        </g>
+      ))}
+      <rect x="43" y="15" width="21" height="21" rx="3" fill={edge} />
+      <path d="M50 20l9 5.5-9 5.5Z" fill={paper} />
+      <path d="M53 10V5m-8 7-3-4m19 4 3-4" />
+    </g>
+  )}
+  {shape === 'confirm' && (
+    <g transform="rotate(9 36 32)">
+      <path d="M7 39v5a29 15 0 0 0 58 0v-5" fill={edge} />
+      <ellipse cx="36" cy="39" rx="29" ry="15" fill={paper} />
+      <path d="M14 24v12a22 13 0 0 0 44 0V24" fill={edge} />
+      <ellipse cx="36" cy="24" rx="22" ry="13" />
+      <path d="M30 21c0-6 13-6 13 0 0 4-7 3-7 5" fill="none" stroke-width="3" />
+      <circle cx="36" cy="31.5" r="1" fill={ink} />
+      <path d="M19 23q1-4 7-6" fill="none" stroke={paper} />
+      <path d="M36 6V2M23 9l-3-4m29 4 3-4" />
+    </g>
+  )}
+  {shape === 'chat' && (
+    <g transform="rotate(7 36 32)">
+      {[4, 0].map((y) => (
+        <path
+          transform={`translate(0 ${y})`}
+          d="M14 9h36q8 0 8 8v21q0 8-8 8H29L17 56V46h-3q-8 0-8-8V17q0-8 8-8Z"
+          fill={y ? edge : face}
+        />
+      ))}
+      <path d="M16 19h31m-31 8h19m-19 8h12" />
+      <circle cx="51" cy="42" r="15" fill={edge} />
+      <path d="M48 32h6v8h5l-8 8-8-8h5Z" fill={paper} />
+      <path d="M44 51h14" />
     </g>
   )}
   {shape === 'save' && (

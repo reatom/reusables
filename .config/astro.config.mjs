@@ -3,8 +3,7 @@ import { defineConfig } from 'astro/config'
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://reatom.github.io',
-  base: '/reusables/',
+  site: 'https://reusables.reatom.dev',
   devToolbar: { enabled: false },
   outDir: './.var/site',
   cacheDir: './.var/astro-cache',

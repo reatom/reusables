@@ -19,7 +19,7 @@ pnpm exec playwright install chromium
 pnpm dev
 ```
 
-The site runs at http://localhost:4321/reusables/. The root workspace includes
+The site runs at http://localhost:4321/. The root workspace includes
 the Remotion project, so one install and one lockfile cover both projects.
 
 ## Adding or changing a reusable
@@ -100,7 +100,7 @@ The registry is built from the `.meta.ts` files and is not in git. `pnpm dev`,
 - `public/*.json`, which is published with the site and which users install from
 
 To try an unpublished item in another project, run `pnpm dev` and use
-`http://localhost:4321/reusables` as the registry address.
+`http://localhost:4321` as the registry address.
 
 ## Dependency updates
 

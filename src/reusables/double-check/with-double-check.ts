@@ -63,12 +63,14 @@ export const withDoubleCheck =
         return target(...params)
       }
       question.set(params)
-      // `spawn`: the question must also end when the page that asked is left.
-      void abortVar.spawn(async () => {
-        await wrap(sleep(Math.min(timeoutMs, MAX_SAFE_TIMEOUT)))
-        // A newer question has its own params array and its own timeout.
-        if (question() === params) question.set(null)
-      })
+      if (timeoutMs !== Infinity) {
+        // `spawn`: the question must also end when the page that asked is left.
+        void abortVar.spawn(async () => {
+          await wrap(sleep(Math.min(timeoutMs, MAX_SAFE_TIMEOUT)))
+          // A newer question has its own params array and its own timeout.
+          if (question() === params) question.set(null)
+        })
+      }
       return undefined
     }, `${name}.press`)
 

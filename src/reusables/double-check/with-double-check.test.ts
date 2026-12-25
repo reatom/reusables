@@ -92,7 +92,7 @@ describe('withDoubleCheck', () => {
     const { remove } = reatomRemove({ timeoutMs: Infinity })
 
     remove.press('a')
-    await wait(60_000)
+    await wait(2 ** 31)
     expect(remove.asking()).toEqual(['a'])
   })
 

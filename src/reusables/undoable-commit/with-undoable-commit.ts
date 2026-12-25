@@ -139,10 +139,12 @@ export const withUndoableCommit =
       const id = lastId.set((last) => last + 1)
       const step = { id, params, isSent: false }
       steps.set((list) => [...list, step])
-      void abortVar.spawn(async () => {
-        await wrap(sleep(Math.min(delayMs, MAX_SAFE_TIMEOUT)))
-        commit(id)
-      })
+      if (delayMs !== Infinity) {
+        void abortVar.spawn(async () => {
+          await wrap(sleep(Math.min(delayMs, MAX_SAFE_TIMEOUT)))
+          commit(id)
+        })
+      }
       return step
     }, `${name}.stage`)
 

@@ -165,7 +165,7 @@ describe('withUndoableCommit', () => {
     const { archive, requests } = reatomInbox({ delayMs: Infinity })
 
     archive.stage('a')
-    await wait(60_000)
+    await wait(2 ** 31)
     expect(requests).toEqual([])
     archive.commit()
     expect(requests).toEqual(['a'])

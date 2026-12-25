@@ -8,9 +8,9 @@ import { chromium } from 'playwright'
 const port = Number(process.env.SITE_PORT ?? 4322)
 const origin = `http://127.0.0.1:${port}`
 const registryUrl = (
-  process.env.PUBLIC_REGISTRY_URL || 'https://reatom.github.io/reusables'
+  process.env.PUBLIC_REGISTRY_URL || 'https://reusables.reatom.dev'
 ).replace(/\/+$/, '')
-const base = `${origin}/reusables/`
+const base = `${origin}/`
 const server = spawn(
   process.execPath,
   [
@@ -351,10 +351,10 @@ try {
   await page.keyboard.press('/')
   assert.ok(await search.evaluate((el) => el.matches(':focus-visible')))
   await search.press('Enter')
-  assert.equal(new URL(page.url()).pathname, '/reusables/')
+  assert.equal(new URL(page.url()).pathname, '/')
   await search.fill('with')
   await search.press('Enter')
-  assert.equal(new URL(page.url()).pathname, '/reusables/')
+  assert.equal(new URL(page.url()).pathname, '/')
   await search.fill('previous value')
   assert.equal(await page.locator('[data-reusable]:visible').count(), 1)
   assert.equal(
@@ -362,7 +362,7 @@ try {
     'withHistory',
   )
   await search.dispatchEvent('keydown', { key: 'Enter', isComposing: true })
-  assert.equal(new URL(page.url()).pathname, '/reusables/')
+  assert.equal(new URL(page.url()).pathname, '/')
   await search.press('Enter')
   await page.waitForURL(base + 'withHistory/')
   await page.goBack()

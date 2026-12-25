@@ -169,4 +169,4 @@ console.log(`Made ${path.relative(root, dir)}/:
 ${Object.keys(files)
   .map((name) => `  ${name}`)
   .join('\n')}
-Then: pnpm dev, and open http://localhost:4321/reusables/${name}/`)
+Then: pnpm dev, and open http://localhost:4321/${name}/`)

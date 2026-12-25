@@ -6,7 +6,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-const homepage = 'https://reatom.github.io/reusables'
+const homepage = 'https://reusables.reatom.dev'
 const items = await loadRegistryItems(path.join(rootDir, 'src', 'reusables'))
 
 export default defineConfig({

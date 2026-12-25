@@ -229,7 +229,7 @@ const InstallationScene: React.FC = () => {
       >
         <MacTerminalWindow title="Terminal — bash">
           <TerminalWithOutput
-            command="npx jsrepo init https://reatom.github.io/reusables"
+            command="npx jsrepo init https://reusables.reatom.dev"
             output={output}
             commandDuration={40}
             outputDelay={8}

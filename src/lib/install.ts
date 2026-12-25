@@ -1,5 +1,5 @@
 export const registryUrl = (
-  process.env.PUBLIC_REGISTRY_URL || 'https://reatom.github.io/reusables'
+  process.env.PUBLIC_REGISTRY_URL || 'https://reusables.reatom.dev'
 ).replace(/\/+$/, '')
 
 export const install = (name: string) => `npx jsrepo add ${registryUrl}/${name}`

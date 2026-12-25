@@ -174,6 +174,11 @@ test('a new element starts at the end, a detached one is left alone', async () =
   box.append(line())
   await settle()
   expect(box.scrollTop).toBe(0)
+  box.scrollTop = 200
+  await settle()
+  box.scrollTop = 100
+  await settle()
+  expect(isFollowing()).toBe(true)
   ref(box)
   await settle()
   expect(box.scrollTop).toBe(340)

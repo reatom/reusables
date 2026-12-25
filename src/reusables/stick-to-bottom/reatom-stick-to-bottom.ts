@@ -1,10 +1,12 @@
 import {
+  abortVar,
   action,
   atom,
   bind,
   computed,
-  context,
   named,
+  onEvent,
+  ReatomAbortController,
   withChangeHook,
 } from '@reatom/core'
 
@@ -35,14 +37,14 @@ export const reatomStickToBottom = (
     typeof options === 'string' ? { name: options } : options
 
   const following = atom(true, `${name}._following`)
-  const attached = atom<AbortController | null>(null, `${name}._attached`)
+  const attached = atom<null | ReatomAbortController>(null, `${name}._attached`)
 
   const toEnd = (box: HTMLElement) => {
     // `instant`: `scroll-behavior: smooth` would lag behind the content.
     box.scrollTo({ top: box.scrollHeight, behavior: 'instant' })
   }
 
-  const attach = (box: HTMLElement, signal: AbortSignal) => {
+  const attach = (box: HTMLElement) => {
     let lastTop = 0
 
     const readPosition = () => {
@@ -56,13 +58,12 @@ export const reatomStickToBottom = (
       lastTop = top
     }
 
-    const onScroll = bind(readPosition, context())
     const onResize = bind(() => {
       // A hidden box has no size and no position.
       if (box.clientHeight === 0) return
       if (following()) toEnd(box)
       readPosition()
-    }, context())
+    })
 
     // Sizes: the box itself, late images, fonts, opened details.
     const sizes = new ResizeObserver(onResize)
@@ -83,8 +84,8 @@ export const reatomStickToBottom = (
     })
     nodes.observe(box, { childList: true, characterData: true, subtree: true })
 
-    box.addEventListener('scroll', onScroll, { passive: true, signal })
-    signal.addEventListener('abort', () => {
+    onEvent(box, 'scroll', readPosition, { passive: true })
+    abortVar.subscribe(() => {
       sizes.disconnect()
       nodes.disconnect()
     })
@@ -93,11 +94,11 @@ export const reatomStickToBottom = (
 
   const element = reatomHtmlRef(name).extend(
     withChangeHook((box) => {
-      attached()?.abort()
-      const controller = box && new AbortController()
+      attached()?.abort('detach')
+      const controller = box && new ReatomAbortController(name)
       attached.set(controller)
       following.set(true)
-      if (controller) attach(box, controller.signal)
+      if (controller) abortVar.run(controller, () => attach(box))
     }),
   )
 

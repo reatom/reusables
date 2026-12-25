@@ -1,4 +1,4 @@
-import { action, noop, sleep, withAsync, wrap } from '@reatom/core'
+import { abortVar, action, noop, sleep, withAsync, wrap } from '@reatom/core'
 import { describe, expect, test } from 'test'
 
 import {
@@ -55,6 +55,24 @@ describe('withUndoableCommit on tab close', () => {
     expect(asksOnClose()).toBe(true)
     save.undo()
     await tick()
+  })
+
+  test('asks also when the page that staged the step is left', async () => {
+    const { save } = reatomSave()
+    const page = action(() => {
+      const controller = abortVar.set()
+      save.stage('a')
+      return controller
+    }, 'page')
+
+    const controller = page()
+    await tick()
+    controller.abort('left')
+    await tick()
+    expect(asksOnClose()).toBe(true)
+    save.undo()
+    await tick()
+    expect(asksOnClose()).toBe(false)
   })
 
   test('warnOnClose: false does not ask', async () => {

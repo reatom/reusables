@@ -6,6 +6,8 @@ import {
   computed,
   isAbort,
   MAX_SAFE_TIMEOUT,
+  onEvent,
+  ReatomAbortController,
   sleep,
   withChangeHook,
   wrap,
@@ -79,7 +81,7 @@ export const withUndoableCommit =
   (target) => {
     const { name } = target
     const lastId = atom(0, `${name}._lastStepId`)
-    const closeWarning = atom<null | AbortController>(
+    const closeWarning = atom<null | ReatomAbortController>(
       null,
       `${name}._closeWarning`,
     )
@@ -92,12 +94,14 @@ export const withUndoableCommit =
         withChangeHook(({ length }) => {
           const warning = closeWarning()
           if (length === 0) {
-            warning?.abort()
+            warning?.abort('saved')
             closeWarning.set(null)
           } else if (!warning && typeof document !== 'undefined') {
-            const { signal } = closeWarning.set(new AbortController())!
-            const warn = (event: Event) => event.preventDefault()
-            window.addEventListener('beforeunload', warn, { signal })
+            const controller = new ReatomAbortController(`${name}.warn`)
+            closeWarning.set(controller)
+            abortVar.run(controller, () => {
+              onEvent(window, 'beforeunload', (event) => event.preventDefault())
+            })
           }
         }),
       )

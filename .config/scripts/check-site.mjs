@@ -594,6 +594,9 @@ try {
     if (name === 'reatomLoadingIndicator') await checkFilm('loading', 18)
     if (name === 'withMCP') await checkFilm('agent', 18)
     if (name === 'tweakpane') await checkFilm('tweakpane', 20)
+    if (name === 'reatomClipboard') await checkFilm('copy', 20)
+    if (name === 'withFormErrorDisplay') await checkFilm('errors', 20.5)
+    if (name === 'withFormAutoSubmit') await checkFilm('autosave', 20)
     await page.locator('#theme').focus()
     await page.keyboard.press('Space')
     assert.equal(await page.locator('html').getAttribute('data-scheme'), 'dark')
@@ -685,6 +688,9 @@ try {
     'loading',
     'agent',
     'tweakpane',
+    'copy',
+    'errors',
+    'autosave',
   ]) {
     await staticPage.goto(base + 'embed/' + film + '/')
     const player = staticPage.locator('video[controls]:not([autoplay])')

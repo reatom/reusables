@@ -62,6 +62,27 @@ export const films = {
     description:
       'A developer edits, saves and reloads a game to find the correct jump height. The tweakpane integration puts the atom on a slider and changes the jump live.',
   },
+  copy: {
+    title: 'reatomClipboard',
+    headline: 'reatomClipboard — show when the browser refuses a copy',
+    seconds: 20,
+    description:
+      'A button says "Copied", but the browser refused the copy, and a friend gets an old private note. With reatomClipboard the button says "Not copied", so the user copies the address by hand.',
+  },
+  errors: {
+    title: 'withFormErrorDisplay',
+    headline: 'withFormErrorDisplay — show each form error in one place',
+    seconds: 20.5,
+    description:
+      'A booking form shows the same error two times and keeps it after the name is typed. withFormErrorDisplay keeps the error at its field and leaves the alert for a lost connection.',
+  },
+  autosave: {
+    title: 'withFormAutoSubmit',
+    headline: 'withFormAutoSubmit — save a form without a Save button',
+    seconds: 20,
+    description:
+      'A passenger types "No nuts", closes the page without Save and gets a meal with nuts. withFormAutoSubmit sends the note half a second after the typing stops.',
+  },
 }
 
 export type Film = keyof typeof films

@@ -3,6 +3,8 @@
 Key frames for films about `reatomActionQueue` (`queue`), `withUndoableCommit`
 (`send`), `withDoubleCheck` (`confirm`) and `reatomStickToBottom` (`follow`).
 
+The `send` film changed later: it shows a mail app, not a chat.
+
 [frames.mjs](frames.mjs) draws them with the colors, fonts and sizes of
 [ui.rs](../src/ui.rs). It needs a checkout of `main` with its packages installed:
 

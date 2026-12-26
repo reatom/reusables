@@ -31,41 +31,37 @@ const button = (host: Element, text: string) =>
   [...host.querySelectorAll('button')].find((b) => b.textContent === text)!
 
 // ---- 1. send ----
-test('send: fault, the team reads the message before the delete', async () => {
-  const phone: string[] = []
-  const seen: string[] = []
-  const post = async (text: string) => {
+test('send: fault, an undo after the request cannot take the mail back', async () => {
+  const inbox: string[] = []
+  const postMail = async (text: string, to: string) => {
     await sleep(50)
-    phone.push(text)
-    seen.push(text)
+    inbox.push(`${to}: ${text}`)
   }
-  const remove = async () => {
-    await sleep(50)
-    phone.pop()
-  }
-  await post('Love you')
+  const request = new AbortController()
+  await postMail('Love you', 'Team')
   await sleep(500)
-  await remove()
-  expect(phone).toEqual([])
-  expect(seen).toEqual(['Love you'])
+  request.abort()
+  expect(inbox).toEqual(['Team: Love you'])
 })
 test('send: fix, undo and no request', async () => {
-  const seen: string[] = []
-  const postMessage = async (text: string, to: string) => {
-    seen.push(`${to}: ${text}`)
+  const inbox: string[] = []
+  const postMail = async (text: string, to: string) => {
+    inbox.push(`${to}: ${text}`)
   }
   await context.start(async () => {
-    const send = action(postMessage, 'send')
-      .extend(withAsync(), withUndoableCommit({ delayMs: 1000 }))
+    const send = action(postMail, 'send')
+      .extend(withAsync(), withUndoableCommit({ delayMs: 3000 }))
     send.stage('Love you', 'Team')
     expect(send.waiting().length).toBe(1)
-    await wrap(sleep(400))
+    await wrap(sleep(1750))
     send.undo()
-    await wrap(sleep(900))
-    expect(seen).toEqual([])
+    await wrap(sleep(2000))
+    expect(inbox).toEqual([])
     send.stage('Love you', 'Mia')
-    await wrap(sleep(1200))
-    expect(seen).toEqual(['Mia: Love you'])
+    await wrap(sleep(2800))
+    expect(inbox).toEqual([])
+    await wrap(sleep(400))
+    expect(inbox).toEqual(['Mia: Love you'])
   })
 })
 

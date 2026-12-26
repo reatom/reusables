@@ -12,6 +12,8 @@ plan, change or publish a film.
   tests, logs or types help in the code, so they make weak films.
 - Use a fault from daily life: a dead Pay button, two cartons of milk, a tea
   timer. It needs no explanation.
+- Show the item in an app that has this behavior in real life. The first `send` film
+  had an undo in a chat. It was rejected, because undo send is a habit of mail apps.
 - Do not write slogans. A caption says what happens. Do not use the name of a
   private app.
 

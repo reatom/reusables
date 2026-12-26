@@ -203,7 +203,7 @@ pub mod queue {
     pub const END: f32 = 15.;
 }
 pub mod send {
-    pub const LENGTH: f32 = 22.5;
+    pub const LENGTH: f32 = 23.;
     pub const TYPING: f32 = 0.5;
     pub const SEND: f32 = 1.75;
     pub const UNDO: f32 = 3.75;
@@ -212,7 +212,7 @@ pub mod send {
     pub const CALL: f32 = 7.75;
     pub const SEND_2: f32 = 9.;
     pub const UNDO_2: f32 = 10.75;
-    /// Change the chat from the team to Mia.
+    /// Change the address from the team to Mia.
     pub const SWITCH: f32 = 11.75;
     pub const SEND_3: f32 = 12.75;
     /// The same time as `delayMs` in the code.
@@ -220,7 +220,7 @@ pub mod send {
     pub const SENT: f32 = SEND_3 + DELAY;
     /// Seconds from a request to the first phone.
     pub const FLIGHT: f32 = 0.5;
-    pub const END: f32 = 17.;
+    pub const END: f32 = 17.5;
 }
 pub mod confirm {
     pub const LENGTH: f32 = 24.;
@@ -471,7 +471,7 @@ pub fn hits(film: &str) -> Vec<(f32, Hit)> {
                 (SEND + FLIGHT + 0.25, Wrong),
                 (UNDO + 0.25, Dud),
                 (UNDO_2 + 0.1, Fixed),
-                (SENT + FLIGHT, Fixed),
+                (SENT + FLIGHT + 0.25, Fixed),
             ]);
         }
         "confirm" => {

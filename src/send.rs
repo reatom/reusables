@@ -1,4 +1,4 @@
-//! A message goes to the wrong chat. An undo after the request is too late.
+//! A mail goes to the wrong address. An undo after the request is too late.
 use super::*;
 use cues::send::*;
 use ui::*;
@@ -22,8 +22,14 @@ fn heart<'a>(x: f32, y: f32, size: f32, color: &'static str) -> Svgr<'a> {
 fn place(i: usize) -> f32 {
     850. + if i == 4 { 640. } else { 150. * i as f32 }
 }
-/// A person with a phone. `got` and `gone` go from 0 to 1.
-fn person<'a>(i: usize, got: f32, gone: f32) -> Svgr<'a> {
+/// A mail with a heart on it.
+fn envelope<'a>(x: f32, y: f32, size: f32, color: &'static str) -> Svgr<'a> {
+    svgr!(<g transform={format!("translate({x} {y}) scale({size})")}>
+        <rect x="-42" y="-30" width="84" height="60" rx="9" fill={color} stroke="#ffffff" stroke-width="4"/>
+        <path d="M-38 -25L0 6L38 -25" fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>{heart(0., 10., 0.9, "#ffffff")}</g>)
+}
+/// A person with a phone. `got` goes from 0 to 1.
+fn person<'a>(i: usize, got: f32) -> Svgr<'a> {
     let (name, skin, hair) = PEOPLE[i];
     let friend = i == 4;
     let mood = match (got > 0.3, friend) {
@@ -35,49 +41,87 @@ fn person<'a>(i: usize, got: f32, gone: f32) -> Svgr<'a> {
     svgr!(<g transform={Transform::translate(place(i), 30.)}>
         <g transform={Transform::translate(65., 60. + jump)}>{face(skin, hair, mood)}</g>
         <rect x="5" y="128" width="120" height="216" rx="20" fill={NIGHT}/><rect x="13" y="140" width="104" height="192" rx="12" fill="#ffffff"/>
-        {fade(gone, svgr!(<rect x="22" y="152" width="84" height="60" rx="16" fill="none" stroke="#b9bbd6" stroke-width="3" stroke-dasharray="8 7"/>))}
-        {fade(got.min(1.) * (1. - gone), zoom(64., 182., 0.6 + 0.4 * got, svgr!(<g>
-            <rect x="22" y="152" width="84" height="60" rx="16" fill={if friend { GREEN } else { RED }}/>{heart(64., 186., 1.35, "#ffffff")}</g>)))}
+        {fade(got, envelope(65., 190., 0.7 + 0.3 * got, if friend { GREEN } else { RED }))}
         {center(name, 65., 390., 32, SOFT, 500)}
     </g>)
 }
-/// A small heart on its way from the chat to a phone.
+/// A mail on its way to a phone.
 fn flight<'a>(f: &Frame, i: usize, start: f32) -> Svgr<'a> {
-    let p = go(f, start);
-    if p <= 0. || p >= 1. {
+    let across = go(f, start);
+    // The mail for Mia goes below the team, then up.
+    let up = if i == 4 { go(f, start + 0.25) } else { across };
+    if across <= 0. || up >= 1. {
         return Svgr::empty();
     }
-    let up = (p * std::f32::consts::PI).sin();
-    // The heart for Mia goes above the heads of the team.
-    let arc = if i == 4 {
-        -215. * up.powf(0.35)
-    } else {
-        -90. * up
+    let low = if i == 4 { 514. } else { 440. };
+    let color = if i == 4 { GREEN } else { RED };
+    envelope(
+        mix(640., place(i) + 65., across),
+        mix(low, 220., up),
+        0.7,
+        color,
+    )
+}
+/// The form of a new mail. `letters` of the text are typed.
+fn form<'a>(f: &Frame, letters: usize, to_mia: f32, sends: &[f32]) -> Svgr<'a> {
+    let down: f32 = sends.iter().map(|s| press(f, *s)).sum();
+    let chip = |name: &'static str, width: f32| {
+        svgr!(<g><rect x="190" y="92" width={width} height="60" rx="30" fill="#e4e5f2"/>{text(name, 214., 134., 38, TEXT)}
+            <path d={format!("M{} 117L{} 129L{} 117", width + 142., width + 154., width + 166.)} fill="none" stroke={TEXT} stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>)
     };
-    heart(
-        mix(650., place(i) + 64., p),
-        mix(162., 216., p) + arc,
-        1.6,
-        if i == 4 { GREEN } else { RED },
-    )
-}
-/// The message in the chat. A dashed one waits and has no request yet.
-fn bubble<'a>(waits: f32, y: f32) -> Svgr<'a> {
-    at(
-        360.,
-        y,
-        svgr!(<g>
-        <rect width="360" height="92" rx="28" fill={ACCENT} opacity={1. - waits}/>
-        <rect width="360" height="92" rx="28" fill="#ffffff" stroke={ACCENT} stroke-width="4" stroke-dasharray="14 9" opacity={waits}/>
-        {text(DRAFT, 34., 60., 44, if waits > 0.5 { ACCENT } else { "#ffffff" })}{heart(290., 52., 1.6, if waits > 0.5 { RED } else { "#ffb3c1" })}</g>),
-    )
-}
-fn ring<'a>(left: f32) -> Svgr<'a> {
-    let around = std::f32::consts::TAU * 30.;
-    svgr!(<g transform="translate(306 156) rotate(-90)" fill="none" stroke-width="9">
-        <circle r="30" stroke="#e4e5f2"/>
-        <circle r="30" stroke={ACCENT} stroke-dasharray={format!("{} {around}", (around * left).max(0.1))}/>
+    svgr!(<g>
+        {window(760., 520., "New mail")}
+        {text("To", 40., 134., 36, SOFT)}{fade(1. - to_mia, chip("Team", 192.))}{fade(to_mia, chip("Mia", 160.))}
+        <path d="M24 170H736M24 252H736" stroke={HAIR} stroke-width="2"/>
+        {text("Subject", 40., 224., 36, SOFT)}{text("Tonight", 196., 224., 38, TEXT)}
+        {text(&DRAFT[..letters], 40., 336., 60, TEXT)}
+        {if letters == DRAFT.len() { heart(338., 322., 1.7, RED) } else { Svgr::empty() }}
+        {zoom(640., 451., 1. - 0.06 * down, svgr!(<g><rect x="560" y="414" width="160" height="74" rx="16" fill={ACCENT}/>{center("Send", 640., 464., 38, "#ffffff", 700)}</g>))}
     </g>)
+}
+/// The list of mails, which is behind the form.
+fn inbox<'a>() -> Svgr<'a> {
+    let rows: Vec<_> = [
+        ("Ana", "Photos of the lake", "#d9536a"),
+        ("Leo", "Lunch on Friday", "#3a9b77"),
+        ("Mia", "Tonight", ACCENT),
+    ]
+    .into_iter()
+    .enumerate()
+    .map(|(i, (name, subject, color))| {
+        at(24., 88. + 104. * i as f32, svgr!(<g>
+            <circle cx="56" cy="50" r="34" fill={color}/>{center(&name[..1], 56., 62., 34, "#ffffff", 700)}
+            {bold(name, 112., 44., 34, TEXT)}{text(subject, 112., 82., 30, SOFT)}
+            <path d="M8 102H704" stroke={HAIR} stroke-width="2"/></g>))
+    })
+    .collect();
+    svgr!(<g>{window(760., 520., "Inbox")}{rows}</g>)
+}
+/// The dark bar at the bottom. `left` is the rest of the wait, from 1 to 0.
+fn toast<'a>(p: f32, label: &'static str, left: Option<f32>, undo: f32, down: f32) -> Svgr<'a> {
+    let around = std::f32::consts::TAU * 20.;
+    let ring = match left {
+        Some(left) => {
+            svgr!(<g transform="translate(74 451) rotate(-90)" fill="none" stroke-width="8">
+            <circle r="20" stroke="#49495f"/>
+            <circle r="20" stroke={MINT} stroke-dasharray={format!("{} {around}", (around * left).max(0.1))}/></g>)
+        }
+        None => Svgr::empty(),
+    };
+    let x = if left.is_some() { 116. } else { 56. };
+    fade(
+        p,
+        at(
+            0.,
+            60. * (1. - p),
+            svgr!(<g>
+        <rect x="24" y="406" width="712" height="90" rx="18" fill={NIGHT}/>{ring}{text(label, x, 464., 38, PAPER)}
+        {fade(undo, zoom(640., 451., 1. - 0.06 * down, svgr!(<g>
+            <rect x="560" y="418" width="160" height="66" rx="14" fill={if down > 0. { ACCENT } else { "#35354c" }}/>
+            {center("Undo", 640., 464., 36, PAPER, 700)}</g>)))}
+    </g>),
+        ),
+    )
 }
 /// `smart` tells if the request waits for an undo.
 fn stage<'a>(f: &Frame, smart: bool) -> Svgr<'a> {
@@ -87,72 +131,63 @@ fn stage<'a>(f: &Frame, smart: bool) -> Svgr<'a> {
     } else {
         (SEND, UNDO)
     };
-    let to_mia = smart && t >= SWITCH;
-    let letters = match smart {
-        false if t < SEND => typed(f, TYPING, 0.1, DRAFT.len()),
-        true if t < SEND_2 || (UNDO_2 + 0.15..SEND_3).contains(&t) => DRAFT.len(),
-        _ => 0,
-    };
-    let sent = spring(f, send);
-    let back = show(f, undo);
-    let mut messages = vec![];
-    if t >= send {
-        let y = mix(330., 110., sent);
-        if smart {
-            // The undo puts the text back into the field.
-            let y = mix(y, 330., back);
-            messages.push(fade(1. - back, bubble(1., y)));
-            messages.push(fade(
-                (1. - back) * show(f, send + 0.2),
-                ring(1. - (t - send) / DELAY),
-            ));
-        } else {
-            messages.push(fade((sent * 2.).min(1.) * (1. - back), bubble(0., y)));
-            messages.push(fade(back, svgr!(<g>
-                <rect x="360" y="110" width="360" height="92" rx="28" fill="none" stroke="#b9bbd6" stroke-width="3" stroke-dasharray="10 8"/>
-                {text("Deleted", 394., 170., 40, SOFT)}</g>)));
-        }
-    }
-    let mut can_undo = show(f, send + 0.2) * (1. - show(f, undo + 0.25));
-    if smart && t >= SEND_3 {
-        let gone = show(f, SENT);
-        messages.push(bubble(1. - gone, mix(330., 110., spring(f, SEND_3))));
-        messages.push(fade(
-            show(f, SEND_3 + 0.2) * (1. - gone),
-            ring((1. - (t - SEND_3) / DELAY).max(0.)),
+    // The form goes down after a click on Send and comes back after an undo.
+    let mut away = go(f, send + 0.05);
+    let mut bars = vec![];
+    if smart {
+        away *= 1. - go(f, undo + 0.05);
+        away += go(f, SEND_3 + 0.05);
+        let wait = |start: f32| Some((1. - (t - start) / DELAY).clamp(0., 1.));
+        bars.push(toast(
+            show(f, send + 0.35) * (1. - show(f, undo + 0.1)),
+            "Sending",
+            wait(send),
+            1.,
+            press(f, undo),
         ));
-        can_undo = show(f, SEND_3 + 0.2) * (1. - gone);
-    }
-    let hot = press(f, undo);
-    let field = if letters > 0 {
-        text(&DRAFT[..letters], 66., 465., 44, TEXT)
+        bars.push(toast(
+            show(f, SEND_3 + 0.35) * (1. - show(f, SENT)),
+            "Sending",
+            wait(SEND_3),
+            1.,
+            0.,
+        ));
+        bars.push(toast(show(f, SENT), "Sent to Mia", None, 0., 0.));
     } else {
-        text("Message", 66., 465., 44, "#8c8da8")
+        let late = show(f, undo + 0.25);
+        bars.push(toast(
+            show(f, send + 0.35),
+            if late > 0. { "Already sent" } else { "Sent" },
+            None,
+            1. - late,
+            press(f, undo),
+        ));
+        bars.push(fade(late, svgr!(<rect x="24" y="406" width="712" height="90" rx="18" fill="none" stroke={RED} stroke-width="6"/>)));
+    }
+    let letters = if smart {
+        DRAFT.len()
+    } else {
+        typed(f, TYPING, 0.1, DRAFT.len())
     };
-    let chat = svgr!(<g>
-        {window(760., 520., if to_mia { "To: Mia" } else { "To: Team" })}
-        <path d={if to_mia { "M186 32L198 44L210 32" } else { "M216 32L228 44L240 32" }} fill="none" stroke={TEXT} stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-        {messages}
-        {fade(can_undo, zoom(640., 255., 1. - 0.06 * hot, svgr!(<g>
-            <rect x="560" y="222" width="160" height="66" rx="16" fill={if hot > 0. { ACCENT } else { "#eceef8" }}/>
-            {center("Undo", 640., 268., 36, if hot > 0. { "#ffffff" } else { ACCENT }, 700)}</g>)))}
-        <rect x="40" y="410" width="540" height="82" rx="16" fill="#ffffff" stroke={ACCENT} stroke-width="5"/>{field}
-        <rect x="600" y="410" width="120" height="82" rx="16" fill={ACCENT}/><path d="M640 470L682 451L640 432L648 451Z" fill="#ffffff"/>
+    let (to_mia, sends) = if smart {
+        (show(f, SWITCH), vec![SEND_2, SEND_3])
+    } else {
+        (0., vec![SEND])
+    };
+    let mail = svgr!(<g>
+        {inbox()}<g clip-path="url(#mail)">{if away < 1. { at(0., 530. * away, form(f, letters, to_mia, &sends)) } else { Svgr::empty() }}</g>{bars}
     </g>);
     let people: Vec<_> = (0..5)
         .map(|i| {
-            let (got, gone) = match (smart, i) {
-                (false, 0..4) => (
-                    spring(f, SEND + FLIGHT + 0.08 * i as f32),
-                    show(f, UNDO + 0.25),
-                ),
-                (true, 4) => (spring(f, SENT + FLIGHT), 0.),
-                _ => (0., 0.),
+            let got = match (smart, i) {
+                (false, 0..4) => spring(f, SEND + FLIGHT + 0.08 * i as f32),
+                (true, 4) => spring(f, SENT + FLIGHT + 0.25),
+                _ => 0.,
             };
-            person(i, got, gone)
+            person(i, got)
         })
         .collect();
-    let hearts: Vec<_> = if smart {
+    let mails: Vec<_> = if smart {
         vec![flight(f, 4, SENT)]
     } else {
         (0..4)
@@ -160,25 +195,33 @@ fn stage<'a>(f: &Frame, smart: bool) -> Svgr<'a> {
             .collect()
     };
     let alarm = if smart { 0. } else { show(f, SEND + FLIGHT) };
+    let rest = (790., 330.);
     let mut path = vec![
-        (send - 9., 655., if smart { 265. } else { 330. }),
-        (send - 0.7, 655., 462.),
-        (undo - 0.7, 655., 266.),
+        if smart {
+            (send - 9., rest.0, rest.1)
+        } else {
+            (send - 9., 500., 330.)
+        },
+        (send - 0.7, 662., 462.),
+        (send + 0.3, 700., 360.),
+        (undo - 0.6, 662., 462.),
+        (undo + 0.35, rest.0, rest.1),
     ];
     let mut presses = vec![send, undo];
     if smart {
+        path.pop();
         path.extend([
-            (SWITCH - 0.6, 226., 42.),
-            (SEND_3 - 0.6, 655., 462.),
-            (SEND_3 + 0.5, 790., 480.),
+            (SWITCH - 0.6, 346., 130.),
+            (SEND_3 - 0.6, 662., 462.),
+            (SEND_3 + 0.3, rest.0, rest.1),
         ]);
         presses.extend([SWITCH, SEND_3]);
     }
-    svgr!(<g>{chat}
+    svgr!(<g>{mail}
         <rect x="826" y="10" width="626" height="440" rx="26" fill="none" stroke="#b9bbd6" stroke-width="3" stroke-dasharray="12 10" opacity={1. - alarm}/>
         <rect x="826" y="10" width="626" height="440" rx="26" fill="none" stroke={RED} stroke-width="6" opacity={alarm}/>
         {text("Team", 850., 490., 34, if alarm > 0.5 { RED } else { SOFT })}
-        {people}{hearts}{cursor(f, &path, &presses)}</g>)
+        {people}{mails}{cursor(f, &path, &presses)}</g>)
 }
 
 impl Scene for Story {
@@ -188,16 +231,16 @@ impl Scene for Story {
     fn render_frame<'a>(&'a self, mut f: Frame, ctx: &FFramesContext<'a, '_>) -> Svgr<'a> {
         let t = f.seconds();
         let f = &mut f;
-        let mut now = ("A message for Mia.", -1., TEXT);
+        let mut now = ("A mail for Mia.", -1., TEXT);
         let mut leave = END + 0.4;
         for next in [
             ("It went to the team.", SEND + FLIGHT, RED),
             ("Undo comes too late.", UNDO + 0.25, RED),
             ("Let the request wait.", CODE, TEXT),
-            ("The same wrong chat.", SEND_2, TEXT),
+            ("The same wrong address.", SEND_2, TEXT),
             ("Undo and nobody gets it.", UNDO_2, GREEN),
             ("Now send it to Mia.", SEND_3 - 0.25, TEXT),
-            ("Only Mia gets it.", SENT + FLIGHT, GREEN),
+            ("Only Mia gets it.", SENT + FLIGHT + 0.25, GREEN),
         ] {
             if t < next.1 {
                 leave = next.1;
@@ -229,7 +272,7 @@ impl Scene for Story {
         let code = code_card(
             f,
             [
-                ("const send = action(postMessage, 'send')", -9.),
+                ("const send = action(postMail, 'send')", -9.),
                 (
                     "  .extend(withAsync(), withUndoableCommit({ delayMs: 3000 }))",
                     EXTEND,
@@ -239,7 +282,8 @@ impl Scene for Story {
             1,
             &[SEND_2, UNDO_2, SEND_3].map(|t| (2, t)),
         );
-        svgr!(<g><rect width="1920" height="1080" fill={BG}/>{words}
+        svgr!(<g><defs><clipPath id="mail"><rect x="-2" y="-2" width="764" height="524" rx="24"/></clipPath></defs>
+            <rect width="1920" height="1080" fill={BG}/>{words}
             {fade(open, at(LEFT, 232. - 50. * (1. - open), code))}
             {at(LEFT, mix(340., 516., open), svgr!(<g>{after}{fade(old, before)}</g>))}
             {finish(f, END, "npx jsrepo add withUndoableCommit")}</g>)

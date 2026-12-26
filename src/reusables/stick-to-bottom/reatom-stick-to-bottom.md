@@ -67,5 +67,7 @@ The box needs a limited height and `overflow: auto`. `tabIndex={0}` lets the key
 - Use one instance for each box. Two elements would write to the same atom.
 - While the user reads older content, a change above it moves the text in a
   browser without scroll anchoring (`overflow-anchor`).
+- Code that empties the box, reads its size and fills it again in one task moves
+  the box to the top, which counts as a scroll up. Call `scrollToEnd` after it.
 - The jump is instant. A smooth scroll would lag behind fast text.
 - The chat boxes of bolt.diy and other chat templates work the same way.

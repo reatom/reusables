@@ -46,6 +46,7 @@ export const reatomStickToBottom = (
 
   const attach = (box: HTMLElement) => {
     let lastTop = 0
+    let frameId = 0
 
     const readPosition = () => {
       const top = box.scrollTop
@@ -61,6 +62,19 @@ export const reatomStickToBottom = (
     const onResize = bind(() => {
       // A hidden box has no size and no position.
       if (box.clientHeight === 0) return
+      const top = box.scrollTop
+      const distance = box.scrollHeight - box.clientHeight - top
+      if (following() && lastTop - top > 1 && distance > 1) {
+        // Code scrolled up and its scroll event is still to come. A box that was
+        // moved in the document is also at the top, but gets no event. The event
+        // runs before the next frame callback, so there the two cases differ.
+        frameId ||= requestAnimationFrame(() => {
+          frameId = 0
+          lastTop = box.scrollTop
+          onResize()
+        })
+        return
+      }
       if (following()) toEnd(box)
       readPosition()
     })
@@ -88,6 +102,7 @@ export const reatomStickToBottom = (
     abortVar.subscribe(() => {
       sizes.disconnect()
       nodes.disconnect()
+      cancelAnimationFrame(frameId)
     })
     onResize()
   }

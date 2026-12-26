@@ -81,6 +81,55 @@ test('a small scroll up stops it, and new content does not move the box', async 
   expect(isFollowing()).toBe(false)
 })
 
+test.each([
+  ['scrollBy', (box: HTMLElement) => box.scrollBy(0, -5), 295],
+  [
+    'scrollIntoView',
+    (box: HTMLElement) => box.children[2]!.scrollIntoView({ block: 'start' }),
+    80,
+  ],
+])(
+  '%s stops it, also when content comes before the scroll event',
+  async (_, scrollUp, top) => {
+    const { box, isFollowing } = await setup()
+    scrollUp(box)
+    box.append(line())
+    await settle()
+    expect(box.scrollTop).toBe(top)
+    expect(isFollowing()).toBe(false)
+  },
+)
+
+test('a move of one pixel before new content does not stop it', async () => {
+  const { box, distance, isFollowing } = await setup()
+  box.scrollBy(0, -1)
+  box.append(line())
+  await settle()
+  expect(distance()).toBe(0)
+  expect(isFollowing()).toBe(true)
+})
+
+test('a box that is moved in the document goes to the end with new content', async () => {
+  const { box, distance, isFollowing } = await setup()
+  document.body.prepend(box)
+  await settle()
+  expect(box.scrollTop).toBe(0)
+  box.append(line())
+  await settle()
+  expect(distance()).toBe(0)
+  expect(isFollowing()).toBe(true)
+})
+
+test('a box that is detached before the next frame is left alone', async () => {
+  const { box, ref } = await setup()
+  box.scrollBy(0, -75)
+  box.append(line())
+  await Promise.resolve()
+  ref(null)
+  await settle()
+  expect(box.scrollTop).toBe(225)
+})
+
 test('a scroll down near the end and scrollToEnd follow again', async () => {
   const { box, distance, isFollowing, scrollToEnd } = await setup()
   box.scrollTop = 0

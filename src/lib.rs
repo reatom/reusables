@@ -46,6 +46,7 @@ impl Video for ReusablesFilmVideo {
             Film::Copy => "copy.wav",
             Film::Errors => "errors.wav",
             Film::Autosave => "autosave.wav",
+            Film::Queue => "queue.wav",
         };
         let gain = match self.0 {
             Film::Intro => 0.9,
@@ -60,6 +61,7 @@ impl Video for ReusablesFilmVideo {
             Film::Copy => 1.2,
             Film::Errors => 0.8,
             Film::Autosave => 1.6,
+            Film::Queue => -0.3,
             _ => 0.,
         };
         AudioMap::from([AudioTrack::new(cue, Second(0.)..Eof)
@@ -81,6 +83,7 @@ impl Video for ReusablesFilmVideo {
             Film::Copy => return Scenes::from(vec![&copy::Story as &dyn Scene]),
             Film::Errors => return Scenes::from(vec![&errors::Story as &dyn Scene]),
             Film::Autosave => return Scenes::from(vec![&autosave::Story as &dyn Scene]),
+            Film::Queue => return Scenes::from(vec![&queue::Story as &dyn Scene]),
             Film::History => {}
         }
         Scenes::from(vec![
@@ -284,6 +287,7 @@ mod debounce;
 mod errors;
 mod intro;
 mod loading;
+mod queue;
 mod refetch;
 mod scroll;
 mod timer;
@@ -306,6 +310,7 @@ pub enum Film {
     Copy,
     Errors,
     Autosave,
+    Queue,
     Clipboard,
 }
 #[derive(Debug)]

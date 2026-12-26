@@ -20,6 +20,7 @@ the same action then works.
 | [copy](src/copy.rs) | 20 s | A button says "Copied", but the browser refused, and Ana gets an old note. `reatomClipboard` shows the real result. |
 | [errors](src/errors.rs) | 20.5 s | A form shows one error two times and keeps both. `withFormErrorDisplay` keeps it at its field. |
 | [autosave](src/autosave.rs) | 20 s | Nobody presses Save, and the flight meal has nuts. `withFormAutoSubmit` sends the note. |
+| [queue](src/queue.rs) | 20.5 s | Three voice messages play at once. `reatomActionQueue` plays them one by one. |
 | [clipboard](src/clipboard.rs) | 16 s | Earlier style: a paper copy and a button. |
 | [history](src/lib.rs) | 20 s | Earlier style: a temperature dial. |
 
@@ -34,7 +35,8 @@ film, run the commands that it shows in an empty project.
 
 ## Published files
 
-The `clipboard` and `history` films are early versions and are not published. For
+The `clipboard` and `history` films are early versions and are not published. The
+`queue` film is not published yet, because its item is not in the live registry. For
 each other film, `main` has these files in `public/videos`:
 
 | File | Format |

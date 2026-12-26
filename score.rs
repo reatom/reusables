@@ -39,6 +39,7 @@ fn main() -> std::io::Result<()> {
         ("copy", copy::LENGTH, copy::CODE, copy::SECOND[0], copy::END, 0),
         ("errors", errors::LENGTH, errors::CODE, errors::BOOK_2, errors::END, 3),
         ("autosave", autosave::LENGTH, autosave::CODE, autosave::SECOND[0], autosave::END, -3),
+        ("queue", queue::LENGTH, queue::CODE, queue::SECOND[0], queue::END, -2),
     ] {
         story(film, length, code, fix, end, transpose)?;
     }
@@ -306,6 +307,21 @@ fn story(
                 }
             }
         }
+    }
+    // Spoken words as sung vowels. Each person has a different one.
+    for (t, key, who) in cues::voices(film) {
+        let f = hz(key);
+        let [low, high] = [[750., 1250.], [450., 850.], [330., 2300.]][who];
+        let near = |f: f32, peak: f32| (-((f - peak) / 260.).powi(2)).exp();
+        let parts: Vec<(f32, f32)> = (1..=8)
+            .map(|k| k as f32 * f)
+            .map(|p| (p, 0.12 * f / p + near(p, low) + 0.5 * near(p, high)))
+            .collect();
+        let loud: f32 = parts.iter().map(|(_, a)| a * a).sum::<f32>().sqrt();
+        add(t, 0.24, 0.24, &|t| {
+            let bend = 0.12 * (TAU * 5.5 * t).sin() * (t * 5.).min(1.);
+            parts.iter().map(|(p, a)| a / loud * (TAU * p * t + bend * p / f).sin()).sum()
+        });
     }
     write(film, &samples)
 }

@@ -210,7 +210,7 @@ fn tokens(line: &str) -> Vec<(usize, String, &'static str)> {
             let word: String = chars[start..i].iter().collect();
             if c.is_numeric() {
                 GOLD
-            } else if [
+            } else if (start == 0 || chars[start - 1] != '.') && [
                 "const", "export", "extends", "type", "return", "null", "import", "from",
             ]
             .contains(&&*word)

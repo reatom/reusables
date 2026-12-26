@@ -179,6 +179,42 @@ pub mod autosave {
     pub const SAVED: f32 = 10.5;
     pub const END: f32 = 14.5;
 }
+pub mod queue {
+    pub const LENGTH: f32 = 20.5;
+    /// The three taps on Play.
+    pub const FIRST: [f32; 3] = [0.75, 1.25, 1.75];
+    pub const CODE: f32 = 5.;
+    pub const LINES: [f32; 3] = [5.25, 6.25, 6.75];
+    pub const SECOND: [f32; 3] = [8., 8.5, 9.];
+    /// Seconds that one voice message needs.
+    pub const VOICE: f32 = 2.;
+    /// When each word starts in its message, and its note in the score.
+    pub const WORDS: [&[(f32, i32)]; 3] = [
+        &[(0., 69), (0.5, 72), (1., 77)],
+        &[(0., 79), (0.5, 76), (0.75, 74), (1.25, 72)],
+        &[(0., 74), (0.5, 76), (1., 77)],
+    ];
+    /// With the queue, a message starts when the one before it ends.
+    pub const fn turn(i: usize) -> f32 {
+        SECOND[0] + VOICE * i as f32
+    }
+    pub const DONE: f32 = turn(3);
+    pub const END: f32 = 15.;
+}
+
+/// Start, note and person of each spoken word.
+pub fn voices(film: &str) -> Vec<(f32, i32, usize)> {
+    if film != "queue" {
+        return vec![];
+    }
+    let mut all = vec![];
+    for (i, words) in queue::WORDS.iter().enumerate() {
+        for start in [queue::FIRST[i], queue::turn(i)] {
+            all.extend(words.iter().map(|(at, note)| (start + at, *note, i)));
+        }
+    }
+    all
+}
 
 pub fn hits(film: &str) -> Vec<(f32, Hit)> {
     let mut all = vec![];
@@ -361,6 +397,15 @@ pub fn hits(film: &str) -> Vec<(f32, Hit)> {
                 (SECOND[2] + 0.35, Drop),
                 (SECOND[2] + 0.5, Fixed),
             ]);
+        }
+        "queue" => {
+            use queue::*;
+            all.extend(FIRST.map(|t| (t, Click)));
+            all.extend(SECOND.map(|t| (t, Click)));
+            all.extend(typing(LINES[0], 13, 0.0625));
+            all.extend(typing(LINES[1], 8, 0.0625));
+            all.extend(typing(LINES[2], 17, 0.0625));
+            all.extend([(FIRST[2] + VOICE + 0.25, Wrong), (DONE, Fixed)]);
         }
         _ => {
             use debounce::*;

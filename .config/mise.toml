@@ -3,7 +3,7 @@ experimental = true
 lockfile = true
 
 [settings.skills]
-dirs = [".agents/skills"]
+dirs = [".agents/skills", ".claude/skills"]
 
 [skills.karkas]
 source = "github:apphane-dev/karkas"

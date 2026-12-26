@@ -25,7 +25,8 @@ the Remotion project, so one install and one lockfile cover both projects.
 ### Agent setup
 
 For the five Karkas skills, use mise 2026.12.9 or newer. After `mise install`,
-run `mise skills sync` in each worktree. The links in `.agents/skills/` are local.
+run `mise skills sync` in each worktree. The links in `.agents/skills/` and
+`.claude/skills/` are local.
 Commit [the mise lockfile](.config/mise.lock) with skill version changes.
 
 See [agent instructions](AGENTS.md) and the [document map](specs/README.md).

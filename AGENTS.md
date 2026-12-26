@@ -46,6 +46,8 @@ plan, change or publish a film.
   keeps each flash of the spinner on a time line.
 - A phone gets a touch ring, not a mouse pointer.
 - Cross-fade when a film starts its action again. A hard reset looks like an error.
+- A wait has the same length in the film and in the code. The `send` film counts the
+  three seconds of its `delayMs`.
 - Keep the white disc of the logo. Without it, the logo disappears on a dark
   background.
 

@@ -1,6 +1,6 @@
 // Original 120 bpm cue. Rebuild with rustc --edition 2024 -O score.rs -o target/score && target/score
 use std::{
-    f32::consts::TAU,
+    f32::consts::{PI, TAU},
     fs::File,
     io::{BufWriter, Write},
 };
@@ -40,6 +40,9 @@ fn main() -> std::io::Result<()> {
         ("errors", errors::LENGTH, errors::CODE, errors::BOOK_2, errors::END, 3),
         ("autosave", autosave::LENGTH, autosave::CODE, autosave::SECOND[0], autosave::END, -3),
         ("queue", queue::LENGTH, queue::CODE, queue::SECOND[0], queue::END, -2),
+        ("send", send::LENGTH, send::CODE, send::SEND_2, send::END, 4),
+        ("confirm", confirm::LENGTH, confirm::CODE, confirm::PAW_2, confirm::END, -1),
+        ("follow", follow::LENGTH, follow::CODE, follow::DRAG_2, follow::END, 1),
     ] {
         story(film, length, code, fix, end, transpose)?;
     }
@@ -301,6 +304,13 @@ fn story(
                 add(t, 0.2, 0.22, &pluck(hz(56)));
                 add(t + 0.14, 0.22, 0.3, &pluck(hz(50)));
             }
+            Meow => add(t, 0.2, 0.4, &|t| {
+                // The pitch goes up and down again in 0.6 s.
+                let p = (t / 0.6).min(1.) * PI;
+                let turn = TAU * (560. * t + 300. * 0.6 / PI * (1. - p.cos()));
+                let open = p.sin();
+                open * (turn.sin() + open * (2. * turn).sin() + 0.5 * (3. * turn).sin())
+            }),
             Fixed => {
                 for (i, key) in [77, 81, 84].into_iter().enumerate() {
                     add(t + i as f32 * 0.06, 0.13, 0.25, &pluck(hz(key)));

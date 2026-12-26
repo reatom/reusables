@@ -29,11 +29,6 @@ const PEOPLE: [Person; 3] = [
         says: "And two eggs.",
     },
 ];
-const CODE_LINES: [&str; 3] = [
-    "const queue = reatomActionQueue('queue')",
-    "const listen = (voice) =>",
-    "  queue.add(voice.from, (signal) => play(voice, signal))",
-];
 
 #[derive(Debug)]
 pub struct Story;
@@ -45,18 +40,6 @@ fn volume(i: usize, s: f32) -> f32 {
         .filter(|(at, _)| s >= *at)
         .map(|(at, _)| ((s - at) * 14.).min(1.) * (-(s - at) / 0.22).exp())
         .fold(0., f32::max)
-}
-fn face<'a>(person: &Person, mouth: f32) -> Svgr<'a> {
-    let lips = if mouth > 0.04 {
-        svgr!(<ellipse cy="26" rx={9. + 3. * mouth} ry={3. + 13. * mouth} fill={TEXT}/>)
-    } else {
-        svgr!(<path d="M-13 24Q0 32 13 24" fill="none" stroke={TEXT} stroke-width="4" stroke-linecap="round"/>)
-    };
-    svgr!(<g>
-        <circle r="50" fill={person.skin} stroke={TEXT} stroke-width="4"/>
-        <path d="M-50 -4C-52 -62 52 -62 50 -4C30 -14 20 -30 8 -34C-6 -20 -30 -12 -50 -4Z" fill={person.hair} stroke={TEXT} stroke-width="4" stroke-linejoin="round"/>
-        <circle cx="-16" cy="4" r="5" fill={TEXT}/><circle cx="16" cy="4" r="5" fill={TEXT}/>{lips}
-    </g>)
 }
 /// One voice message. The bars have the loudness of its words.
 fn message<'a>(f: &Frame, i: usize, tap: f32, start: f32) -> Svgr<'a> {
@@ -90,7 +73,7 @@ fn message<'a>(f: &Frame, i: usize, tap: f32, start: f32) -> Svgr<'a> {
     svgr!(<g transform={Transform::translate(40., 92. + 142. * i as f32)}>
         <rect width="780" height="124" rx="20" fill="#f7f7fc" stroke={HAIR} stroke-width="2"/>
         {fade(lit, svgr!(<rect width="780" height="124" rx="20" fill="#ffffff" stroke={color} stroke-width="5"/>))}
-        <g transform="translate(64 64) scale(0.82)">{face(person, if playing { volume(i, s) } else { 0. })}</g>
+        <g transform="translate(64 64) scale(0.82)">{face(person.skin, person.hair, Mood::Talk(if playing { volume(i, s) } else { 0. }))}</g>
         {zoom(158., 62., down, svgr!(<g>
             <circle cx="158" cy="62" r="34" fill={if waits { "#ffffff" } else { color }} stroke={color} stroke-width="4"/>{icon}
         </g>))}{bars}
@@ -179,23 +162,6 @@ fn stage<'a>(
     let words = heard(f, ctx, starts, !queued);
     svgr!(<g>{window(860., 520., "Family chat")}{messages}{words}{cursor(f, &keys, &taps)}</g>)
 }
-/// The code card. The queue is the new line, so the mark is on line 1.
-fn code_card<'a>(f: &Frame) -> Svgr<'a> {
-    let lines: Vec<_> = CODE_LINES
-        .iter()
-        .enumerate()
-        .map(|(i, line)| {
-            let n = typed(f, LINES[i], 0.02, line.len());
-            ts(&line[..n], 48., 74. + 66. * i as f32, 42)
-        })
-        .collect();
-    let hot: f32 = SECOND.iter().map(|s| press(f, *s - 0.02)).sum();
-    svgr!(<g>{card(1620., 238., NIGHT, NIGHT)}
-        <rect x="24" y="28" width="1572" height="60" rx="10" fill={ACCENT} opacity={0.42 * show(f, LINES[0])}/>
-        <rect x="24" y="160" width="1572" height="60" rx="10" fill={MINT} opacity={0.35 * hot.min(1.)}/>{lines}
-    </g>)
-}
-
 impl Scene for Story {
     fn duration(&self) -> Duration<'_> {
         Duration::Seconds(LENGTH)
@@ -227,8 +193,22 @@ impl Scene for Story {
         } else {
             stage(f, ctx, SECOND, true)
         };
+        // The queue is the new line, so the mark is on line 1.
+        let code = code_card(
+            f,
+            [
+                ("const queue = reatomActionQueue('queue')", LINES[0]),
+                ("const listen = (voice) =>", LINES[1]),
+                (
+                    "  queue.add(voice.from, (signal) => play(voice, signal))",
+                    LINES[2],
+                ),
+            ],
+            0,
+            &SECOND.map(|t| (2, t)),
+        );
         svgr!(<g><rect width="1920" height="1080" fill={BG}/>{words}
-            {fade(open, at(LEFT, 232. - 50. * (1. - open), code_card(f)))}
+            {fade(open, at(LEFT, 232. - 50. * (1. - open), code))}
             {at(LEFT, mix(340., 516., open), svgr!(<g>{after}{fade(old, before)}</g>))}
             {finish(f, END, "npx jsrepo add reatomActionQueue")}</g>)
     }

@@ -10,6 +10,7 @@ pub enum Hit {
     Drop,
     Fixed,
     Wrong,
+    Meow,
 }
 use Hit::*;
 
@@ -200,6 +201,58 @@ pub mod queue {
     }
     pub const DONE: f32 = turn(3);
     pub const END: f32 = 15.;
+}
+pub mod send {
+    pub const LENGTH: f32 = 22.5;
+    pub const TYPING: f32 = 0.5;
+    pub const SEND: f32 = 1.75;
+    pub const UNDO: f32 = 3.75;
+    pub const CODE: f32 = 6.;
+    pub const EXTEND: f32 = 6.5;
+    pub const CALL: f32 = 7.75;
+    pub const SEND_2: f32 = 9.;
+    pub const UNDO_2: f32 = 10.75;
+    /// Change the chat from the team to Mia.
+    pub const SWITCH: f32 = 11.75;
+    pub const SEND_3: f32 = 12.75;
+    /// The same time as `delayMs` in the code.
+    pub const DELAY: f32 = 3.;
+    pub const SENT: f32 = SEND_3 + DELAY;
+    /// Seconds from a request to the first phone.
+    pub const FLIGHT: f32 = 0.5;
+    pub const END: f32 = 17.;
+}
+pub mod confirm {
+    pub const LENGTH: f32 = 24.;
+    pub const PAW: f32 = 1.75;
+    pub const SOUP: f32 = 3.5;
+    pub const CODE: f32 = 5.5;
+    pub const LINES: [f32; 3] = [6., 7.25, 8.25];
+    pub const PAW_2: f32 = 9.5;
+    /// The cat looks for the pizza on the plate.
+    pub const PATS: [f32; 2] = [12., 12.75];
+    /// The question stays for five seconds, the default of the item.
+    pub const QUIET: f32 = PAW_2 + 5.;
+    pub const PIZZA: f32 = 15.25;
+    pub const TAPS: [f32; 2] = [16.5, 17.25];
+    pub const END: f32 = 18.5;
+}
+pub mod follow {
+    pub const LENGTH: f32 = 22.5;
+    pub const DRAG: f32 = 0.75;
+    pub const DRAG_AGAIN: f32 = 3.;
+    pub const NEW: [f32; 3] = [2.5, 3.5, 4.25];
+    pub const DIGITS: [f32; 4] = [2., 4.75, 5., 5.25];
+    pub const BAD: f32 = 5.5;
+    pub const CODE: f32 = 7.;
+    pub const LINES: [f32; 3] = [7.25, 8.25, 9.25];
+    pub const DRAG_2: f32 = 10.5;
+    pub const NEW_2: [f32; 3] = [12., 12.5, 13.];
+    pub const DIGITS_2: [f32; 4] = [11.75, 12.25, 12.75, 13.25];
+    pub const OPEN: f32 = 13.5;
+    pub const DOWN: f32 = 15.;
+    pub const FOOD: f32 = 15.75;
+    pub const END: f32 = 17.;
 }
 
 /// Start, note and person of each spoken word.
@@ -406,6 +459,50 @@ pub fn hits(film: &str) -> Vec<(f32, Hit)> {
             all.extend(typing(LINES[1], 8, 0.0625));
             all.extend(typing(LINES[2], 17, 0.0625));
             all.extend([(FIRST[2] + VOICE + 0.25, Wrong), (DONE, Fixed)]);
+        }
+        "send" => {
+            use send::*;
+            all.extend(typing(TYPING, 8, 0.1));
+            all.extend(typing(EXTEND, 19, 0.0625));
+            all.extend(typing(CALL, 9, 0.0625));
+            all.extend([SEND, UNDO, SEND_2, UNDO_2, SWITCH, SEND_3].map(|t| (t, Click)));
+            all.extend([
+                (SEND + FLIGHT, Drop),
+                (SEND + FLIGHT + 0.25, Wrong),
+                (UNDO + 0.25, Dud),
+                (UNDO_2 + 0.1, Fixed),
+                (SENT + FLIGHT, Fixed),
+            ]);
+        }
+        "confirm" => {
+            use confirm::*;
+            all.extend(typing(LINES[0], 17, 0.0625));
+            all.extend(typing(LINES[1], 14, 0.0625));
+            all.extend(typing(LINES[2], 15, 0.0625));
+            all.extend(TAPS.map(|t| (t, Click)));
+            all.extend(PATS.map(|t| (t, Drop)));
+            all.extend([
+                (PAW - 0.75, Meow),
+                (PAW, Dud),
+                (PAW + 0.2, Wrong),
+                (SOUP + 0.1, Drop),
+                (PAW_2 - 0.75, Meow),
+                (PAW_2, Dud),
+                (QUIET, Fixed),
+                (PIZZA + 0.1, Drop),
+                (TAPS[1] + 0.1, Drop),
+            ]);
+        }
+        "follow" => {
+            use follow::*;
+            all.extend(typing(LINES[0], 13, 0.0625));
+            all.extend(typing(LINES[1], 14, 0.0625));
+            all.extend(typing(LINES[2], 18, 0.0625));
+            all.extend(NEW.map(|t| (t, Drop)));
+            all.extend(NEW_2.map(|t| (t, Drop)));
+            all.extend(DIGITS.map(|t| (t, Key)));
+            all.extend(DIGITS_2.map(|t| (t, Key)));
+            all.extend([(BAD, Wrong), (OPEN, Fixed), (DOWN, Click), (FOOD, Drop)]);
         }
         _ => {
             use debounce::*;

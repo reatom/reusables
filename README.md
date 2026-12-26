@@ -21,6 +21,9 @@ the same action then works.
 | [errors](src/errors.rs) | 20.5 s | A form shows one error two times and keeps both. `withFormErrorDisplay` keeps it at its field. |
 | [autosave](src/autosave.rs) | 20 s | Nobody presses Save, and the flight meal has nuts. `withFormAutoSubmit` sends the note. |
 | [queue](src/queue.rs) | 20.5 s | Three voice messages play at once. `reatomActionQueue` plays them one by one. |
+| [send](src/send.rs) | 22.5 s | A message goes to the wrong chat, and Undo comes too late. With `withUndoableCommit` the request waits for an undo. |
+| [confirm](src/confirm.rs) | 24 s | A cat steps on Cancel, and the pizza does not come. With `withDoubleCheck` the first tap only asks. |
+| [follow](src/follow.rs) | 22.5 s | New messages pull the chat away from the door code. With `reatomStickToBottom` it stays where the reader is. |
 | [clipboard](src/clipboard.rs) | 16 s | Earlier style: a paper copy and a button. |
 | [history](src/lib.rs) | 20 s | Earlier style: a temperature dial. |
 
@@ -36,8 +39,8 @@ film, run the commands that it shows in an empty project.
 ## Published files
 
 The `clipboard` and `history` films are early versions and are not published. The
-`queue` film is not published yet, because its item is not in the live registry. For
-each other film, `main` has these files in `public/videos`:
+`queue`, `send`, `confirm` and `follow` films are not published yet, because their
+items are not in the live registry. For each other film, `main` has these files in `public/videos`:
 
 | File | Format |
 | --- | --- |

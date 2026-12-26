@@ -261,6 +261,87 @@ pub fn snippet<'a>(
         {ts(lines[0], 48., 74., size)}{line(1, new)}{line(2, call)}
     </g>)
 }
+/// Three lines of code, each typed at its own time. `mark` is the new line,
+/// `used` has the lines that run and their times.
+pub fn code_card<'a>(
+    f: &Frame,
+    lines: [(&'static str, f32); 3],
+    mark: usize,
+    used: &[(usize, f32)],
+) -> Svgr<'a> {
+    let rows: Vec<_> = lines
+        .iter()
+        .enumerate()
+        .map(|(i, (line, start))| {
+            let n = typed(f, *start, 0.02, line.len());
+            let hot: f32 = used
+                .iter()
+                .filter(|(row, _)| *row == i)
+                .map(|(_, t)| press(f, *t - 0.02))
+                .sum();
+            let y = 66. * i as f32;
+            svgr!(<g>
+                <rect x="24" y={28. + y} width="1572" height="60" rx="10" fill={ACCENT} opacity={if i == mark { 0.42 * show(f, *start) } else { 0. }}/>
+                <rect x="24" y={28. + y} width="1572" height="60" rx="10" fill={MINT} opacity={0.35 * hot.min(1.)}/>
+                {ts(&line[..n], 48., 74. + y, 42)}
+            </g>)
+        })
+        .collect();
+    svgr!(<g>{card(1620., 238., NIGHT, NIGHT)}{rows}</g>)
+}
+pub enum Mood {
+    Calm,
+    Joy,
+    Shock,
+    /// The mouth is open from 0 to 1.
+    Talk(f32),
+}
+/// A head with a radius of 50.
+pub fn face<'a>(skin: &'static str, hair: &'static str, mood: Mood) -> Svgr<'a> {
+    let eyes = if matches!(mood, Mood::Shock) {
+        svgr!(<g fill="#ffffff" stroke={TEXT} stroke-width="3"><circle cx="-17" cy="4" r="9"/><circle cx="17" cy="4" r="9"/>
+            <circle cx="-17" cy="5" r="3"/><circle cx="17" cy="5" r="3"/></g>)
+    } else {
+        svgr!(<g fill={TEXT}><circle cx="-16" cy="4" r="5"/><circle cx="16" cy="4" r="5"/></g>)
+    };
+    let mouth = match mood {
+        Mood::Talk(open) if open > 0.04 => {
+            svgr!(<ellipse cy="26" rx={9. + 3. * open} ry={3. + 13. * open} fill={TEXT}/>)
+        }
+        Mood::Shock => svgr!(<ellipse cy="29" rx="7" ry="9" fill={TEXT}/>),
+        Mood::Joy => {
+            svgr!(<path d="M-15 19Q0 46 15 19Z" fill="#ffffff" stroke={TEXT} stroke-width="4" stroke-linejoin="round"/>)
+        }
+        _ => {
+            svgr!(<path d="M-13 24Q0 32 13 24" fill="none" stroke={TEXT} stroke-width="4" stroke-linecap="round"/>)
+        }
+    };
+    svgr!(<g>
+        <circle r="50" fill={skin} stroke={TEXT} stroke-width="4"/>
+        <path d="M-50 -4C-52 -62 52 -62 50 -4C30 -14 20 -30 8 -34C-6 -20 -30 -12 -50 -4Z" fill={hair} stroke={TEXT} stroke-width="4" stroke-linejoin="round"/>
+        {eyes}{mouth}
+    </g>)
+}
+/// The mark of a finger on a touch screen.
+pub fn touch<'a>(x: f32, y: f32, p: f32) -> Svgr<'a> {
+    fade(
+        p,
+        svgr!(<g transform={format!("translate({x} {y}) scale({})", 1.3 - 0.3 * p)}>
+            <circle r="38" fill={ACCENT} opacity="0.25"/><circle r="38" fill="none" stroke={ACCENT} stroke-width="5"/></g>),
+    )
+}
+/// Text around a center. `weight` is 500 or 700.
+pub fn center<'a>(
+    s: impl Into<String>,
+    x: f32,
+    y: f32,
+    size: i32,
+    color: &'static str,
+    weight: i32,
+) -> Svgr<'a> {
+    let s: String = s.into();
+    svgr!(<text x={x} y={y} text-anchor="middle" font-family="Inter" font-weight={weight} font-size={size} fill={color}>{s}</text>)
+}
 static TUNNEL: LazyLock<Shader> = LazyLock::new(|| Shader::sksl(include_str!("tunnel.sksl")));
 static SETTLE: Runtime = LazyLock::new(|| AnimationRuntime::new(1.5, &Easing::EaseInOut));
 /// Drifting squares behind the tunnel, one path for each color.

@@ -47,6 +47,9 @@ impl Video for ReusablesFilmVideo {
             Film::Errors => "errors.wav",
             Film::Autosave => "autosave.wav",
             Film::Queue => "queue.wav",
+            Film::Follow => "follow.wav",
+            Film::Confirm => "confirm.wav",
+            Film::Send => "send.wav",
         };
         let gain = match self.0 {
             Film::Intro => 0.9,
@@ -62,6 +65,9 @@ impl Video for ReusablesFilmVideo {
             Film::Errors => 0.8,
             Film::Autosave => 1.6,
             Film::Queue => -0.3,
+            Film::Follow => 1.1,
+            Film::Confirm => 1.,
+            Film::Send => 0.4,
             _ => 0.,
         };
         AudioMap::from([AudioTrack::new(cue, Second(0.)..Eof)
@@ -84,6 +90,9 @@ impl Video for ReusablesFilmVideo {
             Film::Errors => return Scenes::from(vec![&errors::Story as &dyn Scene]),
             Film::Autosave => return Scenes::from(vec![&autosave::Story as &dyn Scene]),
             Film::Queue => return Scenes::from(vec![&queue::Story as &dyn Scene]),
+            Film::Follow => return Scenes::from(vec![&follow::Story as &dyn Scene]),
+            Film::Confirm => return Scenes::from(vec![&confirm::Story as &dyn Scene]),
+            Film::Send => return Scenes::from(vec![&send::Story as &dyn Scene]),
             Film::History => {}
         }
         Scenes::from(vec![
@@ -281,15 +290,18 @@ impl Scene for Shot {
 }
 mod agent;
 mod autosave;
+mod confirm;
 mod copy;
 mod cues;
 mod debounce;
 mod errors;
+mod follow;
 mod intro;
 mod loading;
 mod queue;
 mod refetch;
 mod scroll;
+mod send;
 mod timer;
 mod tweakpane;
 mod ui;
@@ -311,6 +323,9 @@ pub enum Film {
     Errors,
     Autosave,
     Queue,
+    Follow,
+    Confirm,
+    Send,
     Clipboard,
 }
 #[derive(Debug)]

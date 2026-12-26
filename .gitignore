@@ -8,3 +8,7 @@ node_modules/
 
 # Agent progress logs
 progress*.txt
+
+# Local skill links from mise
+.agents/skills/
+.claude/skills/

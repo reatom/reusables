@@ -43,6 +43,7 @@ fn main() -> std::io::Result<()> {
         ("send", send::LENGTH, send::CODE, send::SEND_2, send::END, 4),
         ("confirm", confirm::LENGTH, confirm::CODE, confirm::PAW_2, confirm::END, -1),
         ("follow", follow::LENGTH, follow::CODE, follow::DRAG_2, follow::END, 1),
+        ("pressed", pressed::LENGTH, pressed::CODE, pressed::SECOND, pressed::END, 2),
     ] {
         story(film, length, code, fix, end, transpose)?;
     }

@@ -255,6 +255,19 @@ pub mod follow {
     pub const END: f32 = 17.;
 }
 
+pub mod pressed {
+    pub const LENGTH: f32 = 22.;
+    pub const FIRST: f32 = 0.5;
+    pub const CODE: f32 = 6.5;
+    pub const LINES: [f32; 3] = [6.75, 7.875, 9.];
+    pub const SECOND: f32 = 10.5;
+    // Seconds after P goes down in either take.
+    pub const ZOOM: f32 = 1.5;
+    pub const RELEASE: f32 = 2.75;
+    pub const DRAG: f32 = 3.75;
+    pub const END: f32 = 16.5;
+}
+
 /// Start, note and person of each spoken word.
 pub fn voices(film: &str) -> Vec<(f32, i32, usize)> {
     if film != "queue" {
@@ -492,6 +505,21 @@ pub fn hits(film: &str) -> Vec<(f32, Hit)> {
                 (PIZZA + 0.1, Drop),
                 (TAPS[1] + 0.1, Drop),
             ]);
+        }
+        "pressed" => {
+            use pressed::*;
+            for (line, keys) in LINES.into_iter().zip([16, 15, 14]) {
+                all.extend(typing(line, keys, 0.0625));
+            }
+            for start in [FIRST, SECOND] {
+                all.extend([
+                    (start, Key),
+                    (start + ZOOM, Click),
+                    (start + RELEASE, Drop),
+                    (start + DRAG, Click),
+                ]);
+            }
+            all.extend([(FIRST + DRAG + 0.25, Wrong), (SECOND + DRAG + 0.25, Fixed)]);
         }
         "follow" => {
             use follow::*;

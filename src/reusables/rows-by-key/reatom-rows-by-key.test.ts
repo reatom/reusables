@@ -1,4 +1,4 @@
-import { atom, context, notify } from '@reatom/core'
+import { atom, context, isConnected, notify } from '@reatom/core'
 import { expect, test, vi } from 'test'
 import { reatomRowsByKey } from './reatom-rows-by-key'
 
@@ -95,5 +95,45 @@ test('subscribed rows drop missing keys and keep the surviving models', () => {
   expect(rows()[0]).not.toBe(first)
   expect(rows()[1]).toBe(second)
   expect(first.current()).toBeUndefined()
+  stop()
+})
+
+test('a queued disconnect cannot replace models after a quick reconnect', () => {
+  const { rows } = setup()
+  const stop = rows.subscribe()
+  notify()
+  const list = rows()
+  stop()
+  const seen = vi.fn()
+  const reconnect = rows.subscribe(seen)
+  rows()[0].draft.set('ripe')
+  notify()
+  expect(seen).toHaveBeenCalledOnce()
+  expect(rows()).toBe(list)
+  expect(rows()[0].draft()).toBe('ripe')
+  reconnect()
+})
+
+test('factory snapshots do not subscribe the list to unrelated atoms', () => {
+  const initial = atom('ripe')
+  const items = atom([pear])
+  const rows = reatomRowsByKey(
+    items,
+    (item) => item.id,
+    (_, current) => ({
+      draft: atom(initial()),
+      stock: current()?.stock,
+    }),
+  )
+  const stop = rows.subscribe()
+  notify()
+  expect(isConnected(initial)).toBe(false)
+  const list = rows()
+  initial.set('sold')
+  items.set([{ ...pear, stock: 0 }])
+  notify()
+  expect(rows()).toBe(list)
+  expect(rows()[0].draft()).toBe('ripe')
+  expect(rows()[0].stock).toBe(5)
   stop()
 })

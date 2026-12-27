@@ -8,7 +8,7 @@ The result is a computed array of models in input order. A refresh with the same
 
 - `items()` reads a reactive array. Replace records when you edit them.
 - `identify(item)` returns a unique key. Use a stable ID. Keys follow JavaScript `Map` equality. Duplicate keys throw before any model is created for that update.
-- `create(key, current)` builds a model once per key while the key stays in the list. Read `current()` in a computed value or view to get the latest record. A value you copy during creation stays fixed.
+- `create(key, current)` builds a model once per key while the key stays in the list. Read `current()` in a computed value or view to get the latest record. Reads inside `create` take a snapshot. They do not subscribe the list to those atoms.
 - `name` sets the debug name.
 
 ### Example
@@ -40,4 +40,4 @@ Use the same key for the view, such as `key={row.sku}` in React. This lets the r
 
 When the list or a reader observes a removal, the removed row's `current()` returns `undefined`. If its key returns, it gets a new model. A removal and return between reads can look like one update. Keep the list subscribed to observe each published change.
 
-The last unsubscribe from the list ends the set of models. The next read builds new ones. A read alone does not start a subscription. Keep resource cleanup in the model's own connection hooks.
+After the last unsubscribe, Reatom queues cleanup. A new subscription before cleanup keeps the models. If the list still has no subscribers when cleanup runs, it drops its models and their readers return `undefined`. The next read builds new models. A read alone does not start a subscription. Keep resource cleanup in the model's own connection hooks.

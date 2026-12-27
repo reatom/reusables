@@ -24,6 +24,7 @@ the same action then works.
 | [send](src/send.rs) | 23 s | A mail goes to the wrong address, and Undo comes too late. With `withUndoableCommit` the request waits for an undo. |
 | [confirm](src/confirm.rs) | 24 s | A cat steps on Cancel, and the pizza does not come. With `withDoubleCheck` the first tap only asks. |
 | [follow](src/follow.rs) | 22.5 s | New messages pull the chat away from the door code. With `reatomStickToBottom` it stays where the reader is. |
+| [pressed](src/pressed.rs) | 22 s | A drag paints a line while P is down. With `reatomPressed`, releasing Zoom restores Pan. |
 | [clipboard](src/clipboard.rs) | 16 s | Earlier style: a paper copy and a button. |
 | [history](src/lib.rs) | 20 s | Earlier style: a temperature dial. |
 
@@ -57,8 +58,8 @@ bash .agents/skills/web-video/scripts/web-video.sh --output-dir web --poster-at 
 
 The posters are at 5 s (`scroll`), 5.9 s (`refetch`), 5.2 s (`timer`), 3.05 s
 (`loading`), 4.5 s (`agent`), 6 s (`tweakpane`), 5.6 s (`copy`), 4.9 s (`errors`),
-5 s (`autosave`), 2.7 s (`queue`), 5 s (`send`), 4.8 s (`confirm`) and 6.2 s
-(`follow`).
+5 s (`autosave`), 2.7 s (`queue`), 5 s (`send`), 4.8 s (`confirm`), 6.2 s
+(`follow`) and 5.6 s (`pressed`).
 
 To publish a film, copy its three files to `public/videos` on `main`. Then add its
 name, length and text to `src/lib/films.ts` and its check to

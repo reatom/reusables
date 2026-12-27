@@ -50,6 +50,7 @@ impl Video for ReusablesFilmVideo {
             Film::Follow => "follow.wav",
             Film::Confirm => "confirm.wav",
             Film::Send => "send.wav",
+            Film::Pressed => "pressed.wav",
         };
         let gain = match self.0 {
             Film::Intro => 0.9,
@@ -68,6 +69,7 @@ impl Video for ReusablesFilmVideo {
             Film::Follow => 1.1,
             Film::Confirm => 1.,
             Film::Send => 0.4,
+            Film::Pressed => 0.6,
             _ => 0.,
         };
         AudioMap::from([AudioTrack::new(cue, Second(0.)..Eof)
@@ -93,6 +95,7 @@ impl Video for ReusablesFilmVideo {
             Film::Follow => return Scenes::from(vec![&follow::Story as &dyn Scene]),
             Film::Confirm => return Scenes::from(vec![&confirm::Story as &dyn Scene]),
             Film::Send => return Scenes::from(vec![&send::Story as &dyn Scene]),
+            Film::Pressed => return Scenes::from(vec![&pressed::Story as &dyn Scene]),
             Film::History => {}
         }
         Scenes::from(vec![
@@ -298,6 +301,7 @@ mod errors;
 mod follow;
 mod intro;
 mod loading;
+mod pressed;
 mod queue;
 mod refetch;
 mod scroll;
@@ -326,6 +330,7 @@ pub enum Film {
     Follow,
     Confirm,
     Send,
+    Pressed,
     Clipboard,
 }
 #[derive(Debug)]

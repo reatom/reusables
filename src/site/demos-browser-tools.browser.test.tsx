@@ -16,6 +16,7 @@ import resizeObserver from '../reusables/resize-observer/with-resize-observer.de
 import hashUrl from '../reusables/router/setup-hash-url/setup-hash-url.demo'
 import storybookUrl from '../reusables/router/setup-storybook-url/setup-storybook-url.demo'
 import breadcrumb from '../reusables/router/with-breadcrumb/with-breadcrumb.demo'
+import stickToBottom from '../reusables/stick-to-bottom/reatom-stick-to-bottom.demo'
 import storyFrame from '../reusables/storybook/story-frame.demo'
 import themePreference from '../reusables/theme/reatom-theme-preference.demo'
 import tweakpane from '../reusables/tweakpane/tweakpane.demo'
@@ -176,6 +177,28 @@ test('reatomHtmlRef: Focus follows the mounted input', async () => {
   await text().toContain('field()?.idfield-2')
   await press('Focus')
   await expect.element(field).toHaveFocus()
+})
+
+test('reatomStickToBottom: a wheel up stops it, the button follows again', async () => {
+  const { press, text, view } = show(stickToBottom)
+  const box = view.getByRole('region', { name: 'Answer' })
+  await press('Stream an answer')
+  const element = box.element()
+  const distance = () =>
+    element.scrollHeight - element.clientHeight - element.scrollTop
+
+  await expect
+    .poll(() => element.scrollTop, { timeout: 5000 })
+    .toBeGreaterThan(40)
+  await text().toContain('isFollowingtrue')
+
+  await userEvent.wheel(box, { delta: { y: -30 } })
+  await text().toContain('isFollowingfalse')
+  await expect.poll(distance, { timeout: 5000 }).toBeGreaterThan(60)
+
+  await press('Jump to latest')
+  await text().toContain('isFollowingtrue')
+  await expect.poll(distance).toBeLessThanOrEqual(1)
 })
 
 test('reatomThemePreference: changes the box and keeps its own key', async () => {

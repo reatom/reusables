@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { beforeAll, expect, onTestFinished, test } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 
+import reatomActionQueue from '../reusables/action-queue/reatom-action-queue.demo'
+import withDoubleCheck from '../reusables/double-check/with-double-check.demo'
 import withFormAutoFocusOnError from '../reusables/form/with-form-auto-focus-on-error.demo'
 import withFormAutoSubmit from '../reusables/form/with-form-auto-submit.demo'
 import withFormErrorDisplay from '../reusables/form/with-form-error-display.demo'
@@ -17,6 +19,7 @@ import withRefetchOn from '../reusables/refetch/with-refetch-on.demo'
 import withReset from '../reusables/reset/with-reset.demo'
 import withSchema from '../reusables/schema/with-schema.demo'
 import reatomTimer from '../reusables/timer/reatom-timer.demo'
+import withUndoableCommit from '../reusables/undoable-commit/with-undoable-commit.demo'
 import waitForState from '../reusables/wait-for-state/wait-for-state.demo'
 import type { Demo } from './demo'
 
@@ -339,4 +342,57 @@ test('reatomLoadingIndicator: stays for the minimum time and joins the next requ
     .toEqual(['Hidden', 'Loading…', 'Hidden', 'Loading…', 'Hidden'])
   expect(pending.at(-1)!.text).toBe('0')
   expect(indicator[4].at - indicator[3].at).toBeGreaterThan(900)
+})
+
+test('withUndoableCommit: undo makes no request, a failed request brings the mail back', async () => {
+  const { screen } = mount(withUndoableCommit)
+  const inbox = screen.getByRole('list', { name: 'Inbox' })
+  const requests = screen.getByRole('list', { name: 'Requests' })
+  const all = 'Invoice for MarchArchiveTeam lunchArchiveTicket to OsloArchive'
+  await button('Archive Team lunch').click()
+  await expect
+    .element(inbox)
+    .toHaveTextContent('Invoice for MarchArchiveTicket to OsloArchive')
+  await button('Undo Team lunch').click()
+  await expect.element(inbox).toHaveTextContent(all)
+  await screen.getByRole('checkbox', { name: 'Server fails' }).click()
+  await button('Archive Ticket to Oslo').click()
+  await expect
+    .element(inbox)
+    .toHaveTextContent('Invoice for MarchArchiveTeam lunchArchive')
+  // The undone step would have sent its request first.
+  await expect
+    .element(requests, { timeout: 6000 })
+    .toHaveTextContent('Ticket to Oslo (failed)')
+  await expect.element(inbox, { timeout: 3000 }).toHaveTextContent(all)
+})
+
+test('reatomActionQueue: an aborted step is skipped', async () => {
+  const { screen } = mount(reatomActionQueue)
+  await button('Add steps').click()
+  await button('Abort Install packages').click()
+  await expect
+    .element(screen.getByRole('list', { name: 'Steps' }), { timeout: 6000 })
+    .toHaveTextContent(
+      'Write filescompleteAbortInstall packagesabortedAbortSend reportfailed: offlineAbortStart the appcompleteAbort',
+    )
+  await expect.element(button('Add steps')).toBeEnabled()
+})
+
+test('withDoubleCheck: a double click, Escape and the timeout do not delete', async () => {
+  const { screen } = mount(withDoubleCheck)
+  const list = screen.getByRole('list')
+  const all = 'plan.pdfDeletephoto.jpgDeletenotes.txtDelete'
+  const asking = 'plan.pdfAre you sure?photo.jpgDeletenotes.txtDelete'
+  const remove = screen.getByRole('button', { name: /Delete|sure/ }).first()
+  await remove.dblClick()
+  await expect.element(list).toHaveTextContent(asking)
+  await userEvent.keyboard('{Escape}')
+  await expect.element(list).toHaveTextContent(all)
+  await remove.click()
+  await expect.element(list).toHaveTextContent(asking)
+  await expect.element(list, { timeout: 4000 }).toHaveTextContent(all)
+  await remove.click()
+  await remove.click()
+  await expect.element(list).toHaveTextContent('photo.jpgDeletenotes.txtDelete')
 })

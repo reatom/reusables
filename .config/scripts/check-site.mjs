@@ -597,6 +597,10 @@ try {
     if (name === 'reatomClipboard') await checkFilm('copy', 20)
     if (name === 'withFormErrorDisplay') await checkFilm('errors', 20.5)
     if (name === 'withFormAutoSubmit') await checkFilm('autosave', 20)
+    if (name === 'reatomActionQueue') await checkFilm('queue', 20.5)
+    if (name === 'withUndoableCommit') await checkFilm('send', 23)
+    if (name === 'withDoubleCheck') await checkFilm('confirm', 24)
+    if (name === 'reatomStickToBottom') await checkFilm('follow', 22.5)
     await page.locator('#theme').focus()
     await page.keyboard.press('Space')
     assert.equal(await page.locator('html').getAttribute('data-scheme'), 'dark')
@@ -691,6 +695,10 @@ try {
     'copy',
     'errors',
     'autosave',
+    'queue',
+    'send',
+    'confirm',
+    'follow',
   ]) {
     await staticPage.goto(base + 'embed/' + film + '/')
     const player = staticPage.locator('video[controls]:not([autoplay])')

@@ -17,6 +17,7 @@ import withInstance from '../reusables/instance/with-instance.demo'
 import reatomLoadingIndicator from '../reusables/loading-indicator/reatom-loading-indicator.demo'
 import withRefetchOn from '../reusables/refetch/with-refetch-on.demo'
 import withReset from '../reusables/reset/with-reset.demo'
+import reatomRowsByKey from '../reusables/rows-by-key/reatom-rows-by-key.demo'
 import withSchema from '../reusables/schema/with-schema.demo'
 import reatomTimer from '../reusables/timer/reatom-timer.demo'
 import withUndoableCommit from '../reusables/undoable-commit/with-undoable-commit.demo'
@@ -395,4 +396,21 @@ test('withDoubleCheck: a double click, Escape and the timeout do not delete', as
   await remove.click()
   await remove.click()
   await expect.element(list).toHaveTextContent('photo.jpgDeletenotes.txtDelete')
+})
+
+test('reatomRowsByKey keeps the focused note on refresh and moves it with its fruit', async () => {
+  const { screen } = mount(reatomRowsByKey)
+  const note = screen.getByRole('textbox', { name: 'Pear note' })
+  await note.fill('ripe')
+  const input = note.element()
+  await expect.element(note).toHaveFocus()
+  // Trigger a background refresh without moving focus to the button.
+  button('Refresh stock')
+    .element()
+    .dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  await expect.element(screen.getByText('Pear · 13')).toBeVisible()
+  expect(document.activeElement).toBe(input)
+  await button('Reverse').click()
+  await expect.element(screen.getByRole('textbox').nth(1)).toHaveValue('ripe')
+  expect(note.element()).toBe(input)
 })

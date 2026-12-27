@@ -39,8 +39,8 @@ film, run the commands that it shows in an empty project.
 ## Published files
 
 The `clipboard` and `history` films are early versions and are not published. The
-`queue`, `send`, `confirm` and `follow` films are not published yet, because their
-items are not in the live registry. For each other film, `main` has these files in `public/videos`:
+files of `queue`, `send`, `confirm` and `follow` go to `main` together with their
+items, in pull request #50. For each other film, `main` has these files in `public/videos`:
 
 | File | Format |
 | --- | --- |
@@ -56,8 +56,9 @@ bash .agents/skills/web-video/scripts/web-video.sh --output-dir web --poster-at 
 ```
 
 The posters are at 5 s (`scroll`), 5.9 s (`refetch`), 5.2 s (`timer`), 3.05 s
-(`loading`), 4.5 s (`agent`), 6 s (`tweakpane`), 5.6 s (`copy`), 4.9 s (`errors`)
-and 5 s (`autosave`).
+(`loading`), 4.5 s (`agent`), 6 s (`tweakpane`), 5.6 s (`copy`), 4.9 s (`errors`),
+5 s (`autosave`), 2.7 s (`queue`), 5 s (`send`), 4.8 s (`confirm`) and 6.2 s
+(`follow`).
 
 To publish a film, copy its three files to `public/videos` on `main`. Then add its
 name, length and text to `src/lib/films.ts` and its check to

@@ -83,6 +83,34 @@ export const films = {
     description:
       'A passenger types "No nuts", closes the page without Save and gets a meal with nuts. withFormAutoSubmit sends the note half a second after the typing stops.',
   },
+  queue: {
+    title: 'reatomActionQueue',
+    headline: 'reatomActionQueue — play voice messages one by one',
+    seconds: 20.5,
+    description:
+      'Three voice messages in a family chat play at the same time, and nobody understands them. reatomActionQueue plays them one by one.',
+  },
+  send: {
+    title: 'withUndoableCommit',
+    headline: 'withUndoableCommit — undo a mail before it is sent',
+    seconds: 23,
+    description:
+      'A private mail goes to the whole team, and Undo comes too late. withUndoableCommit waits three seconds before it sends the mail, so Undo stops it in time.',
+  },
+  confirm: {
+    title: 'withDoubleCheck',
+    headline: 'withDoubleCheck — ask before a tap cancels an order',
+    seconds: 24,
+    description:
+      'A cat steps on Cancel, and the pizza does not come. With withDoubleCheck the first tap only asks, and the question goes away after five seconds without an answer.',
+  },
+  follow: {
+    title: 'reatomStickToBottom',
+    headline: 'reatomStickToBottom — keep the chat in place while you read',
+    seconds: 22.5,
+    description:
+      'New messages pull a party chat down, away from the door code. reatomStickToBottom keeps the chat in place while the guest reads, and a button goes to the new messages.',
+  },
 }
 
 export type Film = keyof typeof films

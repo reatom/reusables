@@ -7,8 +7,10 @@ import { chromium } from 'playwright'
 
 const port = Number(process.env.SITE_PORT ?? 4322)
 const origin = `http://127.0.0.1:${port}`
+const preview = process.argv.includes('--preview')
 const registryUrl = (
-  process.env.PUBLIC_REGISTRY_URL || 'https://reusables.reatom.dev'
+  process.env.PUBLIC_REGISTRY_URL ||
+  (preview ? 'http://127.0.0.1:4321' : 'https://reusables.reatom.dev')
 ).replace(/\/+$/, '')
 const base = `${origin}/`
 const server = spawn(
@@ -20,6 +22,7 @@ const server = spawn(
     'preview',
     '--config',
     '.config/astro.config.mjs',
+    ...(preview ? ['--outDir', '.var/preview'] : []),
     '--ignore-lock',
     '--host',
     '127.0.0.1',
@@ -53,6 +56,12 @@ try {
     await setTimeout(100)
   }
   assert.ok(ready, `Preview did not start: ${output}`)
+  if (preview) {
+    const revision = await fetch(base + 'revision.txt')
+    assert.equal(revision.status, 200)
+    assert.match((await revision.text()).trim(), /^(dirty-)?[a-f0-9]{40}$/)
+    assert.equal((await fetch(base + 'CNAME')).status, 404)
+  }
   browser = await chromium.launch()
   const context = await browser.newContext({
     permissions: ['clipboard-read', 'clipboard-write'],

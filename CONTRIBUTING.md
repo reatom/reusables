@@ -91,6 +91,43 @@ pnpm test:site # requires a completed build
 Use `pnpm video:dev` for Remotion Studio and `pnpm video:build` to render the
 promo. See [the video README](remotion/README.md).
 
+## PR previews
+
+In **Try it**, link to the changed page and give one action and its expected
+result. For example, open `/withHistory/` and press **+**. The counter should
+show 1 and the history should show 1 followed by 0.
+
+After each push, check that `git rev-parse HEAD` matches the PR head. Open the
+preview from the PR check and run `pnpm check:preview <page-url>`. It compares
+`/revision.txt` and the page title with your checkout. Try the action and record
+the verified commit in the PR. If a hosted preview is missing or stale, say so
+and wait for the correct build before marking it ready.
+
+For forks, run `mise run preview` after setup. Open http://127.0.0.1:4321/ and
+share the command and route. Run `pnpm test:site --preview` to test the built
+pages. A build with local changes has a `dirty-` prefix and fails
+`pnpm check:preview`.
+
+### Hosted previews
+
+For a branch in this repository, open **PR preview** in the commit checks.
+The URL `https://pr-<number>.reatom-reusables-pr.pages.dev/` follows successful
+builds. Install commands on the site use that same registry. Previews are
+public. Closing the PR leaves the deployments accessible. Delete them in
+the preview project to withdraw them.
+
+CI builds the PR head with read access and keeps the static files for one day.
+After CI passes, the publisher runs from `main`. It checks the source repository,
+open PR, commit and static files before uploading. It links the site to the
+commit after it verifies the served revision. Forks and dependency bot PRs
+skip publication. The preview build omits the core version matrix.
+
+Restrict the `pr-preview` environment to the `main` branch. Store
+`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` there. The token needs
+Pages Edit for the hosting account. Only the upload step receives it.
+Use the separate direct upload project `reatom-reusables-pr` with production
+branch `main`, no custom domains and no resource bindings.
+
 ## Generated registry
 
 The registry is built from the `.meta.ts` files and is not in git. `pnpm dev`,

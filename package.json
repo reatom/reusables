@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "pnpm jsrepo:build && astro dev --config .config/astro.config.mjs",
     "build": "pnpm jsrepo:build && astro build --config .config/astro.config.mjs",
+    "build:preview": "node .config/scripts/build-preview.mjs",
+    "check:preview": "node .config/scripts/check-preview.mjs",
     "preview": "astro preview --config .config/astro.config.mjs",
     "test": "vitest run --config .config/vitest.config.ts",
     "test:browser": "vitest run --config .config/vitest.config.ts --project browser",

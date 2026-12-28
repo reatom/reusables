@@ -51,7 +51,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitest/browser-playwright": "^5.1.2",
-    "astro": "^7.4.7",
+    "astro": "^7.5.2",
     "husky": "^9.1.7",
     "jsrepo": "^3.8.5",
     "lint-staged": "^17.6.1",

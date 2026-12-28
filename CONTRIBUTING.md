@@ -91,6 +91,46 @@ pnpm test:site # requires a completed build
 Use `pnpm video:dev` for Remotion Studio and `pnpm video:build` to render the
 promo. See [the video README](remotion/README.md).
 
+## PR previews
+
+In **Try it**, link to the changed page and give one action and its expected
+result. For example, open `/withHistory/` and press **+**. The counter should
+show 1 and the history should show 1 followed by 0.
+
+After each push, check that `git rev-parse HEAD` matches the PR head. Open the
+preview from the PR check and run `pnpm check:preview <page-url>`. It compares
+`/revision.txt` and the page title with your checkout. Try the action and record
+the verified commit in the PR. If a hosted preview is missing or stale, say so
+and wait for the correct build before marking it ready.
+
+For forks or a project without hosting, run `mise run preview` after setup.
+Open http://127.0.0.1:4321/ and share the command and route. Run
+`pnpm test:site --preview` to test the built pages. A build with local changes
+has a `dirty-` prefix and fails `pnpm check:preview`.
+
+### Configure hosted previews
+
+With maintainer approval, connect only this repository to a separate
+[preview project](https://developers.cloudflare.com/pages/configuration/preview-deployments/).
+Use the free plan, no custom domain, no secrets and no resource bindings.
+
+- Set `main` as the production branch. Disable automatic production builds in
+  [branch controls](https://developers.cloudflare.com/pages/configuration/branch-build-controls/).
+  The preview command rejects `main`, including an initial setup build.
+- Enable preview builds for approved branches, for example `t3/*` and `feat/*`.
+  Each push to a matching branch can publish a public build even without a PR.
+  Forks get no deployment.
+- Use the repository root, no framework preset and output `.var/preview`.
+  Set `NODE_VERSION=26.13.0`, `PNPM_VERSION=12.18.0` and
+  `SKIP_DEPENDENCY_INSTALL=1`. Run
+  `pnpm install --frozen-lockfile && pnpm build:preview`.
+
+Use the branch alias for a link that follows pushes. The install commands use
+the build URL in `CF_PAGES_URL`. Preview builds omit the core version range
+unless `pnpm test:versions` has produced `.var/versions.json`. Closing the PR
+does not revoke public links. Delete deployments in the preview project to
+withdraw them.
+
 ## Generated registry
 
 The registry is built from the `.meta.ts` files and is not in git. `pnpm dev`,

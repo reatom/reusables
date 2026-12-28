@@ -22,6 +22,16 @@ pnpm dev
 The site runs at http://localhost:4321/. The root workspace includes
 the Remotion project, so one install and one lockfile cover both projects.
 
+### Agent setup
+
+For the five Karkas skills, use mise 2026.12.9 or newer. After `mise install`,
+run `mise skills sync` in each worktree. The links in `.agents/skills/` and
+`.claude/skills/` are local.
+Commit [the mise lockfile](.config/mise.lock) with skill version changes.
+
+See [agent instructions](AGENTS.md) and the [document map](specs/README.md).
+Run `mise run backlog` to list deferred work and check its dependencies.
+
 ## Adding or changing a reusable
 
 ```sh

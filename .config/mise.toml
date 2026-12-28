@@ -1,3 +1,15 @@
+[settings]
+experimental = true
+lockfile = true
+
+[settings.skills]
+dirs = [".agents/skills", ".claude/skills"]
+
+[skills.karkas]
+source = "github:apphane-dev/karkas"
+path = "skills/*"
+ref = "c2b23a3330a96ecf5f061c8aa0f90bf5f8a98dbc"
+
 [tools]
 node = "26.13.0"
 pnpm = "12.18.0"
@@ -26,3 +38,7 @@ run = "pnpm test"
 [tasks.lint]
 description = "Lint GitHub workflows and Dependabot configuration"
 run = "jactionlint --strict-exit"
+
+[tasks.backlog]
+description = "List deferred work and check dependencies"
+run = "node .config/scripts/backlog.mts"

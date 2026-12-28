@@ -53,6 +53,35 @@ jobs:
       - name: Test built website
         run: pnpm test:site
 
+  preview:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PREVIEW_PR: ${{ github.event.pull_request.number }}
+      PREVIEW_HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:preview
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: preview-${{ github.event.pull_request.head.sha }}
+          path: .var/preview/
+          if-no-files-found: error
+          retention-days: 1
+
   deploy:
     needs: ci
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

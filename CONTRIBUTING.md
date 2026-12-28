@@ -103,33 +103,30 @@ preview from the PR check and run `pnpm check:preview <page-url>`. It compares
 the verified commit in the PR. If a hosted preview is missing or stale, say so
 and wait for the correct build before marking it ready.
 
-For forks or a project without hosting, run `mise run preview` after setup.
-Open http://127.0.0.1:4321/ and share the command and route. Run
-`pnpm test:site --preview` to test the built pages. A build with local changes
-has a `dirty-` prefix and fails `pnpm check:preview`.
+For forks, run `mise run preview` after setup. Open http://127.0.0.1:4321/ and
+share the command and route. Run `pnpm test:site --preview` to test the built
+pages. A build with local changes has a `dirty-` prefix and fails
+`pnpm check:preview`.
 
-### Configure hosted previews
+### Hosted previews
 
-With maintainer approval, connect only this repository to a separate
-[preview project](https://developers.cloudflare.com/pages/configuration/preview-deployments/).
-Use the free plan, no custom domain, no secrets and no resource bindings.
+For a branch in this repository, open **PR preview** in the commit checks.
+The URL `https://pr-<number>.reatom-reusables-pr.pages.dev/` follows successful
+builds. Install commands on the site use that same registry. Previews are
+public. Closing the PR leaves the deployments accessible. Delete them in
+the preview project to withdraw them.
 
-- Set `main` as the production branch. Disable automatic production builds in
-  [branch controls](https://developers.cloudflare.com/pages/configuration/branch-build-controls/).
-  The preview command rejects `main`, including an initial setup build.
-- Enable preview builds for approved branches, for example `t3/*` and `feat/*`.
-  Each push to a matching branch can publish a public build even without a PR.
-  Forks get no deployment.
-- Use the repository root, no framework preset and output `.var/preview`.
-  Set `NODE_VERSION=26.13.0`, `PNPM_VERSION=12.18.0` and
-  `SKIP_DEPENDENCY_INSTALL=1`. Run
-  `pnpm install --frozen-lockfile && pnpm build:preview`.
+CI builds the PR head with read access and keeps the static files for one day.
+After CI passes, the publisher runs from `main`. It checks the source repository,
+open PR, commit and static files before uploading. It links the site to the
+commit after it verifies the served revision. Forks and dependency bot PRs
+skip publication. The preview build omits the core version matrix.
 
-Use the branch alias for a link that follows pushes. The install commands use
-the build URL in `CF_PAGES_URL`. Preview builds omit the core version range
-unless `pnpm test:versions` has produced `.var/versions.json`. Closing the PR
-does not revoke public links. Delete deployments in the preview project to
-withdraw them.
+Restrict the `pr-preview` environment to the `main` branch. Store
+`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` there. The token needs
+Pages Edit for the hosting account. Only the upload step receives it.
+Use the separate direct upload project `reatom-reusables-pr` with production
+branch `main`, no custom domains and no resource bindings.
 
 ## Generated registry
 

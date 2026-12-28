@@ -1,0 +1,95 @@
+name: Publish PR preview
+
+on:
+  # Only main runs the publisher. It accepts static files from same-repo PRs.
+  # jactionlint ignore=dangerous-triggers
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+  pull-requests: read
+  # The PR head needs its own status because this workflow runs on main.
+  # jactionlint ignore=excessive-permissions
+  statuses: write
+
+jobs:
+  publish:
+    if: >-
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.pull_requests[0].head.repo.id == github.event.repository.id &&
+      github.event.workflow_run.pull_requests[0].head.sha == github.event.workflow_run.head_sha &&
+      github.event.workflow_run.pull_requests[0].base.ref == 'main' &&
+      github.event.workflow_run.actor.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pr-preview
+    concurrency: preview-${{ github.event.workflow_run.pull_requests[0].number }}
+    env:
+      PR: ${{ github.event.workflow_run.pull_requests[0].number }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      URL: https://pr-${{ github.event.workflow_run.pull_requests[0].number }}.reatom-reusables-pr.pages.dev
+    steps:
+      # Only the default branch supplies code to this job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .config/scripts
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          cache: false
+          install_args: node@26.13.0 npm:wrangler@4.152.0
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          name: preview-${{ github.event.workflow_run.head_sha }}
+          path: ${{ runner.temp }}/site
+
+      - name: Check static files and current PR head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          cd "$RUNNER_TEMP/site"
+          test -z "$(find . -type l -print -quit)"
+          test -f index.html
+          test "$(cat revision.txt)" = "$HEAD_SHA"
+          for name in CNAME _worker.js _routes.json _headers _redirects functions; do
+            test ! -e "$name"
+          done
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" | jq -e \
+            --arg sha "$HEAD_SHA" --arg repo "$GITHUB_REPOSITORY" \
+            '.state == "open" and .base.ref == "main" and .head.repo.full_name == $repo and .head.sha == $sha'
+
+      - name: Upload static files
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          mise exec node@26.13.0 npm:wrangler@4.152.0 -- wrangler pages deploy "$RUNNER_TEMP/site" \
+            --project-name=reatom-reusables-pr --branch="pr-$PR" --commit-hash="$HEAD_SHA" \
+            --commit-message="Preview PR $PR" --commit-dirty=false
+
+      - name: Verify the public preview
+        run: |
+          for _ in {1..12}; do
+            if node .config/scripts/check-preview.mjs "$URL" "$HEAD_SHA"; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+
+      - name: Link the verified site to the PR commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
+            -f state=success -f context="PR preview" -f target_url="$URL" \
+            -f description="Open the verified site"

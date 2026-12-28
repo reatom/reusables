@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 
 const page = new URL(process.argv[2] ?? 'http://127.0.0.1:4321')
-const head = execFileSync('git', ['rev-parse', 'HEAD'], {
-  encoding: 'utf8',
-}).trim()
+const head =
+  process.argv[3] ??
+  execFileSync('git', ['rev-parse', 'HEAD'], {
+    encoding: 'utf8',
+  }).trim()
 
 async function read(url) {
   const response = await fetch(url, {
@@ -16,7 +18,11 @@ async function read(url) {
 }
 
 const revision = await read(new URL('/revision.txt', page))
-assert.equal(revision.trim(), head, 'Preview does not match HEAD')
+assert.equal(
+  revision.trim(),
+  head,
+  'Preview does not match the expected commit',
+)
 const html = await read(page)
 assert.ok(
   html.includes(`<title>Preview ${head.slice(0, 9)} · `),

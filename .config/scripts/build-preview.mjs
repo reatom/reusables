@@ -4,20 +4,16 @@ import { unlink, writeFile } from 'node:fs/promises'
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim()
 const head = git('rev-parse', 'HEAD')
 const dirty = git('status', '--porcelain')
-const { CF_PAGES, CF_PAGES_BRANCH, CF_PAGES_COMMIT_SHA, CF_PAGES_URL } =
-  process.env
+const { PREVIEW_PR, PREVIEW_HEAD } = process.env
 
-if (CF_PAGES) {
-  if (!CF_PAGES_BRANCH || CF_PAGES_BRANCH === 'main')
-    throw new Error('Select a preview branch')
-  if (dirty || head !== CF_PAGES_COMMIT_SHA)
-    throw new Error('Checkout does not match the preview commit')
-  // The registry dates each source file from its own history.
-  if (git('rev-parse', '--is-shallow-repository') === 'true')
-    git('fetch', '--unshallow', '--no-tags', 'origin', head)
+if (PREVIEW_PR || PREVIEW_HEAD) {
+  if (!/^[1-9]\d*$/.test(PREVIEW_PR) || dirty || head !== PREVIEW_HEAD)
+    throw new Error('Checkout does not match the preview PR')
 }
 
-const site = CF_PAGES ? new URL(CF_PAGES_URL).origin : 'http://127.0.0.1:4321'
+const site = PREVIEW_PR
+  ? `https://pr-${PREVIEW_PR}.reatom-reusables-pr.pages.dev`
+  : 'http://127.0.0.1:4321'
 const revision = dirty ? `dirty-${head}` : head
 execFileSync('pnpm', ['build', '--site', site, '--outDir', '.var/preview'], {
   stdio: 'inherit',

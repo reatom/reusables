@@ -19,6 +19,13 @@ run = "pnpm check"
 description = "Regenerate the registry and build the site"
 run = "pnpm build"
 
+[tasks.preview]
+description = "Build and serve a local PR preview"
+run = [
+  "pnpm build:preview",
+  "pnpm preview --outDir .var/preview --host 127.0.0.1 --port 4321",
+]
+
 [tasks.test]
 description = "Run Node and headless Chromium tests"
 run = "pnpm test"

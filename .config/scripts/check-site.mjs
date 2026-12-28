@@ -489,6 +489,26 @@ try {
       }
       await page.setViewportSize({ width: 1440, height: 1000 })
     }
+    if (name === 'reatomPressed') {
+      const tools = demo.getByRole('group', { name: 'Temporary tools' })
+      const active = demo.locator('output').first()
+      const held = demo.locator('output').last()
+      await tools.getByRole('button', { name: 'Pan P' }).focus()
+      await page.keyboard.down('p')
+      await tools.getByRole('button', { name: 'Zoom Z' }).hover()
+      await page.mouse.down()
+      await page.keyboard.down('p')
+      await held.filter({ hasText: /^Zoom, Pan$/ }).waitFor()
+      assert.equal(await active.textContent(), 'Zoom')
+      await page.mouse.move(0, 0)
+      await page.mouse.up()
+      await held.filter({ hasText: /^Pan$/ }).waitFor()
+      assert.equal(await active.textContent(), 'Pan')
+      await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+      await held.filter({ hasText: /^None$/ }).waitFor()
+      assert.equal(await active.textContent(), 'Draw')
+      await page.keyboard.up('p')
+    }
     if (name === 'withCommand') {
       const grid = demo.getByRole('checkbox', { name: 'Grid' })
       await demo.getByRole('button', { name: 'Show grid G' }).click()
